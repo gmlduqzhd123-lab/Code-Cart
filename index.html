@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Pretendard",sans-serif;color:var(--ink);
   background:linear-gradient(160deg,#25407a 0%,#1c2b4f 55%,#2d2152 100%);background-attachment:fixed}
-button,select{font-family:inherit}
+button,select{font-family:inherit;touch-action:manipulation}
 button{cursor:pointer}
 .screen{display:none;min-height:100vh}
 .screen.active{display:flex}
@@ -64,6 +64,7 @@ button{cursor:pointer}
 #game{display:block;width:100%;height:clamp(240px,36vh,350px)}
 #hud{position:absolute;left:12px;top:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
 .hud-box{background:rgba(20,26,45,.72);color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px}
+@media (max-width:560px){#hud{left:8px;top:8px;gap:5px}.hud-box{font-size:13px;padding:4px 8px;border-radius:10px}}
 #toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.8);background:rgba(20,26,45,.86);color:#fff;padding:12px 22px;border-radius:16px;font-size:clamp(16px,2.2vw,24px);font-weight:900;opacity:0;transition:.2s;pointer-events:none;text-align:center;white-space:nowrap}
 #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .mini-row{background:#fff;border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:12px}
@@ -295,7 +296,8 @@ button{cursor:pointer}
 'use strict';
 /* =========================================================
    코드 카트 레이서 : 순차 · 반복 · 선택 구조 학습용 블록 코딩 게임
-   - 외부 라이브러리/네트워크/개인정보 사용 없음 (단일 HTML)
+   - 외부 라이브러리/개인정보 사용 없음. 게임은 이 파일 하나로 돌아가고,
+     설치·QR(ys-install.js, ys-qr.js)과 오프라인(sw.js)만 따로 둔다.
    ========================================================= */
 const $ = s => document.querySelector(s);
 const SAVE_KEY = 'codeKartRacer.v1';
@@ -453,7 +455,13 @@ STAGES.forEach(s => s.answer = ANSWERS[s.id]);
 
 /* ---------------- 저장 ---------------- */
 let save = {char:0, stars:{}};
-try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if(s && typeof s === 'object') save = Object.assign(save, s); }catch(e){}
+try{
+  const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+  if(s && typeof s === 'object'){
+    if(Number.isInteger(s.char) && s.char >= 0 && s.char < CHARS.length) save.char = s.char;
+    if(s.stars && typeof s.stars === 'object' && !Array.isArray(s.stars)) save.stars = s.stars;
+  }
+}catch(e){}
 function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
 
 /* ---------------- 소리 (브라우저 합성음) ---------------- */
@@ -837,7 +845,7 @@ function resetWorld(regen){
     world.totalCoins = world.cols.flat().filter(t => t === 'C').length;
   }
   vis = {x:0, l:stage.start, z:0, rot:0, s:1, a:1}; anim = null;
-  camX = null; particles = [];
+  camX = null; particles = []; sparks = [];
   updateHud(); drawMini();
 }
 
@@ -888,6 +896,10 @@ function evalCond(cond){
    ========================================================= */
 const game = {state:'idle', gen:null, timer:null, mode:'run', speed:580};
 let runCtx = null;
+/* 결과 창·보스 연출처럼 조금 뒤에 할 일: 스테이지를 나가거나 처음으로 돌아가면 한꺼번에 취소한다 */
+const pending = new Set();
+function later(fn, ms){ const id = setTimeout(() => { pending.delete(id); fn(); }, ms); pending.add(id); return id; }
+function cancelPending(){ clearTimeout(game.timer); pending.forEach(clearTimeout); pending.clear(); }
 class ProgErr extends Error{ constructor(reason, block){ super(reason); this.reason = reason; this.block = block; } }
 
 function* exec(list){
@@ -925,6 +937,7 @@ function startRun(mode){
   if(game.state === 'ending') return;
   if(!countBlocks()){ toast('먼저 블록을 넣어 프로그램을 만들어요!'); SFX.empty(); return; }
   ac();
+  cancelPending();
   if(game.state !== 'phase2-ready'){
     resetWorld(!!stage.random);
     if(stage.random) toast('🔀 길이 바뀌었어요!');
@@ -960,7 +973,7 @@ function nextStep(){
   if(game.mode === 'run') game.timer = setTimeout(nextStep, dur);
 }
 function stopRun(){
-  clearTimeout(game.timer);
+  cancelPending();
   if(stage.boss && world && world.phase === 2){ restartPhase2(); return; }
   game.state = 'idle'; clearMarks(); resetWorld(false); refreshControls();
 }
@@ -993,10 +1006,10 @@ function moveAction(t, D){
 
   if(kind === 'jump' && tC > C + 1 && tileAt(L, C + 1) === 'R') return hit('jumprock', C, L, C + 1, L, D);
   if(tL < 0 || tL > 2) return hit('wall', C, L, tC, tL, D);
-  const tt = tileAt(tL, tC);
-  if(tt === 'R') return hit('rock', C, L, tC, tL, D);
-  if(tt === 'H') return hit('hole', C, L, tC, tL, D);
-  if(tt === 'B') return hit('banana', C, L, tC, tL, D);
+  const tt = tileAt(tL, tC), j = kind === 'jump' && tC > C + 1 ? 'j' : '';
+  if(tt === 'R') return hit(j + 'rock', C, L, tC, tL, D);
+  if(tt === 'H') return hit(j + 'hole', C, L, tC, tL, D);
+  if(tt === 'B') return hit(j + 'banana', C, L, tC, tL, D);
 
   animMove(C, L, tC, tL, kind, D);
   kind === 'jump' ? SFX.jump() : SFX.move();
@@ -1016,19 +1029,21 @@ function collect(l, c, D){
   }
 }
 function hit(kind, C, L, oC, oL, D){
-  const w = world;
-  if(kind === 'hole'){ animFall(C, L, oC, oL, D, !!stage.boss); setTimeout(SFX.fall, D * 0.4); }
-  else if(kind === 'banana'){ animSlip(C, L, oC, oL, D); setTimeout(SFX.slip, D * 0.4); }
-  else { animBump(C, L, oC, oL, D, kind === 'jumprock'); setTimeout(() => { SFX.crash(); burst(oC, Math.max(0, Math.min(2, oL)), '#fff3a0', 12, true); }, D * 0.45); }
+  const w = world, jumped = kind[0] === 'j', base = kind === 'jumprock' ? 'rock' : jumped ? kind.slice(1) : kind;
+  if(jumped) SFX.jump();
+  if(base === 'hole'){ animFall(C, L, oC, oL, D, !!stage.boss, jumped); setTimeout(SFX.fall, D * 0.45); }
+  else if(base === 'banana'){ animSlip(C, L, oC, oL, D, jumped); setTimeout(SFX.slip, D * 0.45); }
+  else { animBump(C, L, oC, oL, D, jumped); setTimeout(() => { SFX.crash(); burst(oC, Math.max(0, Math.min(2, oL)), '#fff3a0', 12, true); }, D * 0.45); }
 
   if(!stage.boss){
     runCtx.failBlock = runCtx.current;
     return {end:() => finishFail(kind)};
   }
   w.hearts--; w.hurtUntil = performance.now() + D + 900;
-  setTimeout(() => toast({hole:'🕳️ 구덩이에 빠졌어요! ❤️-1', banana:'🍌 미끄러졌어요! ❤️-1', wall:'🚧 도로 끝에 부딪혔어요! ❤️-1', rock:'🪨 바위에 부딪혔어요! ❤️-1', jumprock:'🪨 바위는 점프로 못 넘어요! ❤️-1'}[kind]), D * 0.5);
-  if(kind === 'rock' || kind === 'jumprock'){ w.cols[oC][oL] = '.'; }
-  else if(kind === 'hole' || kind === 'banana'){ w.cols[oC][oL] = '.'; w.col = oC; w.lane = oL; w.trail.push([oC, oL]); collect(oL, oC, D); }
+  setTimeout(() => toast({hole:'🕳️ 구덩이에 빠졌어요! ❤️-1', banana:'🍌 미끄러졌어요! ❤️-1', wall:'🚧 도로 끝에 부딪혔어요! ❤️-1', rock:'🪨 바위에 부딪혔어요! ❤️-1', jumprock:'🪨 바위는 점프로 못 넘어요! ❤️-1',
+    jhole:'🕳️ 점프해서 2칸 앞 구덩이에 빠졌어요! ❤️-1', jbanana:'🍌 점프해서 2칸 앞 바나나에 미끄러졌어요! ❤️-1', jrock:'🪨 점프해서 2칸 앞 바위에 부딪혔어요! ❤️-1'}[kind]), D * 0.5);
+  if(base === 'rock'){ w.cols[oC][oL] = '.'; }
+  else if(base === 'hole' || base === 'banana'){ w.cols[oC][oL] = '.'; w.col = oC; w.lane = oL; w.trail.push([oC, oL]); collect(oL, oC, D); }
   if(w.hearts <= 0){ runCtx.failBlock = runCtx.current; return {end:() => finishFail('hearts')}; }
   return {};
 }
@@ -1057,10 +1072,10 @@ function enterPhase2(){
   w.cols.length = w.col + 1; w.gen = {cool:3, lastItem:w.col - 2};
   Object.keys(w.reveal).forEach(k => { if(+k > w.col) delete w.reveal[k]; });
   bossFill(w.col + 16);
-  w.checkpoint = {col:w.col, lane:w.lane};
+  w.checkpoint = {col:w.col, lane:w.lane, hearts:w.hearts};
   w.bossShakeUntil = performance.now() + 1400;
   SFX.phase(); updateHud();
-  setTimeout(() => showModal({
+  later(() => showModal({
     title:'⚠️ 2페이즈 돌입!',
     html:`<div class="mtext">용용 대왕 🐲이 <b>화가 났어요!</b> 체력이 다시 3이 되었어요.<br><br>
       • 이제 🍌 <b>바나나</b>도 던져요. (점프하거나 피해요)<br>
@@ -1071,20 +1086,20 @@ function enterPhase2(){
 }
 function restartPhase2(){
   const w = world, cp = w.checkpoint;
-  clearTimeout(game.timer);
-  w.hearts = 3; w.bossHp = 3; w.bossHpShown = 3; w.item = null; w.tick = 0; w.phase = 2; w.bossDefeated = false;
+  cancelPending(); sparks = [];
+  w.hearts = cp.hearts; w.bossHp = 3; w.bossHpShown = 3; w.item = null; w.tick = 0; w.phase = 2; w.bossDefeated = false;
   w.col = cp.col; w.lane = cp.lane;
   w.cols.length = w.col + 1; w.gen = {cool:3, lastItem:w.col - 2};
   Object.keys(w.reveal).forEach(k => { if(+k > w.col) delete w.reveal[k]; });
   bossFill(w.col + 16);
   vis = {x:w.col, l:w.lane, z:0, rot:0, s:1, a:1}; anim = null;
   game.state = 'phase2-ready'; clearMarks(); refreshControls(); updateHud();
-  toast('🚩 2페이즈부터 다시! ❤️ 3개');
+  toast(`🚩 2페이즈부터 다시! ❤️ ${cp.hearts}개`);
 }
 function bossDefeated(){
   world.bossShakeUntil = performance.now() + 1500;
-  for(let i = 0; i < 5; i++) setTimeout(() => { SFX.hit(); bossBurst(); }, i * 220);
-  setTimeout(finishSuccess, 1300);
+  for(let i = 0; i < 5; i++) later(() => { SFX.hit(); bossBurst(); }, i * 220);
+  later(finishSuccess, 1300);
 }
 
 /* ---------- 결과 ---------- */
@@ -1093,6 +1108,9 @@ const FAIL_MSG = {
   jumprock:'🪨 바위는 너무 높아서 <b>점프로 넘을 수 없어요!</b> 차선을 바꿔 피해요.',
   hole:'🕳️ 구덩이에 빠졌어요! 구덩이는 <b>점프</b>로 넘어야 해요.',
   banana:'🍌 바나나를 밟고 미끄러졌어요!',
+  jhole:'🕳️ 점프는 했지만 내려앉은 곳(<b>2칸 앞</b>)이 구덩이였어요! 점프는 바로 앞 칸을 건너뛰어 <b>2칸 앞</b>에 내려요. 구덩이 <b>바로 앞 칸</b>에서 점프해 보세요.',
+  jrock:'🪨 점프는 했지만 내려앉을 곳(<b>2칸 앞</b>)에 바위가 있었어요! 점프는 <b>2칸 앞</b>에 내려요. 바위는 차선을 바꿔 피해요.',
+  jbanana:'🍌 점프는 했지만 내려앉은 곳(<b>2칸 앞</b>)에 바나나가 있었어요! 바나나 <b>바로 앞 칸</b>에서 점프하거나 옆으로 피해요.',
   wall:'🚧 도로 밖으로 나가려고 했어요! 맨 위(맨 아래) 차선에서는 더 올라(내려)갈 수 없어요.',
   end:'🏁 프로그램이 끝났는데 아직 결승선에 도착하지 못했어요. <b>명령이 부족해요.</b>',
   bossEnd:'프로그램이 끝났는데 아직 보스가 남아 있어요! 🔁 <b>“보스를 물리칠 때까지” 반복</b>으로 계속 달리게 해 보세요.',
@@ -1118,7 +1136,7 @@ function finishFail(reason){
             {text:'🔧 고쳐서 2페이즈부터', primary:true, fn:restartPhase2}];
   }
   const tip = stage.boss ? '' : '<div class="howto">💡 <b>👣 한 단계씩</b> 버튼으로 실행하면 어디서 틀렸는지 찾기 쉬워요.</div>';
-  setTimeout(() => showModal({title:'앗, 다시 도전!', html:`<div class="mtext">${FAIL_MSG[reason] || '실패했어요.'}</div>${where}${tip}`, buttons:btns}), 250);
+  later(() => showModal({title:'앗, 다시 도전!', html:`<div class="mtext">${FAIL_MSG[reason] || '실패했어요.'}</div>${where}${tip}`, buttons:btns}), 250);
 }
 function finishSuccess(){
   clearTimeout(game.timer);
@@ -1148,7 +1166,7 @@ function finishSuccess(){
   if(next) btns.push({text:`다음 스테이지 ▶`, primary:true, fn:() => openStage(next.id)});
   else btns.push({text:'🗺️ 스테이지 목록', primary:true, fn:() => { renderSelect(); show('screen-select'); }});
   const big = [0,1,2].map(i => `<span class="${i < stars ? '' : 'off'}">⭐</span>`).join('');
-  setTimeout(() => showModal({
+  later(() => showModal({
     title: stage.boss ? '🎉 용용 대왕을 물리쳤어요!' : '🎉 결승선 도착!',
     html:`<div class="bigstars">${big}</div>
       <div class="mtext">${rules.map(r => '• ' + r).join('<br>')}</div>
@@ -1198,6 +1216,12 @@ function updateHud(){
   parts.push(`<div class="hud-box">👣 ${w.steps}</div>`);
   if(stage.random) parts.push(`<div class="hud-box">🔥 연속 성공 ${streak}</div>`);
   $('#hud').innerHTML = parts.join('');
+  measureHud();
+}
+let hudR = {right:0, bottom:0};
+function measureHud(){
+  const r = $('#hud').getBoundingClientRect(), c = $('#game').getBoundingClientRect();
+  hudR = r.width ? {right:r.right - c.left, bottom:r.bottom - c.top} : {right:0, bottom:0};
 }
 let toastTimer = null;
 function toast(msg){
@@ -1234,7 +1258,7 @@ function resize(){
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cx.setTransform(DPR, 0, 0, DPR, 0, 0);
   const m = mini.getBoundingClientRect(); MW = m.width; MH = m.height;
   mini.width = Math.round(MW * DPR); mini.height = Math.round(MH * DPR); mx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  drawMini();
+  drawMini(); measureHud();
 }
 function geom(){
   const tileW = Math.max(54, Math.min(110, W / 9.5));
@@ -1254,16 +1278,18 @@ function animBump(C, L, oC, oL, D, jump){
     return {x:C + (oC - C)*k, l:L + (oL - L)*k*0.8, z: jump ? Math.sin(Math.min(1, p/0.45)*Math.PI*0.5)*0.6*(p < 0.45 ? 1 : 1 - (p-0.45)/0.55) : 0, rot: p > 0.45 ? (p - 0.45)/0.55*Math.PI*2 : 0, s:1, a:1};
   });
 }
-function animFall(C, L, oC, oL, D, respawn){
+function animFall(C, L, oC, oL, D, respawn, jump){
   setAnim(D, p => {
-    if(p < 0.45){ const e = ease(p/0.45); return {x:C + (oC - C)*e, l:L + (oL - L)*e, z:0, rot:0, s:1, a:1}; }
+    if(p < 0.45){ const q = p/0.45, e = ease(q); return {x:C + (oC - C)*e, l:L + (oL - L)*e, z: jump ? Math.sin(q*Math.PI)*1.1 : 0, rot:0, s:1, a:1}; }
     const q = (p - 0.45)/0.55;
     if(respawn && q > 0.7) return {x:oC, l:oL, z:(1 - q)*3, rot:0, s:1, a:1};
     return {x:oC, l:oL, z:-q*0.4, rot:q*3, s:1 - q*0.85, a:1 - q*0.6};
   });
 }
-function animSlip(C, L, oC, oL, D){
-  setAnim(D, p => { const e = ease(p); return {x:C + (oC - C)*e, l:L + (oL - L)*e, z:0, rot:p*Math.PI*4, s:1, a:1}; });
+function animSlip(C, L, oC, oL, D, jump){
+  if(!jump){ setAnim(D, p => { const e = ease(p); return {x:C + (oC - C)*e, l:L + (oL - L)*e, z:0, rot:p*Math.PI*4, s:1, a:1}; }); return; }
+  // 점프해서 바나나 위에 내려앉은 뒤 빙글빙글
+  setAnim(D, p => { const q = Math.min(1, p/0.45), e = ease(q); return {x:C + (oC - C)*e, l:L + (oL - L)*e, z: p < 0.45 ? Math.sin(q*Math.PI)*1.1 : 0, rot: p < 0.45 ? 0 : (p - 0.45)/0.55*Math.PI*4, s:1, a:1}; });
 }
 function animIdle(D){ const v = {...vis}; setAnim(D, p => ({...v, z:Math.sin(p*Math.PI)*0.15})); }
 function curVis(now){
@@ -1495,7 +1521,9 @@ function drawBoss(g, now, bp){
     cx.fillStyle = 'rgba(120,230,255,.18)'; cx.beginPath(); cx.arc(bx, by, size*0.62, 0, 7); cx.fill(); cx.stroke();
   }
   // 체력바
-  const bw = Math.min(150, W*0.2), x0 = bx - bw/2, y0 = Math.max(6, by - size*0.75);
+  const bw = Math.min(150, W*0.2), x0 = bx - bw/2;
+  let y0 = Math.max(6, by - size*0.75);
+  if(x0 - 6 < hudR.right + 4 && y0 - 18 < hudR.bottom + 4) y0 = hudR.bottom + 22; // 휴대폰에서 위쪽 표시와 겹치지 않게
   cx.fillStyle = 'rgba(20,20,35,.8)'; rr(cx, x0 - 6, y0 - 18, bw + 12, 34, 10); cx.fill();
   cx.fillStyle = '#fff'; cx.font = 'bold 11px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
   cx.fillText(`용용 대왕 · ${w.phase}페이즈`, bx, y0 - 9);
@@ -1557,7 +1585,7 @@ function drawMini(){
    스테이지 열기
    ========================================================= */
 function openStage(id){
-  closeModal(); clearTimeout(game.timer);
+  closeModal(); cancelPending(); $('#toast').classList.remove('show');
   stage = STAGES.find(s => s.id === id);
   program = []; cursor = {key:'root', index:0}; streak = 0; randomCourse = null;
   game.state = 'idle';
@@ -1604,7 +1632,7 @@ $('#btnTeacher1').onclick = teacherGuide;
 $('#btnTeacher2').onclick = teacherGuide;
 $('#btnResetSave').onclick = () => showModal({title:'기록 지우기', html:'<div class="mtext">모든 스테이지의 별 기록을 지울까요?</div>',
   buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; persist(); renderSelect(); }}]});
-$('#btnBackSelect').onclick = () => { clearTimeout(game.timer); game.state = 'idle'; renderSelect(); show('screen-select'); };
+$('#btnBackSelect').onclick = () => { cancelPending(); game.state = 'idle'; renderSelect(); show('screen-select'); };
 $('#btnSound').onclick = () => { soundOn = !soundOn; $('#btnSound').textContent = soundOn ? '🔊 소리 켬' : '🔇 소리 끔'; };
 $('#btnRun').onclick = () => startRun('run');
 $('#btnStep').onclick = () => startRun('step');
