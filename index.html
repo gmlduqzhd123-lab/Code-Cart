@@ -123,6 +123,23 @@ button{cursor:pointer}
 .pelse-lbl{margin:2px 0 2px 12px;font-weight:900;font-size:14px}
 .slot{border:2px dashed #b9c3da;border-radius:10px;padding:5px 9px;color:#8a94a8;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.6)}
 .slot:hover{border-color:var(--if);color:var(--if)}
+
+/* 휴대폰: 블록 버튼을 화면 아래 띠로 고정 → 스크롤 없이 바로 넣고, 넣은 자리가 보이게.
+   실행 중에는 띠를 숨기고 게임 화면을 위에 붙여 카트와 실행 중인 블록을 함께 본다 */
+@media (max-width:720px){
+  #screen-game{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  .palette{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:16px 16px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.25);transition:transform .2s}
+  .palette h3{font-size:13px;margin:0 2px 4px}
+  #palette{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+  #palette.more{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
+  .pal-group{display:contents}
+  .pal-group .gname,.pal-btn small{display:none}
+  .pal-btn{flex:none;width:auto;flex-direction:column;gap:2px;padding:6px 10px;margin:0;font-size:13px;text-align:center;line-height:1.2}
+  .pal-btn .pi{font-size:22px}
+  #screen-game.busy .palette{transform:translateY(110%)}
+  #screen-game.busy .stage-wrap{position:sticky;top:0;z-index:30}
+  #program .cursor{scroll-margin:12px 0 110px}
+}
 .cursor{height:30px;border-radius:10px;border:3px dashed var(--accent);background:rgba(255,204,41,.18);display:flex;align-items:center;padding-left:10px;font-size:13px;font-weight:900;color:#a07800;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.55}}
 .howto{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.5}
@@ -582,8 +599,10 @@ function insertBlock(type){
     cursor = {key: b.id + ':body', index:0};
     toast(type === 'repeat' ? '🔁 반복할 블록을 안에 넣어요' : '🤔 조건이 맞을 때 할 블록을 넣어요');
   }
-  SFX.click(); onProgramChanged();
+  SFX.click(); onProgramChanged(); revealCursor();
 }
+/* 블록을 넣은 자리(노란 점선)가 화면과 프로그램 칸 안에 보이게 */
+function revealCursor(){ const c = document.querySelector('#program .cursor'); if(c) c.scrollIntoView({block:'nearest', behavior:'smooth'}); }
 function removeBlock(id){
   const p = findParent(id); if(!p) return;
   p.list.splice(p.index, 1);
@@ -702,6 +721,9 @@ function renderPalette(){
     });
     box.appendChild(g);
   });
+  // 휴대폰 아래 띠에서 옆으로 더 있으면 오른쪽 끝을 흐리게
+  const more = () => box.classList.toggle('more', box.scrollLeft + box.clientWidth < box.scrollWidth - 4);
+  box.onscroll = more; requestAnimationFrame(more);
 }
 
 /* 의사코드(글로 표현한 알고리즘) */
@@ -1199,6 +1221,7 @@ function refreshControls(){
   $('#btnStep').disabled = st === 'ending';
   $('#btnStop').textContent = stage.boss && world && world.phase === 2 ? '⏹ 2페이즈 처음' : '⏹ 처음으로';
   $('#btnClear').disabled = busy;
+  $('#screen-game').classList.toggle('busy', busy);
   renderProgram(); renderPalette();
 }
 
