@@ -97,7 +97,28 @@ await wait(400);
 const msg = await ev(() => document.querySelector('#mbox .mtext')?.textContent || '');
 if (!msg.includes('점프는 했지만')) problems.push(`이른 점프 실패 안내가 맞지 않음: ${msg.slice(0, 60)}`);
 
+// 7) 휴대폰: 블록 버튼이 아래 띠에 고정되고, 블록을 많이 넣어도 넣은 자리가 띠에 가려지지 않음
+await ev(() => { closeModal(); });
+await page.setViewportSize({ width: 390, height: 800 });
+await ev(() => { openStage(1); scrollTo(0, 0); });
+const fwd = page.locator('.pal-btn', { hasText: '앞으로 가기' });
+for (let i = 0; i < 15; i++) await fwd.click();
+await wait(800);
+const m = await ev(() => {
+  const bar = document.querySelector('.palette').getBoundingClientRect(), cur = document.querySelector('#program .cursor').getBoundingClientRect();
+  return { fixed: getComputedStyle(document.querySelector('.palette')).position === 'fixed', barTop: Math.round(bar.top), barBottom: Math.round(bar.bottom), curTop: Math.round(cur.top), curBottom: Math.round(cur.bottom), blocks: countBlocks(), overflow: document.documentElement.scrollWidth - innerWidth };
+});
+if (!m.fixed || m.barBottom !== 800) problems.push(`휴대폰: 블록 버튼 띠가 화면 아래에 고정되지 않음 (${JSON.stringify(m)})`);
+if (m.blocks !== 15) problems.push(`휴대폰: 블록 버튼을 15번 눌렀는데 ${m.blocks}개 들어감`);
+if (m.curTop < 0 || m.curBottom > m.barTop) problems.push(`휴대폰: 블록을 넣은 자리가 화면 밖이거나 띠에 가려짐 (${JSON.stringify(m)})`);
+if (m.overflow > 1) problems.push(`휴대폰: 게임 화면이 옆으로 ${m.overflow}px 넘침`);
+await ev(() => { game.speed = 950; startRun('run'); });
+await wait(400);
+const run = await ev(() => ({ hidden: document.querySelector('.palette').getBoundingClientRect().top >= innerHeight - 1, sticky: getComputedStyle(document.querySelector('.stage-wrap')).position === 'sticky' }));
+if (!run.hidden || !run.sticky) problems.push(`휴대폰: 실행 중에 띠를 숨기고 게임 화면을 위에 붙이지 못함 (${JSON.stringify(run)})`);
+await ev(() => stopRun());
+
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내');
+console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기');
