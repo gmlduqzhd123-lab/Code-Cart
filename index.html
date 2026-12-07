@@ -7,11 +7,15 @@
 <style>
 :root{
   --ink:#23304d; --sub:#5b6785; --line:#e3e8f3;
-  --move:#2fa14f; --item:#e2407a; --rep:#f08c00; --if:#3373e6;
-  --accent:#ffcc29; --ok:#22a55a; --bad:#e5484d;
+  --move:#278541; --item:#de2366; --rep:#ab6400; --if:#2c6ee5;
+  --accent:#ffcc29; --ok:#1b8549; --bad:#e1292f;
 }
 *{box-sizing:border-box}
 body{word-break:keep-all;overflow-wrap:break-word} /* 한국어 낱말이 중간에서 끊기지 않게 */
+/* 접근성: 키보드 초점 표시, 화면 읽기 전용 글, 움직임 줄이기 */
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important}}
 html,body{margin:0;min-height:100%;font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Pretendard",sans-serif;color:var(--ink);
   background:linear-gradient(160deg,#25407a 0%,#1c2b4f 55%,#2d2152 100%);background-attachment:fixed}
 button,select{font-family:inherit;touch-action:manipulation}
@@ -31,7 +35,7 @@ button{cursor:pointer}
 .chip{padding:8px 16px;border-radius:999px;font-weight:800;font-size:16px;color:#fff}
 .chip.seq{background:var(--move)} .chip.rep{background:var(--rep)} .chip.if{background:var(--if)} .chip.boss{background:#8b3fd9}
 .char-pick{background:rgba(255,255,255,.1);border-radius:22px;padding:16px 18px}
-.char-pick h3{margin:0 0 10px;font-size:18px}
+.char-pick h2{margin:0 0 10px;font-size:18px}
 .chars{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .char{width:76px;height:84px;border-radius:18px;border:3px solid transparent;background:rgba(255,255,255,.92);font-size:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.15s}
 .char span{font-size:13px;color:var(--ink);font-weight:700}
@@ -78,29 +82,29 @@ button{cursor:pointer}
 @media (max-width:1150px){.workspace{grid-template-columns:230px minmax(0,1fr)}.info{grid-column:1 / -1}}
 @media (max-width:720px){.workspace{grid-template-columns:1fr}}
 .panel{background:#fff;border-radius:18px;padding:12px;box-shadow:0 4px 0 rgba(0,0,0,.15)}
-.panel h3{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:6px}
-.panel h3 small{font-weight:600;color:var(--sub);font-size:12px}
+.panel h2{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:6px}
+.panel h2 small{font-weight:600;color:var(--sub);font-size:12px}
 
 /* 팔레트 */
 .pal-group{margin-bottom:10px}
-.pal-group .gname{font-size:12px;font-weight:800;color:var(--sub);margin:4px 2px}
+.pal-group .gname{font-size:13px;font-weight:800;color:var(--sub);margin:4px 2px}
 .pal-btn{display:flex;align-items:center;gap:8px;width:100%;border:none;border-radius:12px;padding:9px 11px;margin-bottom:6px;color:#fff;font-size:16px;font-weight:800;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.2);transition:.08s}
 .pal-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
-.pal-btn small{display:block;font-size:11px;font-weight:600;opacity:.9}
+.pal-btn small{display:block;font-size:12.5px;font-weight:600}
 .pal-btn .pi{font-size:20px}
 .pal-btn:disabled{opacity:.4;cursor:not-allowed}
 .c-move{background:var(--move)} .c-item{background:var(--item)} .c-rep{background:var(--rep)} .c-if{background:var(--if)}
 
 /* 프로그램 */
 .prog-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-.prog-head h3{margin:0}
+.prog-head h2{margin:0}
 .count{font-weight:800;font-size:14px;padding:4px 10px;border-radius:10px;background:#eef2fb}
 .count.full{background:#ffe1e1;color:var(--bad)}
 .ctrls{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 .cbtn{border:none;border-radius:12px;padding:9px 14px;font-size:15px;font-weight:900;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2)}
 .cbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
 .cbtn:disabled{opacity:.45;cursor:not-allowed}
-.cbtn.run{background:#22a55a;font-size:17px} .cbtn.step{background:#5b6ee1} .cbtn.stop{background:#e5484d} .cbtn.clear{background:#8a94a8} .cbtn.undo{background:#7d6bd1}
+.cbtn.run{background:#1b8549;font-size:17px} .cbtn.step{background:#576ae0} .cbtn.stop{background:#e1292f} .cbtn.clear{background:#68748c} .cbtn.undo{background:#7865cf}
 .speed{border:2px solid var(--line);border-radius:10px;padding:7px;font-size:14px;font-weight:700}
 #program{min-height:260px;max-height:48vh;overflow:auto;background:repeating-linear-gradient(0deg,#f7f9fe,#f7f9fe 23px,#eef2fa 24px);border-radius:14px;padding:10px;border:2px dashed #d6ddee}
 #program.locked select,#program.locked .slot{pointer-events:none}
@@ -109,11 +113,11 @@ button{cursor:pointer}
 .pblock{border-radius:12px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 .pblock.t-move{background:var(--move)} .pblock.t-item{background:var(--item)} .pblock.t-rep{background:var(--rep)} .pblock.t-if{background:var(--if)}
 .phead{display:flex;align-items:center;gap:7px;padding:7px 9px;font-weight:800;font-size:16px;border-radius:12px;cursor:pointer;flex-wrap:wrap;transition:box-shadow .15s}
-.phead .pnum{background:rgba(0,0,0,.2);border-radius:8px;padding:1px 7px;font-size:12px;min-width:24px;text-align:center}
+.phead .pnum{background:rgba(0,0,0,.2);border:none;color:inherit;font-family:inherit;font-weight:800;border-radius:8px;padding:1px 7px;font-size:13px;min-width:26px;min-height:24px;text-align:center;cursor:pointer}
 .phead .picon{font-size:19px}
 .phead select{border:none;border-radius:8px;padding:4px 6px;font-size:15px;font-weight:800;color:var(--ink);background:#fff;max-width:100%}
 .phead .pctl{margin-left:auto;display:flex;gap:3px}
-.phead .pctl button{border:none;background:rgba(255,255,255,.25);color:#fff;border-radius:7px;width:28px;height:26px;font-size:13px;font-weight:900}
+.phead .pctl button{border:none;background:rgba(255,255,255,.25);color:#fff;border-radius:7px;width:32px;height:30px;font-size:14px;font-weight:900}
 .phead .pctl button:hover{background:rgba(255,255,255,.45)}
 .phead .iter,.phead .res{background:#fff;color:var(--ink);border-radius:8px;padding:1px 8px;font-size:13px;display:none}
 .phead.hl{box-shadow:0 0 0 4px var(--accent),0 0 18px 4px rgba(255,204,41,.8)}
@@ -123,7 +127,7 @@ button{cursor:pointer}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .pbody{margin:0 0 6px 18px;padding:6px;background:rgba(255,255,255,.88);border-radius:10px;min-height:34px}
 .pelse-lbl{margin:2px 0 2px 12px;font-weight:900;font-size:14px}
-.slot{border:2px dashed #b9c3da;border-radius:10px;padding:5px 9px;color:#8a94a8;font-size:13px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.6)}
+.slot{border:2px dashed #b9c3da;border-radius:10px;padding:5px 9px;color:#5f6a85;font-size:14px;font-weight:700;cursor:pointer;background:rgba(255,255,255,.6);display:block;width:100%;text-align:left;font-family:inherit}
 .slot:hover{border-color:var(--if);color:var(--if)}
 
 /* 휴대폰: 블록 버튼을 화면 아래 띠로 고정 → 스크롤 없이 바로 넣고, 넣은 자리가 보이게.
@@ -131,7 +135,7 @@ button{cursor:pointer}
 @media (max-width:720px){
   #screen-game{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   .palette{position:fixed;left:0;right:0;bottom:0;z-index:40;border-radius:16px 16px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.25);transition:transform .2s}
-  .palette h3{font-size:13px;margin:0 2px 4px}
+  .palette h2{font-size:13px;margin:0 2px 4px}
   #palette{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
   #palette.more{-webkit-mask-image:linear-gradient(to right,#000 82%,transparent);mask-image:linear-gradient(to right,#000 82%,transparent)}
   .pal-group{display:contents}
@@ -153,9 +157,9 @@ button{cursor:pointer}
   .cbtn.run{font-size:15px}
   .speed{padding:6px 4px;font-size:13px}
 }
-.cursor{height:30px;border-radius:10px;border:3px dashed var(--accent);background:rgba(255,204,41,.18);display:flex;align-items:center;padding-left:10px;font-size:13px;font-weight:900;color:#a07800;animation:blink 1.2s infinite}
+.cursor{height:30px;border-radius:10px;border:3px dashed var(--accent);background:rgba(255,204,41,.18);display:flex;align-items:center;padding-left:10px;font-size:14px;font-weight:900;color:#765800;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.55}}
-.howto{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.5}
+.howto{font-size:14px;color:var(--sub);margin-top:6px;line-height:1.5}
 
 /* 정보 패널 */
 .tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
@@ -175,7 +179,7 @@ button{cursor:pointer}
 .struct.on.seq{background:var(--move);color:#fff}.struct.on.rep{background:var(--rep);color:#fff}.struct.on.if{background:var(--if);color:#fff}
 .hint{background:#eef6ff;border-radius:12px;padding:10px 12px;margin-bottom:8px;border-left:5px solid var(--if)}
 .hint-btn{border:none;background:var(--if);color:#fff;border-radius:10px;padding:8px 14px;font-weight:800}
-.answer-btn{display:block;margin-top:12px;background:#8a94a8}
+.answer-btn{display:block;margin-top:12px;background:#68748c}
 .answer-btn:hover{background:#6b7489}
 
 /* 모달 */
@@ -222,17 +226,19 @@ button{cursor:pointer}
 </head>
 <body>
 
+<main>
+<h1 class="sr-only">코드 카트 레이서</h1>
 <!-- ================= 타이틀 ================= -->
 <section id="screen-title" class="screen active">
 <div class="ys-top"><button type="button" class="ys-chip" data-ys-install>📲 <span class="ys-wide">앱&nbsp;</span>설치</button><button type="button" class="ys-chip" data-qr aria-label="QR 코드로 접속">📱 QR</button></div>
   <div class="logo-kart">🏎️💨</div>
-  <div class="logo">코드 카트 레이서</div>
+  <div class="logo" aria-hidden="true">코드 카트 레이서</div>
   <div class="subtitle">블록으로 명령을 짜서 카트를 결승선까지! 마지막엔 보스 레이스가 기다려요</div>
   <div class="concepts">
     <span class="chip seq">① 순차</span><span class="chip rep">② 반복</span><span class="chip if">③ 선택</span><span class="chip boss">👑 보스전</span>
   </div>
   <div class="char-pick">
-    <h3>내 레이서 고르기</h3>
+    <h2>내 레이서 고르기</h2>
     <div class="chars" id="chars"></div>
   </div>
   <button class="big-btn" id="btnStart">출발하기 ▶</button>
@@ -264,29 +270,29 @@ button{cursor:pointer}
   </div>
 
   <div class="stage-wrap">
-    <canvas id="game"></canvas>
+    <canvas id="game" role="img" aria-label="게임 화면"></canvas>
     <div id="hud"></div>
-    <div id="toast"></div>
+    <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
   </div>
 
   <div class="mini-row">
     <span class="lbl">🗺️ 코스 지도</span>
-    <canvas id="mini"></canvas>
+    <canvas id="mini" role="img" aria-label="코스 지도"></canvas>
     <div id="miniMsg"></div>
   </div>
 
   <div class="workspace">
     <div class="panel palette">
-      <h3>🧩 명령 블록 <small>누르면 추가</small></h3>
+      <h2>🧩 명령 블록 <small>누르면 추가</small></h2>
       <div id="palette"></div>
     </div>
 
     <div class="panel">
       <div class="prog-head">
-        <h3>📜 내 프로그램</h3>
+        <h2>📜 내 프로그램</h2>
         <span class="count" id="blockCount">블록 0개</span>
         <div class="ctrls">
-          <select class="speed" id="speed" title="실행 속도">
+          <select class="speed" id="speed" title="실행 속도" aria-label="실행 속도">
             <option value="950">🐢 느리게</option>
             <option value="580" selected>🚗 보통</option>
             <option value="280">🚀 빠르게</option>
@@ -298,7 +304,7 @@ button{cursor:pointer}
           <button class="cbtn clear" id="btnClear">🗑 모두 지우기</button>
         </div>
       </div>
-      <div id="program"></div>
+      <div id="program" tabindex="-1" role="group" aria-label="내 프로그램"></div>
       <div class="howto">
         • 노란 점선(<b>▶ 여기에 들어가요</b>)에 블록이 들어가요. 블록을 누르면 그 블록 <b>바로 아래</b>로 위치가 옮겨져요.<br>
         • 🔁 반복, 🤔 만약 블록은 <b>안쪽 칸</b>을 눌러서 블록을 넣어요. ✕로 지우기, <b>↶ 되돌리기</b>로 되살리기.<br>
@@ -308,23 +314,25 @@ button{cursor:pointer}
     </div>
 
     <div class="panel info">
-      <div class="tabs">
-        <button class="tab on" data-tab="mission">🎯 미션</button>
-        <button class="tab" data-tab="pseudo">📝 알고리즘 글로 보기</button>
-        <button class="tab" data-tab="hint">💡 힌트·정답</button>
+      <div class="tabs" role="tablist" aria-label="스테이지 정보">
+        <button class="tab on" data-tab="mission" role="tab" id="tabbtn-mission" aria-controls="tab-mission" aria-selected="true">🎯 미션</button>
+        <button class="tab" data-tab="pseudo" role="tab" id="tabbtn-pseudo" aria-controls="tab-pseudo" aria-selected="false">📝 알고리즘 글로 보기</button>
+        <button class="tab" data-tab="hint" role="tab" id="tabbtn-hint" aria-controls="tab-hint" aria-selected="false">💡 힌트·정답</button>
       </div>
-      <div class="tabpane on" id="tab-mission"></div>
-      <div class="tabpane" id="tab-pseudo">
+      <div class="tabpane on" id="tab-mission" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-mission"></div>
+      <div class="tabpane" id="tab-pseudo" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-pseudo">
         <div class="structs" id="structs"></div>
         <div class="pseudo" id="pseudo"></div>
         <div class="howto">내가 만든 블록 프로그램을 <b>말(의사코드)</b>로 바꿔서 보여 줘요. 친구에게 내 알고리즘을 설명할 때 써 보세요.</div>
       </div>
-      <div class="tabpane" id="tab-hint"></div>
+      <div class="tabpane" id="tab-hint" role="tabpanel" tabindex="0" aria-labelledby="tabbtn-hint"></div>
     </div>
   </div>
 </section>
+</main>
 
-<div id="modal"><div class="mbox" id="mbox"></div></div>
+<div id="modal"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby="mdesc"></div></div>
+<div id="sr" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 'use strict';
@@ -334,6 +342,12 @@ button{cursor:pointer}
      설치·QR(ys-install.js, ys-qr.js)과 오프라인(sw.js)만 따로 둔다.
    ========================================================= */
 const $ = s => document.querySelector(s);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* 화면 읽기 프로그램에 알려 줄 말 (눈에는 안 보임) */
+let srTimer = null;
+function announce(msg){ const el = $('#sr'); if(!el) return; el.textContent = ''; clearTimeout(srTimer); srTimer = setTimeout(() => { el.textContent = msg; }, 60); }
+const LANE = ['위', '가운데', '아래'];
+const TNAME = {H:'구덩이', R:'바위', B:'바나나', C:'코인', I:'아이템 상자', '.':'빈칸', W:'도로 끝'};
 const SAVE_KEY = 'codeKartRacer.v1';
 
 /* ---------------- 데이터 ---------------- */
@@ -547,8 +561,9 @@ function renderChars(){
   CHARS.forEach((c, i) => {
     const b = document.createElement('button');
     b.className = 'char' + (save.char === i ? ' sel' : '');
-    b.innerHTML = `${c.e}<span>${c.n}</span>`;
-    b.onclick = () => { save.char = i; persist(); SFX.click(); renderChars(); };
+    b.innerHTML = `<span aria-hidden="true">${c.e}</span><span>${c.n}</span>`;
+    b.setAttribute('aria-pressed', save.char === i ? 'true' : 'false');
+    b.onclick = () => { save.char = i; persist(); SFX.click(); renderChars(); box.children[i].focus(); announce(`${c.n} 레이서를 골랐어요`); };
     box.appendChild(b);
   });
 }
@@ -562,7 +577,7 @@ function renderSelect(){
     b.innerHTML = `<span class="tag" style="background:${color}">${s.concept}</span>
       <div class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.id}</div>
       <div class="ttl">${s.title}</div><div class="ds">${s.short}</div>
-      <div class="stars">${starStr(save.stars[s.id] || 0)}</div>`;
+      <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span></div>`;
     b.onclick = () => { SFX.click(); openStage(s.id); };
     g.appendChild(b);
   });
@@ -650,9 +665,12 @@ function insertBlock(type){
     toast(type === 'repeat' ? '🔁 반복할 블록을 안에 넣어요' : '🤔 조건이 맞을 때 할 블록을 넣어요');
   }
   SFX.click(); onProgramChanged(); revealCursor();
+  if(type !== 'repeat' && type !== 'if') announce(`${ACT[type].text} 블록을 넣었어요. 블록 ${countBlocks()}개`);
 }
 /* 블록을 넣은 자리(노란 점선)가 화면과 프로그램 칸 안에 보이게 */
-function revealCursor(){ const c = document.querySelector('#program .cursor'); if(c) c.scrollIntoView({block:'nearest', behavior:'smooth'}); }
+function revealCursor(){ const c = document.querySelector('#program .cursor'); if(c) c.scrollIntoView({block:'nearest', behavior: reduceMotion ? 'auto' : 'smooth'}); }
+/* 키보드로 넣을 자리를 정했으면 바로 명령 블록을 고를 수 있게 초점을 옮긴다 */
+function focusPalette(){ const b = document.querySelector('#palette .pal-btn:not(:disabled)'); if(b) b.focus({preventScroll:true}); }
 function removeBlock(id){
   const p = findParent(id); if(!p) return;
   snapshot();
@@ -661,6 +679,7 @@ function removeBlock(id){
   else if(cursor.key === p.key && cursor.index > p.index) cursor.index--;
   SFX.click(); onProgramChanged();
   if(countBlocks([gone]) > 1) toast('안에 든 블록까지 지웠어요. 실수였다면 ↶ 되돌리기');
+  else announce(`${gone.type === 'repeat' ? '반복하기' : gone.type === 'if' ? '만약' : ACT[gone.type].text} 블록을 지웠어요`);
 }
 /* 3) ▲▼: 화면에 보이는 순서대로 한 칸씩 옮긴다. 옆이 반복·만약이면 그 안으로 들어가고, 안쪽 맨 끝이면 밖으로 나온다 */
 function moveBlock(id, dir){
@@ -686,7 +705,7 @@ function moveBlock(id, dir){
   getList(dest.key).splice(dest.index, 0, b);
   cursor = {key:dest.key, index:dest.index + 1};
   SFX.click(); onProgramChanged(); revealCursor();
-  if(msg) toast(msg);
+  if(msg) toast(msg); else announce(dir < 0 ? '위로 옮겼어요' : '아래로 옮겼어요');
 }
 function onProgramChanged(){
   clearMarks();
@@ -695,8 +714,12 @@ function onProgramChanged(){
 }
 
 function renderProgram(){
-  const el = $('#program'); el.innerHTML = ''; labels = {};
+  const el = $('#program');
+  // 다시 그려도 키보드 초점이 같은 단추에 남게
+  const af = document.activeElement, fk = af && af !== el && el.contains(af) ? (af.dataset.focus || '') : null;
+  el.innerHTML = ''; labels = {};
   el.appendChild(renderList(program, 'root', '', 'num'));
+  if(fk !== null){ const t = fk && el.querySelector(`[data-focus="${fk}"]`); (t || el).focus({preventScroll:true}); }
   const n = countBlocks(), bc = $('#blockCount');
   bc.textContent = stage.maxBlocks ? `블록 ${n} / 최대 ${stage.maxBlocks}개` : `블록 ${n}개`;
   bc.classList.toggle('full', !!stage.maxBlocks && n >= stage.maxBlocks);
@@ -712,14 +735,15 @@ function renderList(list, key, prefix, style){
   });
   if(cursor.key === key && cursor.index >= list.length) wrap.appendChild(cursorEl());
   else {
-    const s = document.createElement('div'); s.className = 'slot';
+    const s = document.createElement('button'); s.type = 'button'; s.className = 'slot'; s.dataset.focus = 'slot:' + key;
     s.textContent = list.length ? '＋ 여기 끝에 넣기' : (key === 'root' ? '왼쪽 블록을 눌러 프로그램을 시작해요' : '여기를 누르고 블록을 넣어요');
-    s.onclick = e => { e.stopPropagation(); if(!editable()) return; cursor = {key, index:list.length}; SFX.click(); renderProgram(); };
+    s.onclick = e => { e.stopPropagation(); if(!editable()) return; cursor = {key, index:list.length}; SFX.click(); renderProgram();
+      if(e.detail === 0){ announce('여기에 넣을 준비가 됐어요. 명령 블록을 고르세요'); focusPalette(); } };
     wrap.appendChild(s);
   }
   return wrap;
 }
-function cursorEl(){ const d = document.createElement('div'); d.className = 'cursor'; d.textContent = '▶ 여기에 들어가요'; return d; }
+function cursorEl(){ const d = document.createElement('div'); d.className = 'cursor'; d.textContent = '▶ 여기에 들어가요'; d.setAttribute('aria-label', '블록이 들어갈 자리'); return d; }
 
 function renderBlock(b, key, idx, lab){
   labels[b.id] = lab;
@@ -727,7 +751,8 @@ function renderBlock(b, key, idx, lab){
   const el = document.createElement('div');
   el.className = 'pblock t-' + CAT_CLASS[info.cat];
   const head = document.createElement('div'); head.className = 'phead'; head.dataset.id = b.id;
-  head.innerHTML = `<span class="pnum">${lab}</span><span class="picon">${info.icon}</span>`;
+  const name = b.type === 'repeat' ? '반복하기' : b.type === 'if' ? '만약' : info.text;
+  head.innerHTML = `<button type="button" class="pnum" data-focus="num:${b.id}" aria-label="${lab}: ${name}, 누르면 이 블록 아래가 넣을 자리">${lab}</button><span class="picon" aria-hidden="true">${info.icon}</span>`;
 
   if(b.type === 'repeat'){
     const sel = document.createElement('select');
@@ -735,7 +760,7 @@ function renderBlock(b, key, idx, lab){
     if(stage.untilLabel) sel.add(new Option(stage.untilLabel, 'until'));
     sel.value = String(b.count);
     sel.onchange = () => { snapshot(); b.count = sel.value === 'until' ? 'until' : +sel.value; renderPseudo(); clearMarks(); persistProgram(); updateRunButtons(); };
-    sel.onclick = e => e.stopPropagation();
+    sel.onclick = e => e.stopPropagation(); sel.dataset.focus = 'sel:' + b.id; sel.setAttribute('aria-label', `${lab}번 반복 횟수`);
     head.appendChild(sel);
     head.insertAdjacentHTML('beforeend', `<span>반복하기</span><span class="iter"></span>`);
   } else if(b.type === 'if'){
@@ -744,20 +769,22 @@ function renderBlock(b, key, idx, lab){
     stage.conds.forEach(c => sel.add(new Option(COND[c].icon + ' ' + COND[c].text, c)));
     sel.value = b.cond;
     sel.onchange = () => { snapshot(); b.cond = sel.value; renderPseudo(); clearMarks(); persistProgram(); updateRunButtons(); };
-    sel.onclick = e => e.stopPropagation();
+    sel.onclick = e => e.stopPropagation(); sel.dataset.focus = 'sel:' + b.id; sel.setAttribute('aria-label', `${lab}번 만약 조건`);
     head.appendChild(sel);
     head.insertAdjacentHTML('beforeend', `<span>이면</span><span class="res"></span>`);
   } else {
     head.insertAdjacentHTML('beforeend', `<span>${info.text}</span>`);
   }
   const ctl = document.createElement('span'); ctl.className = 'pctl';
-  [['▲', () => moveBlock(b.id, -1), '위로 옮기기 (반복·만약 안팎으로도)'], ['▼', () => moveBlock(b.id, 1), '아래로 옮기기 (반복·만약 안팎으로도)'], ['✕', () => removeBlock(b.id), '지우기']].forEach(([t, fn, ti]) => {
-    const bt = document.createElement('button'); bt.textContent = t; bt.title = ti;
+  [['▲', () => moveBlock(b.id, -1), '위로 옮기기 (반복·만약 안팎으로도)', 'up'], ['▼', () => moveBlock(b.id, 1), '아래로 옮기기 (반복·만약 안팎으로도)', 'down'], ['✕', () => removeBlock(b.id), '지우기', 'del']].forEach(([t, fn, ti, k]) => {
+    const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = t; bt.title = ti;
+    bt.dataset.focus = k + ':' + b.id; bt.setAttribute('aria-label', `${lab}번 ${name} ${ti}`);
     bt.onclick = e => { e.stopPropagation(); if(editable()) fn(); };
     ctl.appendChild(bt);
   });
   head.appendChild(ctl);
-  head.onclick = e => { e.stopPropagation(); if(!editable()) return; cursor = {key, index:idx + 1}; SFX.click(); renderProgram(); };
+  head.onclick = e => { e.stopPropagation(); if(!editable()) return; cursor = {key, index:idx + 1}; SFX.click(); renderProgram();
+    if(e.detail === 0){ announce(`${lab}번 블록 아래에 넣을 준비가 됐어요. 명령 블록을 고르세요`); focusPalette(); } };
   el.appendChild(head);
 
   if(b.type === 'repeat' || b.type === 'if'){
@@ -776,7 +803,9 @@ function renderBlock(b, key, idx, lab){
 }
 
 function renderPalette(){
-  const box = $('#palette'); box.innerHTML = '';
+  const box = $('#palette');
+  const af = document.activeElement, ft = af && box.contains(af) ? af.dataset.type : null;
+  box.innerHTML = '';
   const groups = [['움직임', ['forward','jump','up','down','dodge']], ['아이템', ['item']], ['반복 구조', ['repeat']], ['선택 구조', ['if']]];
   const full = stage.maxBlocks && countBlocks() >= stage.maxBlocks;
   groups.forEach(([name, types]) => {
@@ -786,7 +815,7 @@ function renderPalette(){
     ts.forEach(t => {
       const a = ACT[t], b = document.createElement('button');
       b.className = 'pal-btn c-' + CAT_CLASS[a.cat];
-      b.innerHTML = `<span class="pi">${a.icon}</span><span>${a.text}<small>${a.desc}</small></span>`;
+      b.innerHTML = `<span class="pi" aria-hidden="true">${a.icon}</span><span>${a.text}<small>${a.desc}</small></span>`; b.dataset.type = t;
       b.disabled = !editable() || full;
       b.onclick = () => insertBlock(t);
       g.appendChild(b);
@@ -794,6 +823,7 @@ function renderPalette(){
     box.appendChild(g);
   });
   // 휴대폰 아래 띠에서 옆으로 더 있으면 오른쪽 끝을 흐리게
+  if(ft){ const t = box.querySelector(`[data-type="${ft}"]`); if(t && !t.disabled) t.focus({preventScroll:true}); }
   const more = () => box.classList.toggle('more', box.scrollLeft + box.clientWidth < box.scrollWidth - 4);
   box.onscroll = more; requestAnimationFrame(more);
 }
@@ -883,7 +913,7 @@ function renderInfo(){
 const isPhone = () => matchMedia('(max-width:720px)').matches;
 function showMission(){
   showModal({title:`🎯 ${stage.boss ? '보스전' : 'STAGE ' + stage.id} 미션`, html:`<div class="mtext">${missionHTML()}</div>`,
-    buttons:[{text:'💡 힌트 보러 가기', fn:() => { $('.tab[data-tab="hint"]').click(); $('.info').scrollIntoView({behavior:'smooth', block:'start'}); }}, {text:'시작하기', primary:true}]});
+    buttons:[{text:'💡 힌트 보러 가기', fn:() => { $('.tab[data-tab="hint"]').click(); $('.info').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'}); }}, {text:'시작하기', primary:true}]});
 }
 let hintShown = 0;
 function renderHints(){
@@ -1067,13 +1097,16 @@ function nextStep(){
     mark(s.block.id, 'hl');
     runCtx.current = s.block;
     const res = doAction(s.block);
+    if(game.mode === 'step') announce(describeWorld());
     if(res.end){ game.state = 'ending'; refreshControls(); game.timer = setTimeout(res.end, sp); return; }
   } else if(s.kind === 'cond'){
     mark(s.block.id, s.result ? 'yes' : 'no', s.result ? '✔ 맞아요' : '✘ 아니에요');
     SFX.cond(s.result); dur = sp * 0.55;
+    if(game.mode === 'step') announce(`만약 ${COND[s.block.cond].text}: ${s.result ? '맞아요' : '아니에요'}`);
   } else {
     mark(s.block.id, 'hl', null, s.n ? `${s.i} / ${s.n}번째` : `${s.i}번째`);
     SFX.loop(); dur = sp * 0.35;
+    if(game.mode === 'step') announce(`반복 ${s.n ? s.i + '/' + s.n : s.i}번째`);
   }
   if(game.mode === 'run') game.timer = setTimeout(nextStep, dur);
 }
@@ -1331,6 +1364,23 @@ function updateHud(){
   if(stage.random) parts.push(`<div class="hud-box">🔥 연속 성공 ${streak}</div>`);
   $('#hud').innerHTML = parts.join('');
   measureHud();
+  $('#game').setAttribute('aria-label', '게임 화면. ' + describeWorld());
+}
+/* 화면 읽기용: 카트 위치와 바로 앞 칸 */
+function describeWorld(){
+  const w = world; if(!w) return '';
+  let t = `카트: ${w.col}번 칸, ${LANE[w.lane]} 차선. 바로 앞 칸: ${TNAME[tileAt(w.lane, w.col + 1)] || '빈칸'}.`;
+  if(stage.boss) t += ` 하트 ${w.hearts}개, 로켓 ${w.item ? '있음' : '없음'}, ${w.phase}페이즈, 보스 체력 ${w.bossHp}${w.phase === 2 ? ', 방패 ' + (shieldOn() ? '켜짐' : '꺼짐') : ''}.`;
+  else t += ` 코인 ${w.coins}${stage.random ? '' : '/' + w.totalCoins}개. 결승선은 ${w.finish}번 칸.`;
+  return t;
+}
+/* 화면 읽기용: 코스 지도를 차선별 글로 */
+function courseText(){
+  const w = world;
+  return '코스 지도. ' + [0, 1, 2].map(l => {
+    const items = w.cols.map((c, i) => c[l] !== '.' ? `${i}번 ${TNAME[c[l]]}` : null).filter(Boolean);
+    return `${LANE[l]} 차선: ${items.length ? items.join(', ') : '없음'}`;
+  }).join('. ') + `. 출발은 0번 칸 ${LANE[stage.start]} 차선, 결승선은 ${w.finish}번 칸.`;
 }
 let hudR = {right:0, bottom:0};
 function measureHud(){
@@ -1344,18 +1394,38 @@ function toast(msg){
 }
 
 /* ---------- 모달 ---------- */
+let modalReturn = null, modalEsc = null;
 function showModal({title, html, buttons}){
   const box = $('#mbox');
-  box.innerHTML = `<h2>${title}</h2>${html}<div class="mbtns"></div>`;
+  box.innerHTML = `<h2 id="mtitle">${title}</h2><div id="mdesc">${html}</div><div class="mbtns"></div>`;
   const bb = box.querySelector('.mbtns');
+  modalEsc = null;
   (buttons || [{text:'확인', primary:true}]).forEach(b => {
-    const e = document.createElement('button'); e.className = 'mbtn' + (b.primary ? ' primary' : ''); e.textContent = b.text;
+    const e = document.createElement('button'); e.type = 'button'; e.className = 'mbtn' + (b.primary ? ' primary' : ''); e.textContent = b.text;
     e.onclick = () => { closeModal(); SFX.click(); if(b.fn) b.fn(); };
+    if(!b.fn && !modalEsc) modalEsc = e; // Esc는 '닫기·취소'처럼 아무 일도 하지 않는 단추와 같게
     bb.appendChild(e);
   });
+  if(!$('#modal').classList.contains('show')) modalReturn = document.activeElement;
   $('#modal').classList.add('show');
+  (bb.querySelector('.primary') || bb.querySelector('button')).focus({preventScroll:true});
 }
-function closeModal(){ $('#modal').classList.remove('show'); }
+function closeModal(){
+  const was = $('#modal').classList.contains('show');
+  $('#modal').classList.remove('show');
+  if(was && modalReturn && document.contains(modalReturn) && modalReturn.offsetParent !== null) modalReturn.focus({preventScroll:true});
+  modalReturn = null;
+}
+$('#modal').addEventListener('keydown', e => {
+  if(e.key === 'Escape'){ if(modalEsc){ e.preventDefault(); modalEsc.click(); } return; }
+  if(e.key !== 'Tab') return;
+  const f = [...$('#mbox').querySelectorAll('button,select,a[href],[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled);
+  if(!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  else if(!$('#mbox').contains(document.activeElement)){ e.preventDefault(); first.focus(); }
+});
 
 /* =========================================================
    그리기
@@ -1426,6 +1496,7 @@ function burst(c, l, color, n, star){
   }
 }
 function confetti(){
+  if(reduceMotion) return;
   const cols = ['#ff4f8b','#ffd23f','#4ade80','#60a5fa','#c084fc','#ff8a3d'];
   for(let i = 0; i < 90; i++) sparks.push({x:Math.random()*W, y:-20 - Math.random()*H*0.5, vx:(Math.random() - 0.5)*2, vy:2 + Math.random()*3, r:Math.random()*Math.PI, vr:(Math.random() - 0.5)*0.3, c:cols[i % cols.length], life:1});
 }
@@ -1664,6 +1735,7 @@ function drawMini(){
     return;
   }
   mini.style.display = 'block'; box.style.display = 'none';
+  mini.setAttribute('aria-label', courseText());
   if(!MW){
     const m = mini.getBoundingClientRect(); MW = m.width; MH = m.height;
     if(!MW) return;
@@ -1710,8 +1782,7 @@ function openStage(id){
   show('screen-game');
   resetWorld(true);
   renderInfo(); renderPseudo(); refreshControls();
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === 'mission'));
-  document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === 'tab-mission'));
+  selectTab('mission');
   if(program.length) toast('💾 지난번에 만든 프로그램을 불러왔어요');
   else if(isPhone()) showMission();
 }
@@ -1735,6 +1806,7 @@ function teacherGuide(){
     • <b>📝 알고리즘 글로 보기</b> 탭은 블록을 의사코드로 바꿔 보여 줘 ‘알고리즘을 다양한 방법으로 표현’하는 활동에 쓸 수 있어요.<br>
     • <b>👣 한 단계씩</b> 실행하면 조건 판단 결과(✔/✘)와 반복 횟수가 블록 위에 표시돼 디버깅 지도에 좋아요.<br>
     • 실패 시 문제가 생긴 블록이 빨갛게 표시돼요. “어디서, 왜 틀렸을까?”를 묻는 발문으로 활용하세요.<br>
+    • <b>키보드만으로도</b> 할 수 있어요: Tab으로 옮겨 다니고 Enter로 눌러요. 블록 <b>번호</b>를 누르면 그 아래가 넣을 자리가 돼요. 화면 읽기 프로그램은 카트 위치·바로 앞 칸·코스 지도를 읽어 줘요.<br>
     • 별 기록은 이 컴퓨터의 브라우저에만 저장되며 개인정보를 수집하지 않아요. 인터넷 연결 없이 실행돼요.
   </div>`, buttons:[{text:'닫기', primary:true}]});
 }
@@ -1767,10 +1839,11 @@ document.addEventListener('keydown', e => {
      && !$('#modal').classList.contains('show') && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)){ e.preventDefault(); undo(); }
 });
 $('#program').addEventListener('click', e => { if(e.target.id === 'program' && editable()){ cursor = {key:'root', index:program.length}; renderProgram(); } });
-document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
-  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
-  document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + t.dataset.tab));
-});
+function selectTab(name){
+  document.querySelectorAll('.tab').forEach(x => { x.classList.toggle('on', x.dataset.tab === name); x.setAttribute('aria-selected', x.dataset.tab === name ? 'true' : 'false'); });
+  document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + name));
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => selectTab(t.dataset.tab));
 window.addEventListener('resize', resize);
 
 // 지난번 소리·속도 설정
