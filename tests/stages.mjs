@@ -100,7 +100,7 @@ if (!msg.includes('점프는 했지만')) problems.push(`이른 점프 실패 �
 // 7) 휴대폰: 블록 버튼이 아래 띠에 고정되고, 블록을 많이 넣어도 넣은 자리가 띠에 가려지지 않음
 await ev(() => { closeModal(); });
 await page.setViewportSize({ width: 390, height: 800 });
-await ev(() => { openStage(1); scrollTo(0, 0); });
+await ev(() => { openStage(1); program = []; onProgramChanged(); scrollTo(0, 0); });
 const fwd = page.locator('.pal-btn', { hasText: '앞으로 가기' });
 for (let i = 0; i < 15; i++) await fwd.click();
 await wait(800);
@@ -117,8 +117,77 @@ await wait(400);
 const run = await ev(() => ({ hidden: document.querySelector('.palette').getBoundingClientRect().top >= innerHeight - 1, sticky: getComputedStyle(document.querySelector('.stage-wrap')).position === 'sticky' }));
 if (!run.hidden || !run.sticky) problems.push(`휴대폰: 실행 중에 띠를 숨기고 게임 화면을 위에 붙이지 못함 (${JSON.stringify(run)})`);
 await ev(() => stopRun());
+await page.setViewportSize({ width: 1280, height: 900 });
+
+// 8) 프로그램 자동 저장: 다른 스테이지에 갔다 와도, 새로고침해도 남아 있음
+await ev(() => { openStage(2); program = buildSolution(['forward', 'up', 'forward']); onProgramChanged(); openStage(3); openStage(2); });
+let kept = await ev(() => JSON.stringify(toSpec(program)));
+await page.reload({ waitUntil: 'load' });
+await ev(() => { renderSelect(); openStage(2); });
+const kept2 = await ev(() => JSON.stringify(toSpec(program)));
+if (kept !== '["forward","up","forward"]' || kept2 !== kept) problems.push(`프로그램 자동 저장이 안 됨 (${kept} / 새로고침 뒤 ${kept2})`);
+
+// 9) 되돌리기: 블록이 든 반복을 지운 뒤 되돌리면 그대로, 되돌릴 게 없으면 버튼이 꺼짐
+const undoRes = await ev(() => {
+  openStage(3); program = buildSolution([['repeat', 6, ['forward', 'jump']]]); onProgramChanged();
+  const before = JSON.stringify(toSpec(program));
+  document.querySelector('.phead .pctl button[title^="지우기"]').click();
+  const afterDel = countBlocks();
+  document.querySelector('#btnUndo').click();
+  const restored = JSON.stringify(toSpec(program));
+  while (undoStack.length) undo();
+  return { before, afterDel, restored, disabled: document.querySelector('#btnUndo').disabled };
+});
+if (undoRes.afterDel !== 0 || undoRes.restored !== undoRes.before || !undoRes.disabled) problems.push(`되돌리기가 맞지 않음 (${JSON.stringify(undoRes)})`);
+
+// 10) ▲▼로 반복 안팎 옮기기: 놓아 둔 블록을 반복 안으로 넣어 스테이지 3을 풀 수 있음
+const mv = await ev(() => {
+  openStage(3); program = buildSolution(['forward', 'jump', ['repeat', 6, []]]); onProgramChanged();
+  const down = id => moveBlock(id, 1), up = id => moveBlock(id, -1);
+  down(program[1].id);                 // 점프 → 반복 안 맨 앞
+  down(program[0].id);                 // 앞으로 → 반복 안 맨 앞
+  const into = JSON.stringify(toSpec(program));
+  up(program[0].body[0].id);           // 반복 안 맨 앞에서 ▲ → 반복 밖(위)으로
+  const out = JSON.stringify(toSpec(program));
+  down(program[0].id);                 // 다시 안으로
+  return { into, out };
+});
+if (mv.into !== '[["repeat",6,["forward","jump"]]]' || mv.out !== '["forward",["repeat",6,["jump"]]]') problems.push(`▲▼ 반복 안팎 옮기기가 맞지 않음 (${JSON.stringify(mv)})`);
+await ev(() => { game.speed = 15; startRun('run'); });
+for (let i = 0; i < 300 && !(await ev(() => ['done', 'failed'].includes(game.state))); i++) await wait(20);
+if (await ev(() => game.state) !== 'done') problems.push('▲▼로 반복 안에 넣은 프로그램으로 스테이지 3을 못 풂');
+await wait(700);
+// 만약 블록: ▼로 '맞을 때' → '아니면' 칸 → 밖으로
+const ifmv = await ev(() => {
+  closeModal(); openStage(5); program = buildSolution([['if', 'hole', ['jump'], []], 'forward']); onProgramChanged();
+  const j = program[0].body[0].id, steps = [];
+  for (let k = 0; k < 2; k++){ moveBlock(j, 1); steps.push(JSON.stringify(toSpec(program))); }
+  return steps;
+});
+if (ifmv[0] !== '[["if","hole",[],["jump"]],"forward"]' || ifmv[1] !== '[["if","hole",[],[]],"jump","forward"]') problems.push(`▼ 만약 칸 옮기기가 맞지 않음 (${JSON.stringify(ifmv)})`);
+
+// 11) 실행 중 ⏸ 잠깐 멈춤: 멈춘 동안 카트가 움직이지 않고, ▶ 이어서 실행으로 끝까지 감
+await ev(() => { closeModal(); openStage(1); program = buildSolution(ANSWERS[1].spec); onProgramChanged(); game.speed = 300; startRun('run'); });
+await wait(500);
+const p1 = await ev(() => { document.querySelector('#btnStep').click(); return { steps: world.steps, label: document.querySelector('#btnStep').textContent, run: document.querySelector('#btnRun').textContent }; });
+await wait(1200);
+const p2 = await ev(() => world.steps);
+await ev(() => { game.speed = 15; document.querySelector('#btnRun').click(); });
+for (let i = 0; i < 200 && !(await ev(() => game.state === 'done')); i++) await wait(20);
+if (p2 !== p1.steps || p1.label !== '👣 한 단계씩' || p1.run !== '▶ 이어서 실행' || await ev(() => game.state) !== 'done') problems.push(`잠깐 멈춤이 맞지 않음 (${JSON.stringify(p1)} → ${p2})`);
+const labels = await ev(() => { closeModal(); openStage(1); game.speed = 950; startRun('run'); const r = [document.querySelector('#btnStep').textContent, document.querySelector('#btnStop').textContent]; stopRun(); return r; });
+if (labels[0] !== '⏸ 잠깐 멈춤' || labels[1] !== '⏹ 카트 처음 자리로') problems.push(`실행 중 버튼 이름이 맞지 않음 (${labels})`);
+
+// 12) 소리·속도 설정 기억
+await ev(() => { document.querySelector('#btnSound').click(); const s = document.querySelector('#speed'); s.value = '280'; s.dispatchEvent(new Event('change')); });
+await page.reload({ waitUntil: 'load' });
+const st = await ev(() => ({ sound: soundOn, speed: game.speed, sel: document.querySelector('#speed').value, label: document.querySelector('#btnSound').textContent }));
+if (st.sound !== false || st.speed !== 280 || st.sel !== '280' || !st.label.includes('끔')) problems.push(`소리·속도 설정이 기억되지 않음 (${JSON.stringify(st)})`);
+
+// 13) 한국어 낱말 단위 줄바꿈
+if (await ev(() => getComputedStyle(document.body).wordBreak) !== 'keep-all') problems.push('한국어 줄바꿈(keep-all)이 적용되지 않음');
 
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기');
+console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억');
