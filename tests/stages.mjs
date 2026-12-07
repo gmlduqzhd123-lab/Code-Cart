@@ -200,7 +200,42 @@ if (st.sound !== false || st.speed !== 280 || st.sel !== '280' || !st.label.incl
 // 13) 한국어 낱말 단위 줄바꿈
 if (await ev(() => getComputedStyle(document.body).wordBreak) !== 'keep-all') problems.push('한국어 줄바꿈(keep-all)이 적용되지 않음');
 
+// 14) 접근성: 창 초점·Tab 가두기·Esc, 키보드로 넣을 자리 정하고 블록 넣기, 초점 유지, 화면 읽기용 설명
+const kb = page.keyboard;
+await ev(() => { closeModal(); openStage(1); program = buildSolution(['forward', 'jump']); onProgramChanged(); document.querySelector('#btnClear').focus(); });
+await kb.press('Enter');
+const m1 = await ev(() => ({ open: document.querySelector('#modal').classList.contains('show'), inside: document.querySelector('#mbox').contains(document.activeElement), role: document.querySelector('#mbox').getAttribute('role') }));
+for (let i = 0; i < 5; i++) await kb.press('Tab');
+const m2 = await ev(() => document.querySelector('#mbox').contains(document.activeElement));
+await kb.press('Escape');
+const m3 = await ev(() => ({ open: document.querySelector('#modal').classList.contains('show'), blocks: countBlocks(), back: document.activeElement.id }));
+if (!m1.open || !m1.inside || m1.role !== 'dialog' || !m2 || m3.open || m3.blocks !== 2 || m3.back !== 'btnClear') problems.push(`창 키보드 조작이 맞지 않음 (${JSON.stringify({ m1, m2, m3 })})`);
+
+await ev(() => document.querySelector('#program .pnum').focus());
+await kb.press('Enter');
+const k1 = await ev(() => ({ cursor: cursor.index, onPalette: document.activeElement.classList.contains('pal-btn'), type: document.activeElement.dataset.type }));
+await kb.press('Enter');
+await wait(150);
+const k2 = await ev(() => ({ spec: JSON.stringify(toSpec(program)), focusType: document.activeElement.dataset.type, sr: document.querySelector('#sr').textContent }));
+if (k1.cursor !== 1 || !k1.onPalette || k2.spec !== `["forward","${k1.type}","jump"]` || k2.focusType !== k1.type || !k2.sr.includes('넣었어요')) problems.push(`키보드로 블록 넣기가 맞지 않음 (${JSON.stringify({ k1, k2 })})`);
+
+const upKey = await ev(() => { const id = program[1].id; document.querySelector(`[data-focus="up:${id}"]`).focus(); return `up:${id}`; });
+await kb.press('Enter');
+const k3 = await ev(() => ({ focus: document.activeElement.dataset.focus, label: document.activeElement.getAttribute('aria-label') || '' }));
+if (k3.focus !== upKey || !k3.label.includes('위로 옮기기')) problems.push(`▲ 뒤 초점 유지·이름이 맞지 않음 (${JSON.stringify(k3)})`);
+
+const a = await ev(() => ({
+  game: document.querySelector('#game').getAttribute('aria-label'), mini: document.querySelector('#mini').getAttribute('aria-label'),
+  toast: document.querySelector('#toast').getAttribute('aria-live'), slotBtn: document.querySelector('#program .slot, #program .cursor') !== null && [...document.querySelectorAll('#program .slot')].every(x => x.tagName === 'BUTTON'),
+  small: parseFloat(getComputedStyle(document.querySelector('.pal-btn small')).fontSize), tabSel: document.querySelector('.tab.on').getAttribute('aria-selected'),
+}));
+if (!a.game.includes('번 칸') || !a.game.includes('바로 앞 칸') || !a.mini.includes('가운데 차선') || a.toast !== 'polite' || !a.slotBtn || a.small < 12 || a.tabSel !== 'true') problems.push(`화면 읽기용 설명·글자 크기가 맞지 않음 (${JSON.stringify(a)})`);
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.reload({ waitUntil: 'load' });
+if (!(await ev(() => reduceMotion))) problems.push('움직임 줄이기 설정을 따르지 않음');
+await page.emulateMedia({ reducedMotion: null });
+
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창');
+console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)');
