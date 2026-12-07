@@ -100,7 +100,7 @@ if (!msg.includes('점프는 했지만')) problems.push(`이른 점프 실패 �
 // 7) 휴대폰: 블록 버튼이 아래 띠에 고정되고, 블록을 많이 넣어도 넣은 자리가 띠에 가려지지 않음
 await ev(() => { closeModal(); });
 await page.setViewportSize({ width: 390, height: 800 });
-await ev(() => { openStage(1); program = []; onProgramChanged(); scrollTo(0, 0); });
+await ev(() => { openStage(1); program = []; onProgramChanged(); closeModal(); scrollTo(0, 0); });
 const fwd = page.locator('.pal-btn', { hasText: '앞으로 가기' });
 for (let i = 0; i < 15; i++) await fwd.click();
 await wait(800);
@@ -117,7 +117,20 @@ await wait(400);
 const run = await ev(() => ({ hidden: document.querySelector('.palette').getBoundingClientRect().top >= innerHeight - 1, sticky: getComputedStyle(document.querySelector('.stage-wrap')).position === 'sticky' }));
 if (!run.hidden || !run.sticky) problems.push(`휴대폰: 실행 중에 띠를 숨기고 게임 화면을 위에 붙이지 못함 (${JSON.stringify(run)})`);
 await ev(() => stopRun());
+// 휴대폰 제목줄은 두 줄 이내, 소리는 아이콘만, 🎯 미션 버튼·처음 들어올 때 미션 창
+const top = await ev(() => {
+  closeModal(); delete save.programs[4]; openStage(4);
+  const r = { h: Math.round(document.querySelector('.topbar').getBoundingClientRect().height), modal: document.querySelector('#modal').classList.contains('show') ? document.querySelector('#mbox h2').textContent : null,
+    missionBtn: getComputedStyle(document.querySelector('#btnMission')).display !== 'none', soundTxt: getComputedStyle(document.querySelector('.snd-txt')).display };
+  closeModal(); document.querySelector('#btnMission').click();
+  r.again = document.querySelector('#modal').classList.contains('show') && document.querySelector('#mbox').textContent.includes('별 얻는 방법');
+  closeModal(); return r;
+});
+if (top.h > 100 || !top.missionBtn || top.soundTxt !== 'none') problems.push(`휴대폰 제목줄이 맞지 않음 (${JSON.stringify(top)})`);
+if (!top.modal || !top.modal.includes('STAGE 4 미션') || !top.again) problems.push(`휴대폰 미션 창이 맞지 않음 (${JSON.stringify(top)})`);
 await page.setViewportSize({ width: 1280, height: 900 });
+const pcTop = await ev(() => { delete save.programs[4]; openStage(4); const r = { modal: document.querySelector('#modal').classList.contains('show'), missionBtn: getComputedStyle(document.querySelector('#btnMission')).display }; closeModal(); return r; });
+if (pcTop.modal || pcTop.missionBtn !== 'none') problems.push(`PC에서는 미션 창·버튼이 나오지 않아야 함 (${JSON.stringify(pcTop)})`);
 
 // 8) 프로그램 자동 저장: 다른 스테이지에 갔다 와도, 새로고침해도 남아 있음
 await ev(() => { openStage(2); program = buildSolution(['forward', 'up', 'forward']); onProgramChanged(); openStage(3); openStage(2); });
@@ -190,4 +203,4 @@ if (await ev(() => getComputedStyle(document.body).wordBreak) !== 'keep-all') pr
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억');
+console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창');
