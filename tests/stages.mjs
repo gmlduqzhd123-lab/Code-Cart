@@ -49,14 +49,15 @@ async function play(id, stopAt) {
 }
 const modalTitle = () => ev(() => document.querySelector('#modal').classList.contains('show') ? document.querySelector('#mbox h2').textContent : null);
 
-// 1) 정답 예시: 1~4는 한 번, 바뀌는 길(5)·보스전(6)은 여러 번
-for (const [id, times] of [[1, 1], [2, 1], [3, 1], [4, 1], [5, 10], [6, 4]]) {
+// 1) 정답 예시: 정해진 길은 한 번, 바뀌는 길(8·9·5·10)·보스전(6)은 여러 번
+const FIXED = [1, 2, 11, 3, 4, 7];
+for (const [id, times] of [...FIXED.map(id => [id, 1]), [8, 6], [9, 8], [5, 10], [10, 10], [6, 4]]) {
   for (let i = 0; i < times; i++) {
     const s = await play(id);
     if (s.state !== 'done') { problems.push(`스테이지 ${id} 정답이 통과하지 못함 (${s.state}): ${await modalTitle()}`); break; }
   }
 }
-for (const id of [1, 2, 3, 4]) {
+for (const id of FIXED) {
   await play(id);
   const stars = await ev(() => save.stars[stage.id]);
   if (stars !== 3) problems.push(`스테이지 ${id} 정답인데 별이 ${stars}개`);
@@ -127,7 +128,8 @@ const top = await ev(() => {
   closeModal(); return r;
 });
 if (top.h > 100 || !top.missionBtn || top.soundTxt !== 'none') problems.push(`휴대폰 제목줄이 맞지 않음 (${JSON.stringify(top)})`);
-if (!top.modal || !top.modal.includes('STAGE 4 미션') || !top.again) problems.push(`휴대폰 미션 창이 맞지 않음 (${JSON.stringify(top)})`);
+// 스테이지 번호는 목록 순서: id 4(지그재그 바위길)는 STAGE 5
+if (!top.modal || !top.modal.includes('STAGE 5 미션') || !top.again) problems.push(`휴대폰 미션 창이 맞지 않음 (${JSON.stringify(top)})`);
 await page.setViewportSize({ width: 1280, height: 900 });
 const pcTop = await ev(() => { delete save.programs[4]; openStage(4); const r = { modal: document.querySelector('#modal').classList.contains('show'), missionBtn: getComputedStyle(document.querySelector('#btnMission')).display }; closeModal(); return r; });
 if (pcTop.modal || pcTop.missionBtn !== 'none') problems.push(`PC에서는 미션 창·버튼이 나오지 않아야 함 (${JSON.stringify(pcTop)})`);
@@ -235,7 +237,65 @@ await page.reload({ waitUntil: 'load' });
 if (!(await ev(() => reduceMotion))) problems.push('움직임 줄이기 설정을 따르지 않음');
 await page.emulateMedia({ reducedMotion: null });
 
+// 14) 스테이지 번호는 목록 순서대로 (STAGE 1~10 + 보스)
+await ev(() => { closeModal(); renderSelect(); show('screen-select'); });
+const nums = await ev(() => [...document.querySelectorAll('.stage-card .num')].map(e => e.textContent.trim()));
+if (nums.join() !== [...Array(10)].map((_, i) => 'STAGE ' + (i + 1)).concat('👑 BOSS').join()) problems.push(`스테이지 번호가 맞지 않음 (${nums.join(', ')})`);
+// 반복 안의 반복(id 7): 안쪽 반복 없이 풀면 블록 제한(5개)을 넘는다
+const nest = await ev(() => { openStage(7); program = buildSolution([['repeat', 3, ['forward', 'forward', 'forward', 'forward']]]); onProgramChanged(); insertBlock('jump'); return countBlocks(); });
+if (nest !== 5) problems.push(`반복 안의 반복 스테이지 블록 제한이 맞지 않음 (${nest})`);
+
+// 15) 정답을 보고 깨면 별 2개 + 🔑 표시
+await ev(() => { closeModal(); save.stars = {}; save.peek = {}; persist(); openStage(1); openAnswer(); });
+await page.click('#mbox .mbtn.primary');
+await ev(() => { game.speed = 15; startRun('run'); });
+for (let i = 0; i < 200 && await ev(() => game.state) !== 'done'; i++) await wait(20);
+await wait(700);
+const pk = await ev(() => { const r = { stars: save.stars[1], peek: save.peek[1], rule: document.querySelector('#mbox').textContent.includes('별은 2개까지') }; closeModal(); renderSelect(); r.card = document.querySelector('.stage-card .stars').textContent; return r; });
+if (pk.stars !== 2 || !pk.peek || !pk.rule || !pk.card.includes('🔑')) problems.push(`정답 본 스테이지 표시가 맞지 않음 (${JSON.stringify(pk)})`);
+
+// 16) 선생님 설정: 정답 보기 숨기기 (안내 창 단추, 주소 ?answer=off)
+await ev(() => { teacherGuide(); document.querySelector('#tgAnswer').click(); closeModal(); openStage(2); });
+const hid = await ev(() => ({ set: classSet.hideAnswer, btn: !!document.querySelector('.answer-btn'), tab: document.querySelector('#tabbtn-hint').textContent }));
+await ev(() => { teacherGuide(); document.querySelector('#tgAnswer').click(); closeModal(); openStage(2); });
+const shown = await ev(() => ({ set: classSet.hideAnswer, btn: !!document.querySelector('.answer-btn') }));
+if (!hid.set || hid.btn || hid.tab !== '💡 힌트' || shown.set || !shown.btn) problems.push(`정답 보기 숨기기가 맞지 않음 (${JSON.stringify({ hid, shown })})`);
+await page.goto(url + '?answer=off', { waitUntil: 'load' });
+const viaUrl = await ev(() => { openStage(1); return { set: classSet.hideAnswer, btn: !!document.querySelector('.answer-btn') }; });
+await page.goto(url + '?answer=on', { waitUntil: 'load' });
+if (!viaUrl.set || viaUrl.btn || await ev(() => classSet.hideAnswer)) problems.push(`주소 ?answer=off/on 이 맞지 않음 (${JSON.stringify(viaUrl)})`);
+
+// 17) 사람(이름)마다 기록이 따로 저장되고, 모두의 기록에 보이고, 지울 수 있다
+await page.click('#btnAddWho'); await page.fill('#whoName', '  7번  <i>A</i> '); await kb.press('Enter');
+await ev(() => { save.stars = { 3: 3 }; persist(); });
+await page.selectOption('#whoSel', '');
+const other = await ev(() => ({ cur: people.cur, star3: save.stars[3] || 0 }));
+await page.selectOption('#whoSel', '7번 <i>A</i>');
+const back = await ev(() => ({ cur: people.cur, star3: save.stars[3] || 0, now: document.querySelector('#whoNow').textContent }));
+if (other.cur !== '' || other.star3 || back.star3 !== 3 || !back.now.includes('7번 <i>A</i>')) problems.push(`사람마다 따로 저장이 맞지 않음 (${JSON.stringify({ other, back })})`);
+await ev(() => showBoard());
+const board = await ev(() => ({ rows: document.querySelectorAll('.board tbody tr').length, me: document.querySelector('.board tr.me th').textContent, injected: !!document.querySelector('.board i') }));
+await page.click('[data-del]'); await page.click('#mbox .mbtn.primary');
+const gone = await ev(() => ({ list: people.list.length, cur: people.cur, key: Object.keys(localStorage).some(k => k.includes('@')) }));
+if (board.rows < 1 || board.me !== '7번 <i>A</i>' || board.injected || gone.list || gone.cur !== '' || gone.key) problems.push(`모두의 기록·이름 지우기가 맞지 않음 (${JSON.stringify({ board, gone })})`);
+await ev(() => closeModal());
+
+// 18) 활동지 인쇄: 스테이지마다 한 칸
+const sheet = await ev(() => { window.print = () => { window.__printed = true; }; printSheet(); return { printed: !!window.__printed, n: document.querySelectorAll('#printSheet .ps-stage').length }; });
+if (!sheet.printed || sheet.n !== 11) problems.push(`활동지 인쇄가 맞지 않음 (${JSON.stringify(sheet)})`);
+
+// 19) 카트가 멈춰 있으면 화면을 덜 자주 그린다 (1초에 60번 → 15번 정도)
+const draws = await ev(() => new Promise(res => {
+  openStage(2); closeModal();
+  setTimeout(() => {
+    let n = 0; const orig = cx.fillRect;
+    cx.fillRect = function (x, y, w, h) { if (x === 0 && y === 0 && w === W) n++; return orig.apply(this, arguments); };
+    setTimeout(() => { cx.fillRect = orig; res(n); }, 1000);
+  }, 500);
+}));
+if (draws < 5 || draws > 25) problems.push(`멈춰 있을 때 그리는 횟수가 맞지 않음 (1초에 ${draws}번)`);
+
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)');
+console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기');
