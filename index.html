@@ -34,6 +34,35 @@ button{cursor:pointer}
 .concepts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .chip{padding:8px 16px;border-radius:999px;font-weight:800;font-size:16px;color:#fff}
 .chip.seq{background:var(--move)} .chip.rep{background:var(--rep)} .chip.if{background:var(--if)} .chip.boss{background:#8b3fd9}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:16px}
+.who select{font:inherit;font-size:16px;font-weight:700;padding:8px 12px;border-radius:12px;border:none;color:var(--ink);background:#fff;max-width:min(60vw,260px)}
+.who-add{font:inherit;font-size:15px;font-weight:800;padding:8px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.6);background:none;color:#fff;cursor:pointer}
+.who-now{font-weight:800;font-size:17px}
+.who-input{display:block;width:100%;margin-top:10px;font:inherit;font-size:18px;padding:10px 12px;border:2px solid #b9c3da;border-radius:12px}
+.peek{font-size:18px;margin-left:6px}
+.board-wrap{overflow-x:auto;max-width:100%;margin-top:6px}
+.board{border-collapse:collapse;font-size:14px;white-space:nowrap}
+.board th,.board td{border:1px solid var(--line);padding:5px 7px;text-align:center}
+.board thead th{background:#f3f6fc}
+.board tbody th{text-align:left;max-width:9em;overflow:hidden;text-overflow:ellipsis}
+.board tr.me{background:#fff7d6}
+.mini-del{border:none;background:none;font-size:16px;padding:2px 6px;cursor:pointer}
+.tg{font:inherit;font-weight:800;font-size:15px;padding:8px 14px;border-radius:12px;border:2px solid #b9c3da;background:#f3f6fc;color:var(--ink);cursor:pointer}
+.tg[aria-pressed="true"]{background:#1b8549;border-color:#1b8549;color:#fff}
+#printSheet{display:none}
+@media print{
+  body > *:not(#printSheet){display:none !important}
+  #printSheet{display:block;color:#000;background:#fff;font-size:11.5pt;line-height:1.45}
+  #printSheet h1{font-size:19pt;margin:0 0 6pt}
+  .ps-name{font-size:13pt;margin-bottom:4pt}
+  .ps-name span{display:inline-block;min-width:14em;border-bottom:1px solid #000}
+  .ps-stage{break-inside:avoid;border:1.5px solid #000;border-radius:8pt;padding:7pt 10pt;margin:7pt 0}
+  .ps-stage h2{font-size:13.5pt;margin:0 0 3pt}
+  .ps-stage p{margin:3pt 0}
+  .ps-box{height:62pt;border:1px dashed #555;border-radius:6pt;padding:3pt 6pt;margin:4pt 0}
+  .ps-line{height:20pt;border-bottom:1px solid #777}
+  .ps-stars{text-align:right;margin-top:4pt}
+}
 .char-pick{background:rgba(255,255,255,.1);border-radius:22px;padding:16px 18px}
 .char-pick h2{margin:0 0 10px;font-size:18px}
 .chars{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
@@ -237,6 +266,11 @@ button{cursor:pointer}
   <div class="concepts">
     <span class="chip seq">① 순차</span><span class="chip rep">② 반복</span><span class="chip if">③ 선택</span><span class="chip boss">👑 보스전</span>
   </div>
+  <div class="who">
+    <label for="whoSel">👤 누가 할까요?</label>
+    <select id="whoSel"></select>
+    <button type="button" class="who-add" id="btnAddWho">➕ 이름 추가</button>
+  </div>
   <div class="char-pick">
     <h2>내 레이서 고르기</h2>
     <div class="chars" id="chars"></div>
@@ -249,10 +283,12 @@ button{cursor:pointer}
 <!-- ================= 스테이지 선택 ================= -->
 <section id="screen-select" class="screen">
   <h2>🗺️ 스테이지 선택</h2>
+  <div class="who-now" id="whoNow"></div>
   <div style="opacity:.9">순서대로 도전하면 순차 → 반복 → 선택 구조를 차근차근 익힐 수 있어요.</div>
   <div class="stage-grid" id="stageGrid"></div>
   <div class="sel-bottom">
     <button class="link-btn" id="btnBackTitle">← 처음 화면</button>
+    <button class="link-btn" id="btnBoard">📋 모두의 기록</button>
     <button class="link-btn" id="btnTeacher2">📘 선생님 안내</button>
     <button class="link-btn" id="btnResetSave">🧹 기록 지우기</button>
   </div>
@@ -333,13 +369,15 @@ button{cursor:pointer}
 
 <div id="modal"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby="mdesc"></div></div>
 <div id="sr" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="printSheet" aria-hidden="true"></div>
 
+<script src="./stages.js"></script>
 <script>
 'use strict';
 /* =========================================================
    코드 카트 레이서 : 순차 · 반복 · 선택 구조 학습용 블록 코딩 게임
-   - 외부 라이브러리/개인정보 사용 없음. 게임은 이 파일 하나로 돌아가고,
-     설치·QR(ys-install.js, ys-qr.js)과 오프라인(sw.js)만 따로 둔다.
+   - 외부 라이브러리/개인정보 사용 없음. 스테이지 내용은 stages.js,
+     설치·QR(ys-install.js, ys-qr.js)과 오프라인(sw.js)은 따로 둔다.
    ========================================================= */
 const $ = s => document.querySelector(s);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -390,130 +428,48 @@ const LEGEND = {
   W:['🚧','도로 끝','맨 위·맨 아래 차선 바깥으로는 나갈 수 없어요.'],
 };
 
-function buildS3(){
-  const n = 19, a = Array(n).fill('.'), b = [...a], c = [...a];
-  for(let k = 0; k < 6; k++){ b[3*k+1] = 'C'; a[3*k+2] = b[3*k+2] = c[3*k+2] = 'H'; }
-  a[4] = 'R'; c[7] = 'R'; a[13] = 'R'; c[16] = 'R';
-  return [a, b, c].map(x => x.join(''));
-}
-function buildS4(){
-  const n = 17, a = Array(n).fill('.'), b = [...a], c = [...a];
-  for(let k = 0; k < 4; k++){
-    const s = 4*k;
-    b[s+1] = 'C'; b[s+2] = 'R'; b[s+3] = 'R';
-    a[s+3] = 'C'; if(s+4 < n) a[s+4] = 'R';
-    c[s+2] = 'H'; c[s+3] = 'R';
+/* 스테이지 내용(코스·미션·힌트·정답 예시)은 stages.js 에 있다 */
+
+/* ---------------- 저장 ----------------
+   - 사람(이름)마다 따로 저장: 이름 없이 하면 codeKartRacer.v1, 이름이 있으면 codeKartRacer.v1@이름
+   - 이 컴퓨터의 브라우저에만 저장하고 어디에도 보내지 않는다 */
+const PEOPLE_KEY = 'codeKartRacer.people', CLASS_KEY = 'codeKartRacer.class';
+const saveKey = name => name ? SAVE_KEY + '@' + name : SAVE_KEY;
+const readJSON = k => { try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } };
+const writeJSON = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+function loadSave(name){
+  const sv = {char:0, stars:{}, programs:{}, peek:{}, sound:true, speed:580};
+  const s = readJSON(saveKey(name));
+  if(isObj(s)){
+    if(Number.isInteger(s.char) && s.char >= 0 && s.char < CHARS.length) sv.char = s.char;
+    if(isObj(s.stars)) sv.stars = s.stars;
+    if(isObj(s.programs)) sv.programs = s.programs;
+    if(isObj(s.peek)) sv.peek = s.peek;   // 정답을 본 스테이지
+    if(typeof s.sound === 'boolean') sv.sound = s.sound;
+    if([950, 580, 280].includes(s.speed)) sv.speed = s.speed;
   }
-  return [a, b, c].map(x => x.join(''));
+  return sv;
 }
-
-const STAGES = [
-  { id:1, concept:'순차', cc:'seq', title:'첫 출발! 구덩이를 넘어라',
-    short:'명령을 순서대로 놓아 결승선까지 가요.',
-    mission:'명령 블록을 <b>차례대로(순차)</b> 놓아 결승선 🏁까지 달려요.<br>구덩이 🕳️는 <b>점프</b>로 넘어야 해요.',
-    blocks:['forward','jump'], conds:[], lanes:['..H..H..', '.CHCCHC.', '..H..H..'], start:1, target:5,
-    legend:['H','C','F'],
-    hints:['카트는 프로그램을 <b>위에서 아래로, 하나씩 차례대로</b> 실행해요.',
-           '점프는 바로 앞 칸을 건너뛰어 <b>2칸 앞</b>에 내려요. 코인이 있는 칸은 점프로 건너뛰지 마세요.',
-           '코스 지도를 손가락으로 짚으며 “앞으로 → 점프 → …”처럼 말로 먼저 순서를 정해 보세요.'],
-    reflect:'명령의 <b>순서</b>를 하나만 바꾸면 어떻게 될까요? 왜 순서가 중요할까요?' },
-
-  { id:2, concept:'순차', cc:'seq', title:'바위를 피해 차선 바꾸기',
-    short:'위·아래 차선으로 바위를 피해요.',
-    mission:'바위 🪨는 <b>너무 높아서 점프로 넘을 수 없어요.</b><br><b>위 차선/아래 차선</b> 명령으로 피해서 코인 🪙을 모두 모아 결승선까지 가요.',
-    blocks:['forward','jump','up','down'], conds:[], lanes:['..CC.R....', '..R..R.R..', '.....CHC..'], start:1, target:7,
-    legend:['R','H','C','W','F'],
-    hints:['‘위 차선으로’는 <b>대각선으로 한 칸</b> 움직여요. (앞으로 1칸 + 위로 1칸)',
-           '맨 위 차선에서 ‘위 차선으로’를 하면 도로 밖이라 부딪혀요.',
-           '코인 4개를 모두 모으려면 위 차선 → 가운데 → 아래 차선 순서로 지나가 보세요.'],
-    reflect:'내 프로그램을 친구의 프로그램과 비교해 보세요. 결승선까지 가는 <b>순서는 한 가지뿐</b>일까요?' },
-
-  { id:3, concept:'반복', cc:'rep', title:'똑같은 길이 계속돼요',
-    short:'반복 블록으로 짧게 만들어요. (블록 최대 6개)',
-    mission:'같은 모양이 계속 <b>되풀이</b>되는 길이에요.<br>하지만 블록은 <b>최대 6개</b>까지만 쓸 수 있어요! 🔁 <b>반복</b> 블록으로 묶어 보세요.',
-    blocks:['forward','jump','up','down','repeat'], conds:[], lanes:buildS3(), start:1, target:3, maxBlocks:6,
-    legend:['H','R','C','F'],
-    hints:['코스 지도에서 <b>똑같이 되풀이되는 부분</b>을 찾아보세요. (코인 → 구덩이 → 빈칸 …)',
-           '“앞으로 가기, 점프하기” 묶음이 몇 번 되풀이되나요? 세어 보세요.',
-           '🔁 반복 블록을 넣고 횟수를 고른 뒤, 그 <b>안쪽 칸</b>에 되풀이할 블록을 넣어요.'],
-    reflect:'반복을 쓰지 않았다면 블록이 몇 개 필요했을까요? 반복을 쓰면 무엇이 좋나요?' },
-
-  { id:4, concept:'반복', cc:'rep', title:'지그재그 바위길',
-    short:'되풀이되는 지그재그 길을 반복으로! (최대 8개)',
-    mission:'바위가 지그재그로 놓인 길이에요. 되풀이되는 <b>움직임 묶음</b>을 찾아 🔁 반복으로 만들어 보세요.<br>블록은 <b>최대 8개</b>까지예요.',
-    blocks:['forward','jump','up','down','repeat'], conds:[], lanes:buildS4(), start:1, target:5, maxBlocks:8,
-    legend:['R','H','C','W','F'],
-    hints:['가운데 차선 바위 2개를 피하려면 위 차선으로 갔다가 다시 내려와야 해요.',
-           '한 묶음은 “앞으로 → 위 차선으로 → 앞으로 → 아래 차선으로” 처럼 4개 명령일 수 있어요.',
-           '그 묶음이 길 끝까지 몇 번 되풀이되는지 세어서 반복 횟수를 정해요.'],
-    reflect:'반복할 <b>묶음</b>을 찾을 때 무엇을 살펴보았나요? 규칙(패턴)을 찾는 방법을 말해 보세요.' },
-
-  { id:5, concept:'선택', cc:'if', title:'매번 바뀌는 길',
-    short:'실행할 때마다 길이 바뀌어요! 조건으로 판단해요.',
-    mission:'▶ 실행을 누를 때마다 <b>장애물 위치가 바뀌어요!</b> 정해진 순서만으로는 갈 수 없어요.<br>🤔 <b>만약</b> 블록으로 앞을 살펴보고 상황에 맞는 명령을 <b>선택</b>하게 해 보세요. 🔁 반복의 <b>“결승선에 도착할 때까지”</b>도 써 보세요.',
-    blocks:['forward','jump','up','down','dodge','repeat','if'], conds:['hole','rock'], random:true, start:1, target:6,
-    untilLabel:'결승선에 도착할 때까지',
-    legend:['H','R','C','F'],
-    hints:['카트의 센서는 <b>바로 앞 칸</b>을 살펴봐요. “만약 앞에 구덩이가 있다면 → 점프”.',
-           '‘옆으로 피하기’는 위·아래 중 <b>안전한 차선</b>을 스스로 골라서 움직여요.',
-           '만약 블록의 <b>아니면</b> 칸 안에 또 다른 만약 블록을 넣을 수 있어요. 구덩이도 바위도 아니면 → 앞으로!'],
-    reflect:'조건(만약)을 쓰지 않으면 왜 실패했나요? <b>상황에 따라 다른 명령을 고르는 것</b>이 왜 필요할까요?' },
-
-  { id:6, concept:'보스', cc:'boss', title:'보스전: 용용 대왕',
-    short:'1페이즈 → 2페이즈! 순차·반복·선택을 모두 써요.',
-    mission:'용용 대왕 🐲이 앞에서 장애물을 떨어뜨려요. 무엇이 나올지 몰라요!<br>❓아이템 상자를 지나면 🚀<b>로켓</b>을 얻고, <b>아이템 쓰기</b>로 보스를 공격해요. 하트 ❤️는 3개!<br>' +
-            '<b>1페이즈</b>: 🕳️구덩이, 🪨바위 · 보스 체력 3<br><b>2페이즈</b>: 🍌바나나 추가 + 🛡️<b>방패</b>가 3번씩 켜졌다 꺼졌다 해요. 방패가 켜져 있을 때 쏜 로켓은 튕겨 나가요!',
-    blocks:['forward','jump','up','down','dodge','item','repeat','if'], conds:['hole','rock','banana','item','shield'], boss:true, start:1, target:11,
-    untilLabel:'보스를 물리칠 때까지',
-    legend:['H','R','B','I','W'],
-    hints:['큰 틀: 🔁 “보스를 물리칠 때까지” 반복 안에 ① 공격하기 ② 장애물 피하기를 넣어요.',
-           '① “만약 아이템을 가지고 있다면 → 아이템 쓰기” ② “만약 앞에 구덩이 → 점프, 아니면 만약 앞에 바위 → 피하기, 아니면 → 앞으로”',
-           '2페이즈에서는 “만약 아이템을 가지고 있다면” 안에 “만약 보스 방패가 꺼져 있다면 → 아이템 쓰기”를 넣어요. (만약 안의 만약!) 바나나도 잊지 마세요.'],
-    reflect:'2페이즈에서 프로그램의 <b>어느 부분을 어떻게 고쳤나요?</b> 왜 그렇게 고쳤는지 설명해 보세요.' },
-];
-
-const ANSWERS = {
-  1:{spec:['forward','jump','forward','jump','forward'],
-     why:'코인 칸에는 <b>앞으로</b>, 구덩이 바로 앞에서는 <b>점프</b>를 해요. 지도의 칸을 하나씩 따라가며 순서대로 명령을 놓았어요.'},
-  2:{spec:['forward','up','forward','down','down','jump','jump'],
-     why:'가운데 바위를 피해 <b>위 차선</b>으로 올라가 코인 2개를 먹고, 다시 내려와 <b>아래 차선</b>의 코인을 먹어요. 마지막은 구덩이와 빈칸을 <b>점프 2번</b>으로 넘어 결승선까지 가요. (7블록)'},
-  3:{spec:[['repeat', 6, ['forward','jump']]],
-     why:'“앞으로(코인) → 점프(구덩이 넘기)” 묶음이 <b>6번</b> 되풀이돼요. 12개 블록이 <b>3개</b>로 줄었어요!'},
-  4:{spec:[['repeat', 4, ['forward','up','forward','down']]],
-     why:'“앞으로 → 위 차선으로 → 앞으로 → 아래 차선으로”가 한 묶음이에요. 이 지그재그가 <b>4번</b> 되풀이돼요.'},
-  5:{spec:[['repeat', 'until', [
-        ['if', 'hole', ['jump'], [
-          ['if', 'rock', ['dodge'], ['forward']]
-        ]]
-      ]]],
-     why:'길이 매번 바뀌니까 <b>바로 앞 칸을 살펴보고</b> 그때그때 명령을 골라요.<br>구덩이면 점프 → 아니면, 바위면 피하기 → 둘 다 아니면 앞으로. 이것을 결승선까지 <b>반복</b>해요.'},
-  6:{spec:[['repeat', 'until', [
-        ['if', 'item', [
-          ['if', 'shield', ['item'], []]
-        ], []],
-        ['if', 'hole', ['jump'], [
-          ['if', 'rock', ['dodge'], [
-            ['if', 'banana', ['jump'], ['forward']]
-          ]]
-        ]]
-      ]]],
-     why:'반복 안에서 ① <b>공격</b>: 로켓이 있고 방패가 꺼져 있을 때만 쏴요. (만약 안의 만약) ② <b>이동</b>: 구덩이 → 점프, 바위 → 피하기, 바나나 → 점프, 아무것도 없으면 → 앞으로.<br>1페이즈에는 방패가 없어서 “방패가 꺼져 있다”가 항상 맞으니, 이 프로그램은 <b>두 페이즈 모두</b> 통해요.'},
-};
-STAGES.forEach(s => s.answer = ANSWERS[s.id]);
-
-/* ---------------- 저장 ---------------- */
-let save = {char:0, stars:{}, programs:{}, sound:true, speed:580};
-try{
-  const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-  if(s && typeof s === 'object'){
-    if(Number.isInteger(s.char) && s.char >= 0 && s.char < CHARS.length) save.char = s.char;
-    if(s.stars && typeof s.stars === 'object' && !Array.isArray(s.stars)) save.stars = s.stars;
-    if(s.programs && typeof s.programs === 'object' && !Array.isArray(s.programs)) save.programs = s.programs;
-    if(typeof s.sound === 'boolean') save.sound = s.sound;
-    if([950, 580, 280].includes(s.speed)) save.speed = s.speed;
+const people = {list:[], cur:''};
+{
+  const p = readJSON(PEOPLE_KEY);
+  if(isObj(p) && Array.isArray(p.list)){
+    people.list = p.list.filter(n => typeof n === 'string' && n && n.length <= 16).slice(0, 80);
+    if(people.list.includes(p.cur)) people.cur = p.cur;
   }
-}catch(e){}
-function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+}
+let save = loadSave(people.cur);
+function persist(){ writeJSON(saveKey(people.cur), save); }
+/* 수업 설정 (이 기기 전체): 정답 보기 숨기기. 주소 끝에 ?answer=off 를 붙여 열면 켜지고 ?answer=on 이면 꺼진다 */
+const classSet = {hideAnswer:false};
+{
+  const c = readJSON(CLASS_KEY);
+  if(isObj(c) && typeof c.hideAnswer === 'boolean') classSet.hideAnswer = c.hideAnswer;
+  const q = new URLSearchParams(location.search).get('answer');
+  if(q === 'off' || q === 'on'){ classSet.hideAnswer = q === 'off'; writeJSON(CLASS_KEY, classSet); }
+}
 
 /* ---------------- 소리 (브라우저 합성음) ---------------- */
 let AC = null, soundOn = save.sound;
@@ -567,6 +523,7 @@ function renderChars(){
     box.appendChild(b);
   });
 }
+const stageName = s => s.boss ? '보스전' : 'STAGE ' + s.no;
 function starStr(n){ return '⭐'.repeat(n) + '<span style="filter:grayscale(1);opacity:.3">' + '⭐'.repeat(3-n) + '</span>'; }
 function renderSelect(){
   const g = $('#stageGrid'); g.innerHTML = '';
@@ -575,9 +532,9 @@ function renderSelect(){
     b.className = 'stage-card' + (s.boss ? ' boss' : '');
     const color = {seq:'var(--move)', rep:'var(--rep)', if:'var(--if)', boss:'#8b3fd9'}[s.cc];
     b.innerHTML = `<span class="tag" style="background:${color}">${s.concept}</span>
-      <div class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.id}</div>
+      <div class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.no}</div>
       <div class="ttl">${s.title}</div><div class="ds">${s.short}</div>
-      <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span></div>`;
+      <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span>${save.peek[s.id] ? '<span class="peek" aria-hidden="true" title="정답을 봤어요">🔑</span><span class="sr-only">, 정답을 봤어요</span>' : ''}</div>`;
     b.onclick = () => { SFX.click(); openStage(s.id); };
     g.appendChild(b);
   });
@@ -591,7 +548,7 @@ let program = [], cursor = {key:'root', index:0}, uid = 1, labels = {};
 
 function newBlock(type){
   const b = {id: uid++, type};
-  if(type === 'repeat'){ b.count = stage.untilLabel ? 'until' : 2; b.body = []; }
+  if(type === 'repeat'){ b.count = stage.untilLabel && !stage.countFirst ? 'until' : 2; b.body = []; }
   if(type === 'if'){ b.cond = stage.conds[0]; b.body = []; b.elseBody = []; }
   return b;
 }
@@ -876,14 +833,16 @@ function buildSolution(spec){
   });
 }
 function showAnswer(){
-  if(!stage.answer) return;
+  if(!stage.answer || classSet.hideAnswer) return;
   SFX.click();
-  showModal({title:'🔑 정답을 볼까요?', html:`<div class="mtext">먼저 <b>힌트</b>를 보고 스스로 도전해 봤나요?<br>정답은 <b>여러 가지</b>일 수 있어요. 정답을 본 뒤에는 <b>왜 이렇게 했는지</b> 친구에게 설명해 보세요.</div>`,
+  showModal({title:'🔑 정답을 볼까요?', html:`<div class="mtext">먼저 <b>힌트</b>를 보고 스스로 도전해 봤나요?<br>정답은 <b>여러 가지</b>일 수 있어요. 정답을 본 뒤에는 <b>왜 이렇게 했는지</b> 친구에게 설명해 보세요.</div>
+    <div class="reflect">🔑 정답을 보면 이 스테이지의 별은 <b>2개까지</b>만 받을 수 있고, 기록에 🔑 표시가 남아요.</div>`,
     buttons:[{text:'조금 더 도전할래요'}, {text:'정답 보기', primary:true, fn:openAnswer}]});
 }
 function openAnswer(){
+  if(!save.peek[stage.id]){ save.peek[stage.id] = true; persist(); $('#tab-mission').innerHTML = missionHTML(); }
   const sol = buildSolution(stage.answer.spec);
-  showModal({title:`🔑 정답 예시 · ${stage.boss ? '보스전' : 'STAGE ' + stage.id}`,
+  showModal({title:`🔑 정답 예시 · ${stageName(stage)}`,
     html:`<div class="pseudo">${pseudoHTML(sol)}</div>
       <div class="reflect">💬 <b>이렇게 생각했어요</b><br>${stage.answer.why}</div>
       <div class="howto">블록 ${countBlocks(sol)}개 · ‘내 프로그램에 불러오기’를 누르면 지금 만든 프로그램은 지워져요.</div>`,
@@ -902,7 +861,7 @@ function missionHTML(){
   else if(s.boss) starRule = ['보스 물리치기', '하트 2개 이상 남기기', `블록 ${s.target}개 이하로 성공`];
   else starRule = ['결승선 도착', '코인 모두 모으기', `블록 ${s.target}개 이하로 성공`];
   return `<div class="mission">${s.mission}</div>
-    <b>⭐ 별 얻는 방법</b><ul class="starlist">${starRule.map(r => `<li>⭐ ${r}</li>`).join('')}</ul>
+    <b>⭐ 별 얻는 방법</b><ul class="starlist">${starRule.map(r => `<li>⭐ ${r}</li>`).join('')}${save.peek[s.id] ? '<li>🔑 정답을 봐서 이 스테이지는 별 2개까지</li>' : ''}</ul>
     <b>📖 코스 규칙</b><div class="legend" style="margin-top:4px">${leg}</div>`;
 }
 function renderInfo(){
@@ -912,7 +871,7 @@ function renderInfo(){
 /* 휴대폰: 미션 탭이 맨 아래에 있으니 🎯 미션 버튼(처음 들어올 땐 자동)으로 창을 띄운다 */
 const isPhone = () => matchMedia('(max-width:720px)').matches;
 function showMission(){
-  showModal({title:`🎯 ${stage.boss ? '보스전' : 'STAGE ' + stage.id} 미션`, html:`<div class="mtext">${missionHTML()}</div>`,
+  showModal({title:`🎯 ${stageName(stage)} 미션`, html:`<div class="mtext">${missionHTML()}</div>`,
     buttons:[{text:'💡 힌트 보러 가기', fn:() => { $('.tab[data-tab="hint"]').click(); $('.info').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'}); }}, {text:'시작하기', primary:true}]});
 }
 let hintShown = 0;
@@ -925,6 +884,8 @@ function renderHints(){
     b.onclick = () => { hintShown++; SFX.click(); renderHints(); };
     box.appendChild(b);
   } else box.insertAdjacentHTML('beforeend', '<div class="howto">힌트를 모두 봤어요. 친구와 의논해 보는 것도 좋아요!</div>');
+  $('#tabbtn-hint').textContent = classSet.hideAnswer ? '💡 힌트' : '💡 힌트·정답';
+  if(classSet.hideAnswer) return; // 선생님이 정답 보기를 숨겨 둠
   const a = document.createElement('button'); a.className = 'hint-btn answer-btn';
   a.textContent = '🔑 정답 보기'; a.onclick = showAnswer;
   box.appendChild(a);
@@ -941,23 +902,6 @@ function parseLanes(lanes){
   return cols;
 }
 function rnd(n){ return Math.floor(Math.random() * n); }
-function genRandomCourse(len = 22){
-  for(let tries = 0; tries < 80; tries++){
-    const cols = []; for(let i = 0; i < len; i++) cols.push(['.','.','.']);
-    let c = 2, holes = 0, rocks = 0;
-    while(c < len - 2){
-      const r = Math.random();
-      if(r < 0.4){ cols[c] = ['H','H','H']; holes++; c += 2; }
-      else if(r < 0.85){ cols[c][rnd(3)] = 'R'; rocks++; c += 2; }
-      else { cols[c][rnd(3)] = 'C'; c += 1; }
-      if(Math.random() < 0.3) c += 1;
-    }
-    for(let i = 1; i < len - 1; i++) if(cols[i].every(t => t === '.') && Math.random() < 0.35) cols[i][rnd(3)] = 'C';
-    if(holes >= 2 && rocks >= 3) return cols;
-  }
-  return parseLanes(['....R...H...', '..H....R.H..', '.....H....R.']);
-}
-
 function resetWorld(regen){
   world = {
     col:0, lane:stage.start, coins:0, steps:0, tick:0, item:null, hearts:3,
@@ -966,7 +910,7 @@ function resetWorld(regen){
     hurtUntil:0, bossShakeUntil:0, cols:[], finish:Infinity, totalCoins:0,
   };
   if(stage.random){
-    if(regen || !randomCourse) randomCourse = genRandomCourse();
+    if(regen || !randomCourse) randomCourse = stage.gen();
     world.cols = randomCourse.map(c => [...c]);
   } else if(stage.boss){
     bossFill(16);
@@ -1296,6 +1240,7 @@ function finishSuccess(){
     stars += (s2 ? 1 : 0) + (s3 ? 1 : 0);
     rules = ['결승선 도착 ✔', `코인 모두 모으기 ${s2 ? '✔' : '✘ (' + w.coins + '/' + w.totalCoins + ')'}`, `블록 ${stage.target}개 이하 ${s3 ? '✔' : '✘ (지금 ' + n + '개)'}`];
   }
+  if(save.peek[stage.id] && stars > 2){ stars = 2; rules.push('🔑 정답을 본 스테이지라 별은 2개까지예요'); }
   save.stars[stage.id] = Math.max(save.stars[stage.id] || 0, stars); persist();
   SFX.win(); confetti();
   const idx = STAGES.indexOf(stage), next = STAGES[idx + 1];
@@ -1419,7 +1364,7 @@ function closeModal(){
 $('#modal').addEventListener('keydown', e => {
   if(e.key === 'Escape'){ if(modalEsc){ e.preventDefault(); modalEsc.click(); } return; }
   if(e.key !== 'Tab') return;
-  const f = [...$('#mbox').querySelectorAll('button,select,a[href],[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled);
+  const f = [...$('#mbox').querySelectorAll('button,select,input,a[href],[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled);
   if(!f.length) return;
   const first = f[0], last = f[f.length - 1];
   if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
@@ -1521,12 +1466,17 @@ function emoji(ch, x, y, size){
 }
 function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
+let lastDraw = 0;
 function frame(now){
   requestAnimationFrame(frame);
   if(!$('#screen-game').classList.contains('active') || !world) return;
   const g = geom(), v = curVis(now), t = now/1000;
   const target = v.x*g.tileW + g.tileW/2 - W*0.27;
   camX = camX === null ? target : camX + (target - camX)*0.12;
+  // 카트가 멈춰 있고 움직이는 것이 없으면 1초에 15번만 그린다 (코인 반짝임 정도만 남아서 충분하다)
+  const calm = !stage.boss && !anim && !particles.length && !sparks.length && !['running','ending'].includes(game.state) && Math.abs(target - camX) < 0.5;
+  if(calm && now - lastDraw < 66) return;
+  lastDraw = now;
   const ph2 = stage.boss && world.phase === 2;
 
   // 하늘
@@ -1778,7 +1728,7 @@ function openStage(id){
   const chip = $('#gConcept');
   chip.textContent = stage.boss ? '👑 보스전' : stage.concept + ' 구조';
   chip.className = 'chip ' + stage.cc;
-  $('#gTitle').textContent = (stage.boss ? '' : `STAGE ${stage.id} · `) + stage.title;
+  $('#gTitle').textContent = (stage.boss ? '' : `STAGE ${stage.no} · `) + stage.title;
   show('screen-game');
   resetWorld(true);
   renderInfo(); renderPseudo(); refreshControls();
@@ -1797,9 +1747,9 @@ function teacherGuide(){
     </table>
     <b>스테이지 구성</b>
     <table style="margin:6px 0 12px">
-      <tr><th>1~2</th><td><b>순차</b> : 명령을 차례대로 배치 (점프, 차선 바꾸기)</td></tr>
-      <tr><th>3~4</th><td><b>반복</b> : 되풀이되는 패턴을 찾아 반복 블록으로 묶기 (블록 수 제한)</td></tr>
-      <tr><th>5</th><td><b>선택</b> : 실행할 때마다 바뀌는 길 → 조건(만약~이면/아니면)으로 판단</td></tr>
+      <tr><th>1~3</th><td><b>순차</b> : 명령을 차례대로 배치 (점프, 차선 바꾸기, 길 계획하기)</td></tr>
+      <tr><th>4~7</th><td><b>반복</b> : 되풀이되는 패턴을 반복 블록으로 묶기 (블록 수 제한) → 6 반복 안의 반복 → 7 횟수를 모를 때 ‘~할 때까지’ 반복</td></tr>
+      <tr><th>8~10</th><td><b>선택</b> : 실행할 때마다 바뀌는 길 → 조건(만약~이면/아니면)으로 판단. 8 조건 하나 → 9 조건 둘 → 10 조건 셋을 겹쳐 쓰기</td></tr>
       <tr><th>보스</th><td><b>종합</b> : 반복+선택+중첩 조건, 1페이즈 → 2페이즈에서 <b>프로그램 수정(디버깅)</b></td></tr>
     </table>
     <b>수업 활용 팁</b><br>
@@ -1807,8 +1757,101 @@ function teacherGuide(){
     • <b>👣 한 단계씩</b> 실행하면 조건 판단 결과(✔/✘)와 반복 횟수가 블록 위에 표시돼 디버깅 지도에 좋아요.<br>
     • 실패 시 문제가 생긴 블록이 빨갛게 표시돼요. “어디서, 왜 틀렸을까?”를 묻는 발문으로 활용하세요.<br>
     • <b>키보드만으로도</b> 할 수 있어요: Tab으로 옮겨 다니고 Enter로 눌러요. 블록 <b>번호</b>를 누르면 그 아래가 넣을 자리가 돼요. 화면 읽기 프로그램은 카트 위치·바로 앞 칸·코스 지도를 읽어 줘요.<br>
-    • 별 기록은 이 컴퓨터의 브라우저에만 저장되며 개인정보를 수집하지 않아요. 인터넷 연결 없이 실행돼요.
-  </div>`, buttons:[{text:'닫기', primary:true}]});
+    • 학생이 <b>🔑 정답 보기</b>를 쓰면 그 스테이지의 별은 2개까지만 받고, 기록에 🔑 표시가 남아요.<br>
+    • 첫 화면의 <b>👤 누가 할까요?</b>에서 이름(번호)을 고르면 사람마다 기록이 따로 저장돼요. 컴퓨터실처럼 여러 반이 같은 자리를 쓸 때 좋아요. 이름 대신 <b>번호나 별명</b>을 권해요.<br>
+    • <b>📋 모두의 기록</b>에서 이 기기에 저장된 사람별 별 수와 🔑 표시를 한눈에 볼 수 있어요.<br>
+    • <b>🖨️ 활동지 인쇄</b>는 스테이지마다 ‘내가 만든 알고리즘 글로 쓰기’와 ‘생각해 보기’ 칸이 있는 종이를 만들어요.<br>
+    • 기록은 이 컴퓨터의 브라우저에만 저장되며 어디에도 보내지 않아요.<br>
+    • <b>인터넷</b>: 그 기기에서 <b>한 번 인터넷으로 열어 두면</b> 그다음부터는 인터넷 없이도 실행돼요. 수업 전에 학생 기기마다 한 번씩 열어 두세요.
+    <div style="margin-top:12px"><b>⚙️ 수업 설정</b> (이 기기에 저장돼요)</div>
+    <div style="margin-top:6px"><button type="button" class="tg" id="tgAnswer" aria-pressed="false"></button></div>
+    <div class="howto">켜 두면 학생 화면에 🔑 정답 보기 버튼이 나오지 않아요. 게임 주소 끝에 <b>?answer=off</b>를 붙여 나눠 주면(예: …/Code-Cart/?answer=off) 그 주소로 연 기기는 자동으로 숨겨져요.</div>
+  </div>`, buttons:[{text:'🖨️ 활동지 인쇄', fn:printSheet}, {text:'📋 모두의 기록', fn:showBoard}, {text:'닫기', primary:true}]});
+  const tg = $('#tgAnswer');
+  const tgLabel = () => { tg.textContent = `🔒 정답 보기 숨기기: ${classSet.hideAnswer ? '켜짐' : '꺼짐'}`; tg.setAttribute('aria-pressed', String(classSet.hideAnswer)); };
+  tgLabel();
+  tg.onclick = () => {
+    classSet.hideAnswer = !classSet.hideAnswer; writeJSON(CLASS_KEY, classSet); tgLabel(); SFX.click();
+    renderHints(); announce(classSet.hideAnswer ? '정답 보기를 숨겼어요' : '정답 보기를 다시 보여 줘요');
+  };
+}
+
+/* ---------- 사람(이름) 고르기 ---------- */
+function renderWho(){
+  const sel = $('#whoSel'); sel.innerHTML = '';
+  sel.add(new Option('이름 없이 하기', ''));
+  people.list.forEach(n => sel.add(new Option(n, n)));
+  sel.value = people.cur;
+  $('#whoNow').textContent = people.cur ? `👤 ${people.cur}의 기록` : '👤 이름 없이 하는 중';
+}
+function switchWho(name){
+  people.cur = name; writeJSON(PEOPLE_KEY, people);
+  save = loadSave(name); soundOn = save.sound; game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
+  renderWho(); renderChars();
+}
+function addWho(){
+  showModal({title:'➕ 이름 추가', html:`<div class="mtext">이름이나 번호를 적어요. (예: 3번, 하늘)<div class="howto">이 컴퓨터에만 저장되고 어디에도 보내지 않아요.</div></div>
+    <input id="whoName" class="who-input" maxlength="16" autocomplete="off" aria-label="이름이나 번호">`,
+    buttons:[{text:'취소'}, {text:'추가', primary:true, fn:() => {
+      const n = ($('#whoName').value || '').trim().replace(/\s+/g, ' ');
+      if(!n){ toast('이름을 적어 주세요'); return; }
+      if(!people.list.includes(n)){
+        if(people.list.length >= 80){ toast('이름은 80개까지 넣을 수 있어요'); return; }
+        people.list.push(n);
+      }
+      switchWho(n); toast(`👤 ${esc(n)}, 반가워요!`); announce(`${n}(으)로 바꿨어요`);
+    }}]});
+  const inp = $('#whoName'); inp.focus();
+  inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('#mbox .mbtn.primary').click(); } };
+}
+function removeWho(name){
+  try{ localStorage.removeItem(saveKey(name)); }catch(e){}
+  people.list = people.list.filter(n => n !== name);
+  if(people.cur === name) switchWho(''); else { writeJSON(PEOPLE_KEY, people); renderWho(); }
+}
+
+/* ---------- 모두의 기록 ---------- */
+function showBoard(){
+  const rows = [['', '이름 없이']].concat(people.list.map(n => [n, n])).map(([key, label]) => {
+    const sv = key === people.cur ? save : loadSave(key);
+    if(!key && !Object.keys(sv.stars).length && !Object.keys(sv.peek).length) return '';
+    let total = 0;
+    const cells = STAGES.map(s => {
+      const n = sv.stars[s.id] || 0; total += n;
+      return `<td>${n || '·'}${sv.peek[s.id] ? '<span aria-hidden="true">🔑</span><span class="sr-only"> 정답 봄</span>' : ''}</td>`;
+    }).join('');
+    const del = key ? `<button type="button" class="mini-del" data-del="${esc(key)}" aria-label="${esc(label)} 이름과 기록 지우기">🗑️</button>` : '';
+    return `<tr${key === people.cur ? ' class="me"' : ''}><th scope="row">${esc(label)}</th>${cells}<td><b>${total}</b></td><td>${del}</td></tr>`;
+  }).join('');
+  const head = STAGES.map(s => `<th scope="col">${s.boss ? '👑' : s.no}</th>`).join('');
+  showModal({title:'📋 모두의 기록', html: rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. (🔑 = 정답을 본 스테이지, 노란 줄 = 지금 하는 사람)</div>
+    <div class="board-wrap" tabindex="0" role="region" aria-label="모두의 기록 표"><table class="board">
+      <thead><tr><th scope="col">이름</th>${head}<th scope="col">합계</th><th scope="col"><span class="sr-only">지우기</span></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`
+    : '<div class="mtext">아직 기록이 없어요. 첫 화면의 <b>👤 누가 할까요?</b>에서 이름을 추가하고 시작해 보세요.</div>',
+    buttons:[{text:'닫기', primary:true}]});
+  $('#mbox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    const name = b.dataset.del;
+    showModal({title:'이름 지우기', html:`<div class="mtext"><b>${esc(name)}</b>의 이름과 별 기록·저장된 프로그램을 모두 지울까요?</div>`,
+      buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { removeWho(name); showBoard(); }}]});
+  });
+}
+
+/* ---------- 활동지 인쇄 ---------- */
+function printSheet(){
+  const plain = h => { const d = document.createElement('div'); d.innerHTML = h.replace(/<br\s*\/?>/g, ' '); return d.textContent; };
+  $('#printSheet').innerHTML = `<h1>🏎️ 코드 카트 레이서 활동지</h1>
+    <div class="ps-name">이름: <span>${people.cur ? esc(people.cur) : ''}</span></div>
+    <p>스테이지를 깰 때마다 ① 내가 만든 알고리즘을 글로 쓰고 ② 생각해 보기 질문에 답해요.</p>` +
+    STAGES.map(s => {
+      const n = save.stars[s.id] || 0;
+      return `<section class="ps-stage"><h2>${stageName(s)} · ${s.boss ? '종합' : s.concept} · ${esc(s.title)}</h2>
+        <p>${esc(plain(s.mission))}</p>
+        <div class="ps-box"><b>내가 만든 알고리즘</b> (블록을 차례대로 글로 써 보세요)</div>
+        <p><b>🗣️ 생각해 보기</b> ${esc(plain(s.reflect))}</p><div class="ps-line"></div><div class="ps-line"></div>
+        <div class="ps-stars">받은 별: ${'★'.repeat(n)}${'☆'.repeat(3 - n)}</div></section>`;
+    }).join('');
+  window.print();
 }
 
 /* =========================================================
@@ -1818,8 +1861,11 @@ $('#btnStart').onclick = () => { ac(); SFX.click(); renderSelect(); show('screen
 $('#btnBackTitle').onclick = () => { renderChars(); show('screen-title'); };
 $('#btnTeacher1').onclick = teacherGuide;
 $('#btnTeacher2').onclick = teacherGuide;
-$('#btnResetSave').onclick = () => showModal({title:'기록 지우기', html:'<div class="mtext">모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>',
-  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; persist(); renderSelect(); }}]});
+$('#btnResetSave').onclick = () => showModal({title:'기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
+  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; persist(); renderSelect(); }}]});
+$('#btnBoard').onclick = () => { SFX.click(); showBoard(); };
+$('#whoSel').onchange = e => { SFX.click(); switchWho(e.target.value); announce(e.target.value ? `${e.target.value}(으)로 바꿨어요` : '이름 없이 하기로 바꿨어요'); };
+$('#btnAddWho').onclick = () => { SFX.click(); addWho(); };
 $('#btnBackSelect').onclick = () => { cancelPending(); game.state = 'idle'; renderSelect(); show('screen-select'); };
 const soundLabel = () => { $('#btnSound').innerHTML = soundOn ? '🔊<span class="snd-txt"> 소리 켬</span>' : '🔇<span class="snd-txt"> 소리 끔</span>'; $('#btnSound').setAttribute('aria-label', soundOn ? '소리 켬 (누르면 끄기)' : '소리 끔 (누르면 켜기)'); };
 $('#btnSound').onclick = () => { soundOn = !soundOn; save.sound = soundOn; persist(); soundLabel(); };
@@ -1848,7 +1894,7 @@ window.addEventListener('resize', resize);
 
 // 지난번 소리·속도 설정
 game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
-renderChars();
+renderChars(); renderWho();
 requestAnimationFrame(frame);
 </script>
 <script>
