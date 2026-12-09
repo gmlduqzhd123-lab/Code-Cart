@@ -65,6 +65,7 @@ const readJSON = k => { try{ return JSON.parse(localStorage.getItem(k) || 'null'
 const writeJSON = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const NOTE_MAX = 300;
 /* 시도 기록: {스테이지 id: {run:실행 횟수, fail:실패 횟수, first:처음 성공한 실행 번째(아직이면 0)}} */
 function cleanTries(t){
   const out = {}, num = v => Number.isInteger(v) && v >= 0 && v < 1e6 ? v : 0;
@@ -72,15 +73,17 @@ function cleanTries(t){
   return out;
 }
 const triesOf = (sv, id) => sv.tries[id] || (sv.tries[id] = {run:0, fail:0, first:0});
-function loadSave(name){
-  const sv = {char:0, stars:{}, programs:{}, peek:{}, tries:{}, sound:true, speed:580};
-  const s = readJSON(saveKey(name));
+function loadSave(name){ return cleanSave(readJSON(saveKey(name))); }
+/* 저장 내용을 검사해 알맞은 것만 남긴다 (이 기기의 저장, 백업 파일 모두) */
+function cleanSave(s){
+  const sv = {char:0, stars:{}, programs:{}, peek:{}, tries:{}, notes:{}, sound:true, speed:580};
   if(isObj(s)){
     if(Number.isInteger(s.char) && s.char >= 0 && s.char < CHARS.length) sv.char = s.char;
     if(isObj(s.stars)) sv.stars = s.stars;
     if(isObj(s.programs)) sv.programs = s.programs;
     if(isObj(s.peek)) sv.peek = s.peek;   // 정답을 본 스테이지
     if(isObj(s.tries)) sv.tries = cleanTries(s.tries); // 스테이지별 실행·실패 횟수
+    if(isObj(s.notes)) for(const [id, t] of Object.entries(s.notes)) if(typeof t === 'string' && t.trim()) sv.notes[id] = t.slice(0, NOTE_MAX); // 생각해 보기 답
     if(typeof s.sound === 'boolean') sv.sound = s.sound;
     if([950, 580, 280].includes(s.speed)) sv.speed = s.speed;
   }
@@ -107,7 +110,12 @@ const validRange = r => Array.isArray(r) && r.length === 2 && r.every(n => Numbe
   if(isObj(c)){
     if(typeof c.hideAnswer === 'boolean') classSet.hideAnswer = c.hideAnswer;
     if(typeof c.inOrder === 'boolean') classSet.inOrder = c.inOrder;
-    if(validRange(c.range)) classSet.range = c.range;
+    // 오늘 할 스테이지는 스테이지 id로 저장한다(스테이지가 늘어 번호가 바뀌어도 같은 스테이지). 예전 저장은 번호(range)
+    const byId = id => STAGES.find(s => s.id === id);
+    if(Array.isArray(c.rangeIds) && c.rangeIds.length === 2 && c.rangeIds.every(byId)){
+      const r = c.rangeIds.map(id => byId(id).no).sort((x, y) => x - y);
+      if(validRange(r)) classSet.range = r;
+    } else if(validRange(c.range)) classSet.range = c.range;
     if(typeof c.pin === 'string' && /^\d{4}$/.test(c.pin)) classSet.pin = c.pin;
   }
   const q = new URLSearchParams(location.search);
@@ -121,9 +129,12 @@ const validRange = r => Array.isArray(r) && r.length === 2 && r.every(n => Numbe
     const m = /^(\d+)(?:-(\d+))?$/.exec(st), r = m && [+m[1], +(m[2] || m[1])];
     if(r && validRange(r)){ classSet.range = r; changed = true; }
   }
-  if(changed) writeJSON(CLASS_KEY, classSet);
+  if(changed) saveClass();
 }
-const saveClass = () => writeJSON(CLASS_KEY, classSet);
+function saveClass(){
+  const {range, ...rest} = classSet;
+  writeJSON(CLASS_KEY, {...rest, rangeIds: range ? range.map(n => STAGES[n - 1].id) : null});
+}
 /* 오늘 할 스테이지(범위)와 순서대로 열기 */
 const visibleStages = () => classSet.range ? STAGES.filter(s => s.no >= classSet.range[0] && s.no <= classSet.range[1]) : STAGES;
 function isLocked(s){
@@ -133,7 +144,9 @@ function isLocked(s){
 }
 /* 칭호와 배지 */
 const totalStars = sv => STAGES.reduce((t, s) => t + (sv.stars[s.id] || 0), 0);
-const RANKS = [[0, '🔰', '새내기 레이서'], [5, '🚗', '루키 레이서'], [12, '🏎️', '프로 레이서'], [20, '🏆', '에이스 레이서'], [28, '👑', '마스터 레이서'], [STAGES.length * 3, '🌟', '전설의 레이서']];
+/* 칭호: 모을 수 있는 별(스테이지 수 × 3)에 비례한 기준. 스테이지가 늘어도 알맞게 바뀐다 */
+const RANKS = [[0, '🔰', '새내기 레이서'], [.15, '🚗', '루키 레이서'], [.36, '🏎️', '프로 레이서'], [.6, '🏆', '에이스 레이서'], [.85, '👑', '마스터 레이서'], [1, '🌟', '전설의 레이서']]
+  .map(([f, icon, name]) => [Math.round(f * STAGES.length * 3), icon, name]);
 const rankOf = n => RANKS.filter(r => n >= r[0]).pop();
 const BADGES = [['seq', '순차'], ['rep', '반복'], ['if', '선택'], ['boss', '보스']];
 const badgeOn = (sv, cc) => STAGES.filter(s => s.cc === cc).every(s => (sv.stars[s.id] || 0) > 0);
@@ -964,14 +977,22 @@ function finishSuccess(){
   if(next) btns.push({text:`다음 스테이지 ▶`, primary:true, fn:() => openStage(next.id)});
   else btns.push({text:'🗺️ 스테이지 목록', primary:true, fn:() => { renderSelect(); show('screen-select'); }});
   const big = [0,1,2].map(i => `<span class="${i < stars ? '' : 'off'}">⭐</span>`).join('');
-  later(() => showModal({
+  later(() => {
+  showModal({
     title: stage.boss ? '🎉 용용 대왕을 물리쳤어요!' : '🎉 결승선 도착!',
     html:`<div class="bigstars">${big}</div>
       <div class="mtext">${rules.map(r => '• ' + r).join('<br>')}</div>
       <div class="stat"><span>🧩 사용한 블록</span><b>${n}개</b><span>👣 실행한 명령</span><b>${w.steps}번</b><span>🪙 모은 코인</span><b>${w.coins}개</b></div>
-      ${cheer}<div class="reflect">🗣️ <b>생각해 보기</b><br>${stage.reflect}</div>`,
+      ${cheer}<div class="reflect"><label for="noteIn">🗣️ <b>생각해 보기</b><br>${stage.reflect}</label>
+        <textarea id="noteIn" class="note-in" rows="2" maxlength="${NOTE_MAX}" placeholder="내 생각을 적어 보세요 (적으면 바로 저장돼요)"></textarea></div>`,
     buttons:btns
-  }), stage.boss ? 200 : 500);
+  });
+  { // 생각해 보기 답: 적는 대로 저장한다
+    const t = $('#noteIn'); if(!t) return;
+    const id = stage.id; t.value = save.notes[id] || '';
+    t.oninput = () => { const v = t.value.slice(0, NOTE_MAX); if(v.trim()) save.notes[id] = v; else delete save.notes[id]; persist(); };
+  }
+  }, stage.boss ? 200 : 500);
 }
 
 /* ---------- 블록 표시 ---------- */
@@ -1048,9 +1069,14 @@ function measureHud(){
   hudR = r.width ? {right:r.right - c.left, bottom:r.bottom - c.top} : {right:0, bottom:0};
 }
 let toastTimer = null;
+/* 알림: 게임 화면에서는 게임 그림 위에, 다른 화면(첫 화면·스테이지 선택·창)에서는 화면 위쪽에 띄운다 */
 function toast(msg){
-  const t = $('#toast'); t.innerHTML = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1300);
+  const inGame = $('#screen-game').classList.contains('active') && !$('#modal').classList.contains('show');
+  const t = $(inGame ? '#toast' : '#toastG'), other = $(inGame ? '#toastG' : '#toast');
+  other.classList.remove('show'); other.textContent = '';
+  t.innerHTML = msg; t.classList.add('show');
+  const ms = Math.min(4000, 1300 + Math.max(0, t.textContent.length - 14) * 60); // 긴 알림은 조금 더 오래
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
 
 /* ---------- 모달 ---------- */
@@ -1079,7 +1105,7 @@ function closeModal(){
 $('#modal').addEventListener('keydown', e => {
   if(e.key === 'Escape'){ if(modalEsc){ e.preventDefault(); modalEsc.click(); } return; }
   if(e.key !== 'Tab') return;
-  const f = [...$('#mbox').querySelectorAll('button,select,input,a[href],[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled);
+  const f = [...$('#mbox').querySelectorAll('button,select,input,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled);
   if(!f.length) return;
   const first = f[0], last = f[f.length - 1];
   if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
@@ -1441,7 +1467,7 @@ function drawMini(){
    스테이지 열기
    ========================================================= */
 function openStage(id){
-  closeModal(); cancelPending(); $('#toast').classList.remove('show');
+  closeModal(); cancelPending(); $('#toast').classList.remove('show'); $('#toastG').classList.remove('show');
   stage = STAGES.find(s => s.id === id);
   game.state = 'idle'; undoStack = [];
   program = loadProgram();

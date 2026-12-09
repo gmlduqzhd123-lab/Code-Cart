@@ -5,6 +5,18 @@
      버튼 연결과 처음 실행. game.js 다음에 불러온다.
    ========================================================= */
 /* 선생님 안내 */
+// 스테이지 구성표: 스테이지 목록에서 만든다 (스테이지를 늘려도 번호가 저절로 맞는다)
+const CONCEPT_NOTE = {seq:'명령을 차례대로 배치', rep:'되풀이되는 패턴을 반복 블록으로 묶기 (블록 수 제한)', if:'실행할 때마다 바뀌는 길 → 조건(만약~이면/아니면)으로 판단', boss:'반복+선택+중첩 조건, 1페이즈 → 2페이즈에서 <b>프로그램 수정(디버깅)</b>'};
+function stageTable(){
+  const groups = [];
+  STAGES.forEach(s => { const g = groups[groups.length - 1]; if(g && g.cc === s.cc) g.list.push(s); else groups.push({cc:s.cc, list:[s]}); });
+  return groups.map(({cc, list}) => {
+    const a = list[0].no, b = list[list.length - 1].no, boss = cc === 'boss';
+    const head = boss ? '보스' : a === b ? a : `${a}~${b}`, name = boss ? '종합' : list[0].concept;
+    const items = list.map(s => `${boss ? '' : s.no + ' '}${esc(s.title)}`).join(' · ');
+    return `<tr><th>${head}</th><td><b>${name}</b> : ${CONCEPT_NOTE[cc] || ''}<br><span class="howto">${items}</span></td></tr>`;
+  }).join('');
+}
 function teacherGuide(){
   showModal({title:'📘 선생님 안내', html:`<div class="mtext teacher">
     <b>관련 성취기준 (2022 개정 실과, 5~6학년 ‘디지털 사회와 인공지능’)</b>
@@ -14,14 +26,11 @@ function teacherGuide(){
     </table>
     <b>스테이지 구성</b>
     <table style="margin:6px 0 12px">
-      <tr><th>1~4</th><td><b>순차</b> : 명령을 차례대로 배치 (점프, 차선 바꾸기, 길 계획하기) → 4 🐞 순서가 틀린 프로그램 고치기</td></tr>
-      <tr><th>5~9</th><td><b>반복</b> : 되풀이되는 패턴을 반복 블록으로 묶기 (블록 수 제한) → 7 반복 안의 반복 → 8 횟수를 모를 때 ‘~할 때까지’ 반복 → 9 🐞 반복이 틀린 프로그램 고치기</td></tr>
-      <tr><th>10~13</th><td><b>선택</b> : 실행할 때마다 바뀌는 길 → 조건(만약~이면/아니면)으로 판단. 10 조건 하나 → 11 조건 둘 → 12 조건 셋을 겹쳐 쓰기 → 13 🐞 조건이 뒤바뀐 프로그램 고치기</td></tr>
-      <tr><th>보스</th><td><b>종합</b> : 반복+선택+중첩 조건, 1페이즈 → 2페이즈에서 <b>프로그램 수정(디버깅)</b></td></tr>
+      ${stageTable()}
     </table>
     <b>수업 활용 팁</b><br>
     • <b>📝 알고리즘 글로 보기</b> 탭은 블록을 의사코드로 바꿔 보여 줘 ‘알고리즘을 다양한 방법으로 표현’하는 활동에 쓸 수 있어요.<br>
-    • <b>🐞 디버깅 스테이지</b>(4·9·13)는 처음 열면 <b>틀린 프로그램</b>이 들어 있어요. 실행해 보고 어디가 틀렸는지 찾아 고치는 활동이에요. 💡 힌트 탭에서 처음의 틀린 프로그램을 다시 불러올 수 있어요.<br>
+    • <b>🐞 디버깅 스테이지</b>(${STAGES.filter(s => s.debug).map(s => s.no).join('·')})는 처음 열면 <b>틀린 프로그램</b>이 들어 있어요. 실행해 보고 어디가 틀렸는지 찾아 고치는 활동이에요. 💡 힌트 탭에서 처음의 틀린 프로그램을 다시 불러올 수 있어요.<br>
     • 같은 스테이지에서 <b>3번 연속 실패</b>하면 힌트를 보자고 권해요.<br>
     • <b>👣 한 단계씩</b> 실행하면 조건 판단 결과(✔/✘)와 반복 횟수가 블록 위에 표시돼 디버깅 지도에 좋아요.<br>
     • 실패 시 문제가 생긴 블록이 빨갛게 표시돼요. “어디서, 왜 틀렸을까?”를 묻는 발문으로 활용하세요.<br>
@@ -30,7 +39,9 @@ function teacherGuide(){
     • 첫 화면의 <b>👤 누가 할까요?</b>에서 이름(번호)을 고르면 사람마다 기록이 따로 저장돼요. 컴퓨터실처럼 여러 반이 같은 자리를 쓸 때 좋아요. 이름 대신 <b>번호나 별명</b>을 권해요.<br>
     • <b>📋 모두의 기록</b>에서 이 기기에 저장된 사람별 별 수·🔑 표시·실행 횟수를 한눈에 볼 수 있어요. 3번 넘게 실패했는데 아직 못 깬 칸은 빨갛게 보여요. <b>이름을 누르면</b> 그 학생이 스테이지마다 마지막으로 만든 프로그램(알고리즘 글)과 몇 번째에 처음 성공했는지 볼 수 있어요. <b>👥 이름 한꺼번에 넣기</b>로 1번~25번처럼 반 전체를 한 번에 넣을 수 있어요.<br>
     • <b>🖨️ 활동지 인쇄</b>는 스테이지마다 ‘내가 만든 알고리즘 글로 쓰기’와 ‘생각해 보기’ 칸이 있는 종이를 만들어요. 오늘 할 스테이지를 정해 두면 그 스테이지만 실리고, 학생이 만든 프로그램을 채워서 인쇄할 수도 있어요.<br>
-    • 기록은 이 컴퓨터의 브라우저에만 저장되며 어디에도 보내지 않아요.<br>
+    • 스테이지를 깨면 나오는 <b>🗣️ 생각해 보기</b> 칸에 학생이 답을 적을 수 있어요. 학생 기록 보기·기록 파일·채워서 인쇄하는 활동지에 함께 나와요.<br>
+    • 📋 모두의 기록에서 <b>스테이지 번호</b>를 누르면 그 스테이지의 모두의 프로그램을 블록 수와 함께 나란히 보여 줘요(가장 짧은 프로그램에 🏅). 서로의 풀이를 비교·발표하는 활동에 좋아요.<br>
+    • 기록은 이 컴퓨터의 브라우저에만 저장되며 어디에도 보내지 않아요. 컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에는 📋 모두의 기록의 <b>🗄️ 백업·되살리기</b>로 만든 프로그램까지 파일로 저장해 두세요.<br>
     • <b>인터넷</b>: 그 기기에서 <b>한 번 인터넷으로 열어 두면</b> 그다음부터는 인터넷 없이도 실행돼요. 수업 전에 학생 기기마다 한 번씩 열어 두세요.
     • <b>⚙️ 수업 설정</b>에서 정답 보기 숨기기, 스테이지 순서대로 열기, 오늘 할 스테이지 고르기를 할 수 있어요. <b>선생님 비밀번호</b>를 정해 두면 학생이 설정을 바꿀 수 없어요.<br>
     • 별을 모으면 <b>칭호</b>(새내기 → 루키 → 프로 → 에이스 → 마스터 → 전설)가 오르고, 순차·반복·선택·보스 스테이지를 모두 깨면 <b>배지</b>를 받아요.
@@ -145,7 +156,7 @@ const struggling = (sv, s) => !sv.stars[s.id] && (sv.tries[s.id] || {}).fail >= 
 function boardRows(){
   return [['', '이름 없이']].concat(people.list.map(n => [n, n]))
     .map(([key, label]) => ({key, label, sv: svOf(key)}))
-    .filter(r => r.key || Object.keys(r.sv.stars).length || Object.keys(r.sv.peek).length || runsOf(r.sv));
+    .filter(r => r.key || Object.keys(r.sv.stars).length || Object.keys(r.sv.peek).length || runsOf(r.sv) || Object.keys(r.sv.notes).length);
 }
 function showBoard(){
   const list = boardRows();
@@ -160,14 +171,15 @@ function showBoard(){
   }).join('');
   const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '·';
   const foot = list.length > 1 ? `<tfoot><tr><th scope="row">평균</th>${STAGES.map(s => `<td>${avg(list.map(r => r.sv.stars[s.id] || 0))}</td>`).join('')}<td>${avg(list.map(r => totalStars(r.sv)))}</td><td>${avg(list.map(r => runsOf(r.sv)))}</td><td></td></tr></tfoot>` : '';
-  const head = STAGES.map(s => `<th scope="col" class="cc ${s.cc}" title="${esc(stageName(s) + ' · ' + s.title)}"><span aria-hidden="true">${s.boss ? '👑' : s.no}</span><span class="sr-only">${esc(stageName(s) + ' ' + s.title)}</span></th>`).join('');
-  showModal({title:'📋 모두의 기록', html: (rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. 칸 색은 <b>순차·반복·선택·보스</b>, 🔑 = 정답을 본 스테이지, <span class="hard-key">빨간 칸</span> = 3번 넘게 실패했는데 아직 못 깬 스테이지, 노란 줄 = 지금 하는 사람. <b>이름을 누르면</b> 그 사람이 만든 프로그램과 시도 횟수를 볼 수 있어요.</div>
+  const head = STAGES.map(s => `<th scope="col" class="cc ${s.cc}" title="${esc(stageName(s) + ' · ' + s.title)}"><button type="button" class="stage-link" data-stage="${s.id}"><span aria-hidden="true">${s.boss ? '👑' : s.no}</span><span class="sr-only">${esc(stageName(s) + ' ' + s.title)} 모아 보기</span></button></th>`).join('');
+  showModal({title:'📋 모두의 기록', html: (rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. 칸 색은 <b>순차·반복·선택·보스</b>, 🔑 = 정답을 본 스테이지, <span class="hard-key">빨간 칸</span> = 3번 넘게 실패했는데 아직 못 깬 스테이지, 노란 줄 = 지금 하는 사람. <b>이름을 누르면</b> 그 사람의 프로그램과 시도 횟수를, <b>스테이지 번호를 누르면</b> 그 스테이지의 모두의 프로그램을 나란히 볼 수 있어요.</div>
     <div class="board-wrap" tabindex="0" role="region" aria-label="모두의 기록 표"><table class="board">
       <thead><tr><th scope="col">이름</th>${head}<th scope="col">합계</th><th scope="col">실행</th><th scope="col"><span class="sr-only">지우기</span></th></tr></thead>
       <tbody>${rows}</tbody>${foot}</table></div>`
     : '<div class="mtext">아직 기록이 없어요. <b>👥 이름 한꺼번에 넣기</b>로 반 학생 번호를 넣거나, 첫 화면의 <b>👤 누가 할까요?</b>에서 이름을 추가하고 시작해 보세요.</div>') +
     '<div class="howto">💾 <b>파일로 저장</b>하면 엑셀로 열 수 있어요. 다른 컴퓨터에서 저장한 파일을 <b>📂 불러오면</b> 이 기기의 기록과 합쳐져요(별·횟수는 더 많은 쪽으로).</div>',
-    buttons:[{text:'👥 이름 한꺼번에 넣기', fn:bulkNames}, {text:'💾 파일로 저장', fn:exportCSV}, {text:'📂 파일에서 불러오기', fn:pickCSV}, {text:'닫기', primary:true}]});
+    buttons:[{text:'👥 이름 한꺼번에 넣기', fn:bulkNames}, {text:'💾 파일로 저장', fn:exportCSV}, {text:'📂 파일에서 불러오기', fn:pickCSV}, {text:'🗄️ 백업·되살리기', fn:backupMenu}, {text:'닫기', primary:true}]});
+  $('#mbox').querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { SFX.click(); showStageAll(+b.dataset.stage); });
   $('#mbox').querySelectorAll('[data-who]').forEach(b => b.onclick = () => { SFX.click(); showStudent(b.dataset.who); });
   $('#mbox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const name = b.dataset.del;
@@ -184,11 +196,33 @@ function showStudent(key){
     return `<div class="stu-stage${struggling(sv, s) ? ' hard' : ''}"><div class="stu-head"><b>${stageName(s)}</b> ${esc(s.title)}
       <span class="stu-star" aria-label="별 ${n}개">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span>${sv.peek[s.id] ? ' 🔑<span class="sr-only">정답 봄</span>' : ''}</div>
       <div class="howto">${tries}</div>
-      ${prog ? `<div class="pseudo stu-prog">${prog}</div>` : '<div class="howto">저장된 프로그램이 없어요.</div>'}</div>`;
+      ${prog ? `<div class="pseudo stu-prog">${prog}</div>` : '<div class="howto">저장된 프로그램이 없어요.</div>'}
+      ${sv.notes[s.id] ? `<div class="stu-note">🗣️ ${esc(sv.notes[s.id])}</div>` : ''}</div>`;
   }).join('');
   showModal({title:`👤 ${esc(label)}의 기록`, html:`<div class="mtext">⭐ ${totalStars(sv)} / ${STAGES.length * 3} · 전체 실행 ${runsOf(sv)}번. 프로그램은 스테이지마다 <b>마지막으로 만든 모습</b>이에요.</div>
     <div class="stu-list" tabindex="0" role="region" aria-label="${esc(label)}의 스테이지별 기록">${items}</div>`,
     buttons:[{text:'← 모두의 기록', fn:showBoard}, {text:'🖨️ 이 학생 활동지', fn:() => printSheet({key, filled:true})}, {text:'닫기', primary:true}]});
+}
+/* 한 스테이지 모아 보기: 모든 사람의 프로그램·블록 수·시도 횟수를 나란히 (가장 적은 블록으로 깬 프로그램에 🏅) */
+function showStageAll(id){
+  const s = STAGES.find(x => x.id === id);
+  const list = boardRows().map(r => {
+    const spec = r.sv.programs[id], ok = validSpec(spec, s) && spec.length;
+    return {...r, prog: programHTML(r.sv, s), blocks: ok ? countBlocks(buildSolution(spec)) : 0, stars: r.sv.stars[id] || 0, t: r.sv.tries[id], note: r.sv.notes[id]};
+  }).filter(r => r.prog || r.stars || r.t || r.note);
+  const won = list.filter(r => r.stars && r.blocks), best = won.length ? Math.min(...won.map(r => r.blocks)) : 0;
+  list.sort((a, b) => (b.stars - a.stars) || ((a.blocks || 99) - (b.blocks || 99)));
+  const items = list.map(r => `<div class="stu-stage${struggling(r.sv, s) ? ' hard' : ''}"><div class="stu-head"><b>${esc(r.label)}</b>
+      <span class="stu-star" aria-label="별 ${r.stars}개">${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</span>${r.sv.peek[id] ? ' 🔑<span class="sr-only">정답 봄</span>' : ''}
+      ${r.blocks ? ` · 블록 ${r.blocks}개` : ''}${r.stars && r.blocks === best ? ' <span class="best">🏅 가장 짧은 프로그램</span>' : ''}</div>
+      <div class="howto">${r.t && r.t.run ? `실행 ${r.t.run}번 · 실패 ${r.t.fail}번${r.t.first ? ` · ${r.t.first}번째에 처음 성공` : ''}` : '아직 실행 안 함'}</div>
+      ${r.prog ? `<div class="pseudo stu-prog">${r.prog}</div>` : ''}${r.note ? `<div class="stu-note">🗣️ ${esc(r.note)}</div>` : ''}</div>`).join('');
+  const opts = STAGES.map(x => `<option value="${x.id}"${x.id === id ? ' selected' : ''}>${esc(stageName(x) + ' · ' + x.title)}</option>`).join('');
+  showModal({title:`🧩 ${esc(stageName(s))} 모아 보기`, html:`<div class="set-row"><select id="stageAllSel" aria-label="모아 볼 스테이지">${opts}</select></div>
+    <div class="mtext">${esc(s.title)} · 블록 ${s.target}개 이하가 별 조건이에요. 별이 많고 블록이 적은 순서로 보여요.</div>
+    ${items ? `<div class="stu-list" tabindex="0" role="region" aria-label="${esc(stageName(s))}의 모두의 프로그램">${items}</div>` : '<div class="mtext">아직 이 스테이지를 해 본 사람이 없어요.</div>'}`,
+    buttons:[{text:'← 모두의 기록', fn:showBoard}, {text:'닫기', primary:true}]});
+  $('#stageAllSel').onchange = e => { SFX.click(); showStageAll(+e.target.value); $('#stageAllSel').focus(); };
 }
 /* 이름 한꺼번에 넣기: 한 줄에 한 명, 또는 1번~N번 */
 const cleanName = n => (n || '').trim().replace(/\s+/g, ' ');
@@ -219,19 +253,14 @@ const csvCell = v => { let t = String(v); if(/^[=+\-@\t\r]/.test(t)) t = "'" + t
 function buildCSV(){
   // 시도 칸: '실행/실패/처음 성공한 실행 번째' (예: 5/3/4). 머리글 끝의 #번호:t 로 다시 불러올 때 알아본다
   const head = ['이름', ...STAGES.map(s => `${stageName(s)} ${s.title} #${s.id}`), '합계', '정답 본 스테이지', '전체 실행',
-    ...STAGES.map(s => `${stageName(s)} 시도(실행/실패/처음 성공) #${s.id}:t`)];
+    ...STAGES.map(s => `${stageName(s)} 시도(실행/실패/처음 성공) #${s.id}:t`), ...STAGES.map(s => `${stageName(s)} 생각해 보기 #${s.id}:n`)];
   const lines = boardRows().map(({label, sv}) => [label, ...STAGES.map(s => (sv.stars[s.id] || 0) + (sv.peek[s.id] ? '🔑' : '')), totalStars(sv),
     STAGES.filter(s => sv.peek[s.id]).map(stageName).join(' '), runsOf(sv),
-    ...STAGES.map(s => { const t = sv.tries[s.id]; return t && t.run ? `${t.run}/${t.fail}/${t.first}` : ''; })]);
+    ...STAGES.map(s => { const t = sv.tries[s.id]; return t && t.run ? `${t.run}/${t.fail}/${t.first}` : ''; }), ...STAGES.map(s => sv.notes[s.id] || '')]);
   return '﻿' + [head, ...lines].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 function exportCSV(){
-  const d = new Date(), pad = n => String(n).padStart(2, '0');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([buildCSV()], {type:'text/csv;charset=utf-8'}));
-  a.download = `codecart-records-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.csv`; // 한글 파일 이름은 일부 브라우저에서 'download'로 바뀐다
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  download(`codecart-records-${today()}.csv`, buildCSV(), 'text/csv;charset=utf-8');
   toast('💾 기록 파일(codecart-records…csv)을 저장했어요');
 }
 function parseCSV(text){
@@ -253,6 +282,7 @@ function importCSV(text){
   const known = id => STAGES.some(s => s.id === id);
   const cols = head.map(h => { const m = /#(\d+)\s*$/.exec(h); return m && known(+m[1]) ? +m[1] : null; });
   const tcols = head.map(h => { const m = /#(\d+):t\s*$/.exec(h); return m && known(+m[1]) ? +m[1] : null; });
+  const ncols = head.map(h => { const m = /#(\d+):n\s*$/.exec(h); return m && known(+m[1]) ? +m[1] : null; });
   if(!cols.some(Boolean)){ showModal({title:'📂 불러오기', html:'<div class="mtext">코드 카트 레이서 기록 파일이 아니에요. 💾 파일로 저장한 파일을 골라 주세요.</div>'}); return 0; }
   let count = 0;
   rows.forEach(r => {
@@ -274,20 +304,84 @@ function importCSV(text){
       t.run = Math.max(t.run, +m[1]); t.fail = Math.max(t.fail, +m[2]);
       if(+m[3] && (!t.first || +m[3] < t.first)) t.first = +m[3];
     });
+    ncols.forEach((id, i) => { // 생각해 보기 답: 이 기기에 없을 때만 가져온다
+      const v = id && (r[i] || '').replace(/^'/, '').trim();
+      if(v && !sv.notes[id]) sv.notes[id] = v.slice(0, NOTE_MAX);
+    });
     writeJSON(saveKey(name), sv); count++;
   });
   writeJSON(PEOPLE_KEY, people); renderWho();
   return count;
 }
 function pickCSV(){
+  pickFile('.csv,text/csv', t => { const n = importCSV(t); if(n){ showBoard(); toast(`📂 ${n}명의 기록을 불러와 합쳤어요`); } });
+}
+
+/* ---------- 전체 백업·되살리기 (만든 프로그램·생각해 보기 답까지, JSON 파일) ---------- */
+const BACKUP_APP = 'code-kart-racer';
+const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; // 한글 파일 이름은 일부 브라우저에서 'download'로 바뀌어 영문으로 짓는다
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function backupMenu(){
+  showModal({title:'🗄️ 백업·되살리기', html:`<div class="mtext">이 기기에 저장된 <b>모든 사람의 별·만든 프로그램·시도 횟수·생각해 보기 답</b>을 파일 하나로 저장해요.
+    <div class="howto">컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에 백업해 두세요. 되살리면 이 기기의 기록과 합쳐져요(별·횟수는 더 많은 쪽, 프로그램·답은 이 기기에 없는 것만). 수업 설정과 선생님 비밀번호는 담지 않아요.</div></div>`,
+    buttons:[{text:'← 모두의 기록', fn:showBoard}, {text:'📂 백업 되살리기', fn:pickBackup}, {text:'💾 백업 파일 만들기', primary:true, fn:exportBackup}]});
+}
+function buildBackup(){
+  const saves = {};
+  ['', ...people.list].forEach(n => { saves[n] = svOf(n); });
+  return JSON.stringify({app:BACKUP_APP, kind:'backup', version:1, saved:new Date().toISOString(), people:people.list, saves});
+}
+function exportBackup(){
+  download(`codecart-backup-${today()}.json`, buildBackup(), 'application/json');
+  toast('💾 백업 파일을 저장했어요');
+}
+function importBackup(text){
+  let d = null;
+  try{ d = JSON.parse(text); }catch(e){}
+  if(!isObj(d) || d.app !== BACKUP_APP || !isObj(d.saves)){
+    showModal({title:'📂 백업 되살리기', html:'<div class="mtext">코드 카트 레이서 백업 파일이 아니에요. 💾 백업 파일 만들기로 저장한 파일(.json)을 골라 주세요.</div>', buttons:[{text:'← 백업·되살리기', fn:backupMenu}, {text:'닫기', primary:true}]});
+    return 0;
+  }
+  let count = 0;
+  for(const [rawName, raw] of Object.entries(d.saves)){
+    const name = cleanName(rawName);
+    if(name.length > 16 || (name && !people.list.includes(name) && people.list.length >= 80)) continue;
+    if(name && !people.list.includes(name)) people.list.push(name);
+    const sv = svOf(name), inc = cleanSave(raw), fresh = !Object.keys(sv.stars).length && !Object.keys(sv.programs).length && !runsOf(sv);
+    for(const s of STAGES){
+      const id = s.id, st = inc.stars[id];
+      if(Number.isInteger(st) && st >= 1 && st <= 3) sv.stars[id] = Math.max(sv.stars[id] || 0, st);
+      if(inc.peek[id] === true) sv.peek[id] = true;
+      if(!sv.programs[id] && validSpec(inc.programs[id], s)) sv.programs[id] = inc.programs[id];
+      const it = inc.tries[id];
+      if(it && it.run){
+        const t = sv.tries[id] || (sv.tries[id] = {run:0, fail:0, first:0});
+        t.run = Math.max(t.run, it.run); t.fail = Math.max(t.fail, it.fail);
+        if(it.first && (!t.first || it.first < t.first)) t.first = it.first;
+      }
+      if(!sv.notes[id] && inc.notes[id]) sv.notes[id] = inc.notes[id];
+    }
+    if(fresh){ sv.char = inc.char; sv.sound = inc.sound; sv.speed = inc.speed; }
+    writeJSON(saveKey(name), sv); count++;
+  }
+  writeJSON(PEOPLE_KEY, people);
+  if(people.list.includes(people.cur) || !people.cur) switchWho(people.cur); else renderWho();
+  return count;
+}
+function pickFile(accept, then){
   const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = '.csv,text/csv'; inp.hidden = true;
-  inp.onchange = () => {
-    const f = inp.files && inp.files[0]; inp.remove();
-    if(!f) return;
-    f.text().then(t => { const n = importCSV(t); if(n){ showBoard(); toast(`📂 ${n}명의 기록을 불러와 합쳤어요`); } });
-  };
+  inp.type = 'file'; inp.accept = accept; inp.hidden = true;
+  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if(f) f.text().then(then); };
   document.body.appendChild(inp); inp.click();
+}
+function pickBackup(){
+  pickFile('.json,application/json', t => { const n = importBackup(t); if(n){ showBoard(); toast(`📂 ${n}명의 기록을 되살렸어요`); } });
 }
 
 /* ---------- 활동지 인쇄 ----------
@@ -304,14 +398,14 @@ function printSheet(opts = {}){
       return `<section class="ps-stage"><h2>${stageName(s)} · ${s.boss ? '종합' : s.concept} · ${esc(s.title)}</h2>
         <p>${esc(plain(s.mission))}</p>
         ${prog ? `<div class="ps-box ps-prog"><b>내가 만든 알고리즘</b>${prog}</div>` : '<div class="ps-box"><b>내가 만든 알고리즘</b> (블록을 차례대로 글로 써 보세요)</div>'}
-        <p><b>🗣️ 생각해 보기</b> ${esc(plain(s.reflect))}</p><div class="ps-line"></div><div class="ps-line"></div>
+        <p><b>🗣️ 생각해 보기</b> ${esc(plain(s.reflect))}</p>${filled && sv.notes[s.id] ? `<div class="ps-note">${esc(sv.notes[s.id])}</div>` : '<div class="ps-line"></div><div class="ps-line"></div>'}
         <div class="ps-stars">받은 별: ${'★'.repeat(n)}${'☆'.repeat(3 - n)}</div></section>`;
     }).join('');
   window.print();
 }
 function printChoice(){
   const range = classSet.range ? `오늘 할 스테이지(${visibleStages().map(stageName).filter((_, i, a) => i === 0 || i === a.length - 1).join('~')})만` : '모든 스테이지가';
-  showModal({title:'🖨️ 활동지 인쇄', html:`<div class="mtext">${range} 실려요.<div class="howto">‘빈 활동지’는 학생이 직접 알고리즘을 써 넣고, ‘내 프로그램 채워서’는 ${people.cur ? '<b>' + esc(people.cur) + '</b>' : '지금 기록'}이 만든 프로그램을 알고리즘 글로 넣어 줘요. 다른 학생 것은 📋 모두의 기록에서 이름을 눌러 인쇄해요.</div></div>`,
+  showModal({title:'🖨️ 활동지 인쇄', html:`<div class="mtext">${range} 실려요.<div class="howto">‘빈 활동지’는 학생이 직접 알고리즘을 써 넣고, ‘내 프로그램 채워서’는 ${people.cur ? '<b>' + esc(people.cur) + '</b>' : '지금 기록'}이 만든 프로그램과 생각해 보기 답을 넣어 줘요. 다른 학생 것은 📋 모두의 기록에서 이름을 눌러 인쇄해요.</div></div>`,
     buttons:[{text:'📝 빈 활동지', fn:() => printSheet()}, {text:'📄 내 프로그램 채워서', fn:() => printSheet({filled:true})}, {text:'닫기', primary:true}]});
 }
 
@@ -335,7 +429,7 @@ $('#btnBackTitle').onclick = () => { renderChars(); show('screen-title'); };
 $('#btnTeacher1').onclick = teacherGuide;
 $('#btnTeacher2').onclick = teacherGuide;
 $('#btnResetSave').onclick = () => showModal({title:'기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
-  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; persist(); renderSelect(); }}]});
+  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; persist(); renderSelect(); }}]});
 $('#btnBoard').onclick = () => { SFX.click(); showBoard(); };
 $('#whoSel').onchange = e => { SFX.click(); switchWho(e.target.value); whoOK = {name:people.cur, t:Date.now()}; announce(e.target.value ? `${e.target.value}(으)로 바꿨어요` : '이름 없이 하기로 바꿨어요'); };
 $('#btnAddWho').onclick = () => { SFX.click(); addWho(); };
