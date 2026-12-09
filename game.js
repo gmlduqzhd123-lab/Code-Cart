@@ -61,8 +61,12 @@ const LEGEND = {
    - 이 컴퓨터의 브라우저에만 저장하고 어디에도 보내지 않는다 */
 const PEOPLE_KEY = 'codeKartRacer.people', CLASS_KEY = 'codeKartRacer.class';
 const saveKey = name => name ? SAVE_KEY + '@' + name : SAVE_KEY;
-const readJSON = k => { try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } };
-const writeJSON = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+/* 🎪 체험 모드(?mode=demo): 행사 부스처럼 여러 사람이 한 기기를 쓸 때. 아무것도 브라우저에 저장하지 않고
+   (새로고침하면 처음부터), 이름 추가·모두의 기록을 숨긴다 */
+const DEMO = new URLSearchParams(location.search).get('mode') === 'demo';
+const memStore = {};
+const readJSON = k => { try{ return JSON.parse((DEMO ? memStore[k] : localStorage.getItem(k)) || 'null'); }catch(e){ return null; } };
+const writeJSON = (k, v) => { try{ if(DEMO) memStore[k] = JSON.stringify(v); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const NOTE_MAX = 300;
@@ -85,7 +89,7 @@ function cleanSave(s){
     if(isObj(s.tries)) sv.tries = cleanTries(s.tries); // 스테이지별 실행·실패 횟수
     if(isObj(s.notes)) for(const [id, t] of Object.entries(s.notes)) if(typeof t === 'string' && t.trim()) sv.notes[id] = t.slice(0, NOTE_MAX); // 생각해 보기 답
     if(typeof s.sound === 'boolean') sv.sound = s.sound;
-    if([950, 580, 280].includes(s.speed)) sv.speed = s.speed;
+    if([950, 580, 280, 140].includes(s.speed)) sv.speed = s.speed;
   }
   return sv;
 }
@@ -619,7 +623,7 @@ function resetWorld(regen){
   world = {
     col:0, lane:stage.start, coins:0, steps:0, tick:0, item:null, hearts:3,
     phase:1, bossHp:3, bossHpShown:3, bossDefeated:false,
-    trail:[[0, stage.start]], reveal:{}, gen:{cool:3, lastItem:-2},
+    trail:[[0, stage.start]], reveal:{}, gen:{cool:3, lastItem:-2}, crash:null, sensor:null,
     hurtUntil:0, bossShakeUntil:0, cols:[], finish:Infinity, totalCoins:0, ran:false,
   };
   if(stage.random){
@@ -684,7 +688,9 @@ function evalCond(cond){
 /* =========================================================
    실행기 (제너레이터로 한 단계씩 실행)
    ========================================================= */
-const game = {state:'idle', gen:null, timer:null, mode:'run', speed:580};
+const game = {state:'idle', gen:null, timer:null, mode:'run', speed:580, auto:0};
+// 느리게 다시 보기는 실패 직전까지 빨리 감는다
+const runSpeed = () => runCtx && runCtx.ff ? 110 : game.speed;
 let runCtx = null;
 /* 결과 창·보스 연출처럼 조금 뒤에 할 일: 스테이지를 나가거나 처음으로 돌아가면 한꺼번에 취소한다 */
 const pending = new Set();
@@ -730,14 +736,17 @@ function startRun(mode){
   if(!countBlocks()){ toast('먼저 블록을 넣어 프로그램을 만들어요!'); SFX.empty(); return; }
   ac();
   cancelPending();
+  const replay = mode === 'replay';
+  if(replay) mode = 'run';
   if(game.state !== 'phase2-ready'){
-    triesOf(save, stage.id).run++; persist();
-    resetWorld(!!stage.random);
-    if(stage.random){ world.ran = true; drawMini(); toast('🔀 길이 바뀌었어요!'); }
+    if(!replay){ triesOf(save, stage.id).run++; persist(); }
+    resetWorld(!!stage.random && !replay); // 다시 보기는 같은 길로
+    if(stage.random){ world.ran = true; drawMini(); if(!replay) toast('🔀 길이 바뀌었어요!'); }
   }
   clearMarks();
   game.state = 'running'; game.mode = mode;
-  runCtx = {actions:0, failBlock:null};
+  runCtx = {actions:0, steps:0, failBlock:null, replay, ff:replay, stopAt:replay ? Math.max(0, lastFail.steps - 2) : 0};
+  if(replay) toast('🔁 실패하기 직전까지 빨리 감아요');
   game.gen = exec(program);
   refreshControls();
   game.timer = setTimeout(nextStep, stage.random && mode === 'run' ? 600 : 80);
@@ -749,7 +758,13 @@ function nextStep(){
   try{ r = game.gen.next(); }
   catch(err){ if(err instanceof ProgErr){ runCtx.failBlock = err.block; return finishFail(err.reason); } throw err; }
   if(r.done) return finishFail(stage.boss ? 'bossEnd' : 'end');
-  const s = r.value, sp = game.speed;
+  runCtx.steps++;
+  if(runCtx.ff && runCtx.steps > runCtx.stopAt){ // 다시 보기: 여기부터 한 단계씩
+    runCtx.ff = false; game.mode = 'step'; updateRunButtons();
+    toast('👣 여기부터 한 단계씩! 👣 버튼을 눌러 보세요');
+  }
+  const s = r.value, sp = runSpeed();
+  if(s.kind !== 'cond') world.sensor = null;
   let dur = sp;
   if(s.kind === 'act'){
     mark(s.block.id, 'hl');
@@ -759,6 +774,7 @@ function nextStep(){
     if(res.end){ game.state = 'ending'; refreshControls(); game.timer = setTimeout(res.end, sp); return; }
   } else if(s.kind === 'cond'){
     mark(s.block.id, s.result ? 'yes' : 'no', s.result ? '✔ 맞아요' : '✘ 아니에요');
+    world.sensor = {cond:s.block.cond, result:s.result, t:performance.now(), dur:Math.max(450, sp * 0.9)};
     SFX.cond(s.result); dur = sp * 0.55;
     if(game.mode === 'step') announce(`만약 ${COND[s.block.cond].text}: ${s.result ? '맞아요' : '아니에요'}`);
   } else {
@@ -769,14 +785,14 @@ function nextStep(){
   if(game.mode === 'run') game.timer = setTimeout(nextStep, dur);
 }
 function stopRun(){
-  cancelPending();
+  cancelPending(); game.auto = 0;
   if(stage.boss && world && world.phase === 2){ restartPhase2(); return; }
   game.state = 'idle'; clearMarks(); resetWorld(false); refreshControls();
 }
 
 /* ---------- 행동 ---------- */
 function doAction(b){
-  const w = world, t = b.type, D = game.speed * 0.85;
+  const w = world, t = b.type, D = runSpeed() * 0.85;
   runCtx.actions++; w.steps++;
   if(runCtx.actions > (stage.boss ? 900 : 250)){ return {end:() => finishFail('limit')}; }
   if(stage.boss) bossFill(w.col + 16);
@@ -833,6 +849,7 @@ function hit(kind, C, L, oC, oL, D){
 
   if(!stage.boss){
     runCtx.failBlock = runCtx.current;
+    w.crash = {c:oC, l:Math.max(0, Math.min(2, oL))}; // 게임 화면·코스 지도에 ❌로 표시
     return {end:() => finishFail(kind)};
   }
   w.hearts--; w.hurtUntil = performance.now() + D + 900;
@@ -914,12 +931,15 @@ const FAIL_MSG = {
   limit:'명령을 너무 많이 실행했어요. 끝나지 않는 반복이 있는지 확인해 보세요.',
   hearts:'❤️ 하트를 모두 잃었어요. 어떤 장애물에서 부딪혔는지 살펴보고 조건을 고쳐 보세요.',
 };
+let lastFail = {steps:0};
 function finishFail(reason){
   clearTimeout(game.timer);
-  game.state = 'failed'; refreshControls();
+  game.state = 'failed'; refreshControls(); game.auto = 0;
+  const replayed = runCtx && runCtx.replay;
   if(stage.random) streak = 0;
-  triesOf(save, stage.id).fail++; persist();
-  failRun++;
+  if(!replayed){ triesOf(save, stage.id).fail++; persist(); failRun++; }
+  lastFail = {steps:runCtx ? runCtx.steps : 0};
+  drawMini();
   SFX.fail();
   const fb = runCtx && runCtx.failBlock;
   let where = '';
@@ -928,17 +948,20 @@ function finishFail(reason){
     const name = fb.type === 'repeat' ? '반복하기' : fb.type === 'if' ? '만약' : ACT[fb.type].text;
     where = `<div class="reflect">🔎 문제가 생긴 블록: <b>${labels[fb.id]}번 「${name}」</b> (빨갛게 표시했어요)</div>`;
   }
-  let btns = [{text:'🔧 프로그램 고치기', primary:true}];
+  const toBlock = () => { const h = fb && document.querySelector(`.phead[data-id="${fb.id}"]`); if(h) h.scrollIntoView({block:'center', behavior: reduceMotion ? 'auto' : 'smooth'}); };
+  let btns = [{text:'🔧 프로그램 고치기', primary:true, fn:toBlock}];
+  if(!stage.boss && lastFail.steps > 1) btns.unshift({text:'🔁 느리게 다시 보기', fn:() => startRun('replay')});
   if(stage.boss && world.phase === 2){
     btns = [{text:'처음부터 다시', fn:() => { game.state = 'idle'; resetWorld(false); refreshControls(); }},
             {text:'🔧 고쳐서 2페이즈부터', primary:true, fn:restartPhase2}];
   }
   let tip = stage.boss ? '' : '<div class="howto">💡 <b>👣 한 단계씩</b> 버튼으로 실행하면 어디서 틀렸는지 찾기 쉬워요.</div>';
-  if(failRun % 3 === 0 && hintShown < stage.hints.length){ // 3번 연속 실패하면 힌트를 권한다
+  if(!replayed && failRun % 3 === 0 && hintShown < stage.hints.length){ // 3번 연속 실패하면 힌트를 권한다
     tip += `<div class="reflect">🤔 ${failRun}번 연속 실패했어요. 힌트를 하나 볼까요?</div>`;
     btns.unshift({text:'💡 힌트 보기', fn:openNextHint});
   }
-  later(() => showModal({title:'앗, 다시 도전!', html:`<div class="mtext">${FAIL_MSG[reason] || '실패했어요.'}</div>${where}${tip}`, buttons:btns}), 250);
+  // 창은 화면 아래쪽에 띄워 코스(❌ 부딪힌 곳)를 가리지 않는다
+  later(() => { $('.stage-wrap').scrollIntoView({block:'nearest', behavior: reduceMotion ? 'auto' : 'smooth'}); showModal({title:'앗, 다시 도전!', html:`<div class="mtext">${FAIL_MSG[reason] || '실패했어요.'}</div>${where}${tip}`, buttons:btns, low:true}); }, 250);
 }
 function finishSuccess(){
   clearTimeout(game.timer);
@@ -971,6 +994,13 @@ function finishSuccess(){
   const cheer = (after !== before ? `<div class="reflect">🏅 새 칭호! ${after[1]} <b>${after[2]}</b></div>` : '') +
     newBadges.map(([, name]) => `<div class="reflect">🎖️ <b>${name}</b> 배지를 받았어요! ${name} 스테이지를 모두 깼어요.</div>`).join('');
   SFX.win(); confetti();
+  if(stage.random && game.auto > 1){ // 🔁 3번 연속 실행: 다음 길로 바로
+    game.auto--;
+    toast(`✅ ${streak}번 연속 성공! 다음 길로…`);
+    later(() => startRun('run'), 1100);
+    return;
+  }
+  game.auto = 0;
   const vlist = visibleStages(), vi = vlist.indexOf(stage), next = vi >= 0 ? vlist[vi + 1] : STAGES[STAGES.indexOf(stage) + 1];
   const btns = [{text:'🔧 프로그램 다듬기'}];
   if(stage.random) btns.push({text:'🔀 다른 길로 다시', fn:() => startRun('run')});
@@ -1002,8 +1032,14 @@ function mark(id, cls, res, iter){
   h.classList.add(cls);
   if(res){ const r = h.querySelector('.res'); if(r){ r.textContent = res; r.style.display = 'inline-block'; } }
   if(iter){ const it = h.querySelector('.iter'); if(it){ it.textContent = iter; it.style.display = 'inline-block'; } }
-  const p = $('#program'), hr = h.getBoundingClientRect(), pr = p.getBoundingClientRect();
-  if(hr.top < pr.top || hr.bottom > pr.bottom) p.scrollTop += (hr.top - pr.top) - p.clientHeight/3;
+  followBlock(h);
+}
+/* 실행 중인 블록이 화면 밖이면 따라간다 (실행 중에는 게임 화면이 위에 붙어 있으므로 그 아래 보이는 곳으로) */
+function followBlock(h){
+  if(!['running', 'ending'].includes(game.state) || $('#modal').classList.contains('show')) return;
+  const hr = h.getBoundingClientRect(), top = Math.max(0, $('.stage-wrap').getBoundingClientRect().bottom) + 8, bottom = innerHeight - 8;
+  if(hr.top >= top && hr.bottom <= bottom) return;
+  scrollBy({top: hr.top - (top + Math.max(0, (bottom - top - hr.height) / 3)), behavior: reduceMotion || game.speed < 300 ? 'auto' : 'smooth'});
 }
 function clearMarks(){
   document.querySelectorAll('.phead').forEach(e => {
@@ -1028,6 +1064,7 @@ function updateRunButtons(){
   $('#btnStep').textContent = st === 'running' && game.mode === 'run' ? '⏸ 잠깐 멈춤' : '👣 한 단계씩';
   $('#btnStop').textContent = stage.boss && world && world.phase === 2 ? '⏹ 2페이즈 처음' : '⏹ 카트 처음 자리로';
   $('#btnUndo').disabled = busy || !undoStack.length;
+  $('#btnTriple').hidden = !stage.random; $('#btnTriple').disabled = busy;
 }
 
 /* ---------- HUD ---------- */
@@ -1081,7 +1118,8 @@ function toast(msg){
 
 /* ---------- 모달 ---------- */
 let modalReturn = null, modalEsc = null;
-function showModal({title, html, buttons}){
+function showModal({title, html, buttons, low}){
+  $('#modal').classList.toggle('low', !!low);
   const box = $('#mbox');
   box.innerHTML = `<h2 id="mtitle">${title}</h2><div id="mdesc">${html}</div><div class="mbtns"></div>`;
   const bb = box.querySelector('.mbtns');
@@ -1298,8 +1336,14 @@ function frame(now){
     cx.stroke();
   }
 
+  drawSensor(g, v, now);
   drawKart(v, g, now);
   if(stage.boss) drawBoss(g, now, bp);
+  if(world.crash && game.state === 'failed'){ // 부딪힌 곳
+    const x = world.crash.c*g.tileW + g.tileW/2 - camX, y = g.laneY(world.crash.l);
+    cx.strokeStyle = 'rgba(255,60,60,.95)'; cx.lineWidth = 4; cx.beginPath(); cx.arc(x, y, g.laneH*0.48, 0, 7); cx.stroke();
+    emoji('❌', x + g.laneH*0.35, y - g.laneH*0.35, g.laneH*0.42);
+  }
 
   // 파티클
   particles = particles.filter(p => p.life > 0);
@@ -1358,6 +1402,27 @@ function drawTile(tt, x, y, g, t, sc, c){
   }
 }
 
+/* 만약 조건을 볼 때: 카트가 앞 칸을 비추는 센서 빛과 판단 말풍선 */
+const SENSOR_ICON = {hole:'🕳️', rock:'🪨', banana:'🍌', item:'🎁', shield:'🛡️'};
+function drawSensor(g, v, now){
+  const s = world.sensor;
+  if(!s || now - s.t > s.dur || !['running', 'ending'].includes(game.state)) return;
+  const a = Math.min(1, (now - s.t) / 120) * Math.min(1, (s.dur - (now - s.t)) / 150);
+  const kx = v.x*g.tileW + g.tileW/2 - camX, ky = g.laneY(v.l), col = s.result ? '80,220,120' : '255,120,120';
+  cx.save(); cx.globalAlpha = Math.max(0, a);
+  if(['hole', 'rock', 'banana'].includes(s.cond)){
+    const tx = kx + g.tileW, w2 = g.laneH*0.5;
+    const gr = cx.createLinearGradient(kx, 0, tx, 0); gr.addColorStop(0, `rgba(${col},.05)`); gr.addColorStop(1, `rgba(${col},.45)`);
+    cx.fillStyle = gr; cx.beginPath(); cx.moveTo(kx + g.tileW*0.3, ky - 6); cx.lineTo(tx + g.tileW*0.45, ky - w2); cx.lineTo(tx + g.tileW*0.45, ky + w2); cx.lineTo(kx + g.tileW*0.3, ky + 6); cx.closePath(); cx.fill();
+    cx.strokeStyle = `rgba(${col},.95)`; cx.lineWidth = 3; cx.setLineDash([6, 4]); rr(cx, tx - g.tileW*0.45, ky - w2, g.tileW*0.9, w2*2, 10); cx.stroke(); cx.setLineDash([]);
+  }
+  const text = `${SENSOR_ICON[s.cond] || '🤔'}? ${s.result ? '✔' : '✘'}`, fs = Math.max(13, g.laneH*0.3);
+  cx.font = `900 ${fs}px sans-serif`; const tw = cx.measureText(text).width + 18, bx = kx, by = ky - g.laneH*1.05;
+  cx.fillStyle = s.result ? 'rgba(30,140,70,.95)' : 'rgba(190,50,60,.95)'; rr(cx, bx - tw/2, by - fs*0.8, tw, fs*1.6, 10); cx.fill();
+  cx.beginPath(); cx.moveTo(bx - 6, by + fs*0.8); cx.lineTo(bx + 6, by + fs*0.8); cx.lineTo(bx, by + fs*0.8 + 7); cx.fill();
+  cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(text, bx, by + 1);
+  cx.restore();
+}
 function drawKart(v, g, now){
   const ch = CHARS[save.char] || CHARS[0];
   const x = v.x*g.tileW + g.tileW/2 - camX, y = g.laneY(v.l), z = v.z*g.laneH;
@@ -1397,12 +1462,12 @@ function drawBoss(g, now, bp){
     cx.fillStyle = 'rgba(120,230,255,.18)'; cx.beginPath(); cx.arc(bx, by, size*0.62, 0, 7); cx.fill(); cx.stroke();
   }
   // 체력바
-  const bw = Math.min(150, W*0.2), x0 = bx - bw/2;
-  let y0 = Math.max(6, by - size*0.75);
+  const bw = Math.min(150, W*0.2), hx = Math.min(bx, W - bw/2 - 12), x0 = hx - bw/2;
+  let y0 = Math.max(24, by - size*0.75); // 위로 잘리지 않게 (휴대폰 가로 화면)
   if(x0 - 6 < hudR.right + 4 && y0 - 18 < hudR.bottom + 4) y0 = hudR.bottom + 22; // 휴대폰에서 위쪽 표시와 겹치지 않게
   cx.fillStyle = 'rgba(20,20,35,.8)'; rr(cx, x0 - 6, y0 - 18, bw + 12, 34, 10); cx.fill();
   cx.fillStyle = '#fff'; cx.font = 'bold 11px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-  cx.fillText(`용용 대왕 · ${w.phase}페이즈`, bx, y0 - 9);
+  cx.fillText(`용용 대왕 · ${w.phase}페이즈`, hx, y0 - 9);
   for(let i = 0; i < 3; i++){
     cx.fillStyle = i < w.bossHpShown ? (w.phase === 1 ? '#ff5a5a' : '#c04dff') : '#444a5e';
     rr(cx, x0 + i*(bw/3) + 2, y0 + 1, bw/3 - 4, 10, 4); cx.fill();
@@ -1453,6 +1518,10 @@ function drawMini(){
     world.trail.forEach(([c, l], i) => { const x = ox + c*ts + ts/2, y = oy + l*lh + lh/2; i ? mx.lineTo(x, y) : mx.moveTo(x, y); });
     mx.stroke();
   }
+  if(world.crash && game.state === 'failed'){
+    const x = ox + world.crash.c*ts + ts/2, y = oy + world.crash.l*lh + lh/2;
+    mx.strokeStyle = '#ff3b3b'; mx.lineWidth = 3; mx.beginPath(); mx.arc(x, y, Math.min(ts, lh)*0.48, 0, 7); mx.stroke();
+  }
   const ch = CHARS[save.char] || CHARS[0];
   mx.font = `${lh*0.8}px ${EMOJI_FONT}`; mx.textAlign = 'center'; mx.textBaseline = 'middle';
   mx.fillText(ch.e, ox + world.col*ts + ts/2, oy + world.lane*lh + lh/2);
@@ -1473,7 +1542,7 @@ function openStage(id){
   program = loadProgram();
   const buggy = !program.length && !!stage.debug;
   if(buggy) program = buildSolution(stage.debug);
-  cursor = {key:'root', index:program.length}; streak = 0; randomCourse = null; failRun = 0;
+  cursor = {key:'root', index:program.length}; streak = 0; randomCourse = null; failRun = 0; game.auto = 0;
   const chip = $('#gConcept');
   chip.textContent = stage.boss ? '👑 보스전' : stage.concept + ' 구조';
   chip.className = 'chip ' + stage.cc;

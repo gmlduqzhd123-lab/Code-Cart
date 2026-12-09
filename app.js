@@ -43,24 +43,31 @@ function teacherGuide(){
     • 📋 모두의 기록에서 <b>스테이지 번호</b>를 누르면 그 스테이지의 모두의 프로그램을 블록 수와 함께 나란히 보여 줘요(가장 짧은 프로그램에 🏅). 서로의 풀이를 비교·발표하는 활동에 좋아요.<br>
     • 기록은 이 컴퓨터의 브라우저에만 저장되며 어디에도 보내지 않아요. 컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에는 📋 모두의 기록의 <b>🗄️ 백업·되살리기</b>로 만든 프로그램까지 파일로 저장해 두세요.<br>
     • <b>인터넷</b>: 그 기기에서 <b>한 번 인터넷으로 열어 두면</b> 그다음부터는 인터넷 없이도 실행돼요. 수업 전에 학생 기기마다 한 번씩 열어 두세요.
-    • <b>⚙️ 수업 설정</b>에서 정답 보기 숨기기, 스테이지 순서대로 열기, 오늘 할 스테이지 고르기를 할 수 있어요. <b>선생님 비밀번호</b>를 정해 두면 학생이 설정을 바꿀 수 없어요.<br>
+    • <b>⚙️ 수업 설정</b>에서 정답 보기 숨기기, 스테이지 순서대로 열기, 오늘 할 스테이지 고르기를 할 수 있어요. <b>선생님 비밀번호</b>를 정해 두면 학생이 설정을 바꿀 수 없고, 📋 모두의 기록(이름·프로그램·답)도 비밀번호를 넣어야 열려요.<br>
+    • <b>🎪 행사·체험 부스</b>처럼 여러 사람이 한 기기를 쓸 때는 주소 끝에 <b>?mode=demo</b>를 붙여 열어요. 이름 추가·모두의 기록이 숨겨지고 아무것도 저장하지 않아서, 새로고침하면 다음 사람이 처음부터 해요.<br>
+    • 게임 화면 단축키: <b>Space</b> 실행·잠깐 멈춤, <b>S</b> 한 단계씩, <b>Esc</b> 카트 처음 자리로. 화면을 띄워 시연할 때는 <b>📺 크게 보기</b>로 코스와 프로그램을 크게 보여 줄 수 있어요.<br>
+    • 실패하면 부딪힌 곳이 ❌로 표시되고, <b>🔁 느리게 다시 보기</b>로 실패 직전부터 한 단계씩 다시 볼 수 있어요. 만약 블록을 실행할 때는 카트가 앞 칸을 비추며 판단 결과(✔/✘)를 보여 줘요.<br>
     • 별을 모으면 <b>칭호</b>(새내기 → 루키 → 프로 → 에이스 → 마스터 → 전설)가 오르고, 순차·반복·선택·보스 스테이지를 모두 깨면 <b>배지</b>를 받아요.
-  </div>`, buttons:[{text:'⚙️ 수업 설정', fn:openSettings}, {text:'🖨️ 활동지 인쇄', fn:printChoice}, {text:'📋 모두의 기록', fn:showBoard}, {text:'닫기', primary:true}]});
+  </div>`, buttons:[{text:'⚙️ 수업 설정', fn:openSettings}, {text:'🖨️ 활동지 인쇄', fn:printChoice}, ...(DEMO ? [] : [{text:'📋 모두의 기록', fn:openBoard}]), {text:'닫기', primary:true}]});
 }
 
 /* ---------- ⚙️ 수업 설정 (선생님 비밀번호가 있으면 먼저 물어본다) ---------- */
 let settingsOpenUntil = 0;
-function openSettings(){
-  if(!classSet.pin || Date.now() < settingsOpenUntil) return classSettings();
-  showModal({title:'🔑 선생님 비밀번호', html:`<div class="mtext">수업 설정을 바꾸려면 선생님 비밀번호(숫자 4자리)를 넣어 주세요.</div>
+/* 선생님 비밀번호 확인: 맞히면 10분 동안 다시 묻지 않는다 (수업 설정, 기록 보기 모두) */
+function askPin(then, why){
+  if(!classSet.pin || Date.now() < settingsOpenUntil) return then();
+  showModal({title:'🔑 선생님 비밀번호', html:`<div class="mtext">${why} 선생님 비밀번호(숫자 4자리)를 넣어 주세요.</div>
     <input id="pinIn" class="who-input pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="선생님 비밀번호">`,
     buttons:[{text:'취소'}, {text:'확인', primary:true, fn:() => {
-      if($('#pinIn').value === classSet.pin){ settingsOpenUntil = Date.now() + 10*60*1000; classSettings(); }
-      else { SFX.empty(); openSettings(); toast('🔑 비밀번호가 달라요. 다시 넣어 주세요'); }
+      if($('#pinIn').value === classSet.pin){ settingsOpenUntil = Date.now() + 10*60*1000; then(); }
+      else { SFX.empty(); askPin(then, why); toast('🔑 비밀번호가 달라요. 다시 넣어 주세요'); }
     }}]});
   const inp = $('#pinIn'); inp.focus();
   inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('#mbox .mbtn.primary').click(); } };
 }
+const openSettings = () => askPin(classSettings, '수업 설정을 바꾸려면');
+// 모두의 기록에는 이름·만든 프로그램·생각해 보기 답이 있어서, 비밀번호를 정해 두면 기록을 열 때도 묻는다
+const openBoard = () => askPin(showBoard, '모두의 기록(이름·프로그램·답)을 보려면');
 function classSettings(){
   const nm = n => n === STAGES.length ? '보스전' : 'STAGE ' + n;
   const opts = sel => STAGES.map(s => `<option value="${s.no}"${s.no === sel ? ' selected' : ''}>${nm(s.no)}</option>`).join('');
@@ -79,7 +86,7 @@ function classSettings(){
       <input id="pinNew" class="pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="새 선생님 비밀번호 (숫자 4자리)" placeholder="0000">
       <button type="button" class="tg" id="pinSave">${classSet.pin ? '바꾸기' : '정하기'}</button>
       ${classSet.pin ? '<button type="button" class="tg" id="pinDel">없애기</button>' : ''}</div>
-    <div class="howto" id="pinState">${classSet.pin ? '비밀번호가 정해져 있어요. 수업 설정을 열 때마다 물어봐요.' : '비밀번호가 없으면 누구나 수업 설정을 바꿀 수 있어요.'}</div>
+    <div class="howto" id="pinState">${classSet.pin ? '비밀번호가 정해져 있어요. 수업 설정과 📋 모두의 기록을 열 때 물어봐요.' : '비밀번호가 없으면 누구나 수업 설정을 바꾸고 📋 모두의 기록(이름·프로그램·답)을 볼 수 있어요.'}</div>
     <div class="howto" style="margin-top:10px">📎 주소로 나눠 줄 때: 게임 주소 끝에 <b>?answer=off</b>(정답 숨기기), <b>?order=on</b>(순서대로), <b>?stages=1-4</b>(오늘 할 스테이지)를 붙이면 그 주소로 연 기기에 바로 적용돼요. 여러 개는 <b>&amp;</b>로 이어요. 예: …/Code-Cart/?answer=off&amp;stages=1-4</div>
   </div>`, buttons:[{text:'닫기', primary:true}]});
   const tA = $('#tgAnswer'), tO = $('#tgOrder');
@@ -430,13 +437,29 @@ $('#btnTeacher1').onclick = teacherGuide;
 $('#btnTeacher2').onclick = teacherGuide;
 $('#btnResetSave').onclick = () => showModal({title:'기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
   buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; persist(); renderSelect(); }}]});
-$('#btnBoard').onclick = () => { SFX.click(); showBoard(); };
+$('#btnBoard').onclick = () => { SFX.click(); openBoard(); };
 $('#whoSel').onchange = e => { SFX.click(); switchWho(e.target.value); whoOK = {name:people.cur, t:Date.now()}; announce(e.target.value ? `${e.target.value}(으)로 바꿨어요` : '이름 없이 하기로 바꿨어요'); };
 $('#btnAddWho').onclick = () => { SFX.click(); addWho(); };
 $('#btnBackSelect').onclick = () => { cancelPending(); game.state = 'idle'; renderSelect(); show('screen-select'); };
 const soundLabel = () => { $('#btnSound').innerHTML = soundOn ? '🔊<span class="snd-txt"> 소리 켬</span>' : '🔇<span class="snd-txt"> 소리 끔</span>'; $('#btnSound').setAttribute('aria-label', soundOn ? '소리 켬 (누르면 끄기)' : '소리 끔 (누르면 켜기)'); };
 $('#btnSound').onclick = () => { soundOn = !soundOn; save.sound = soundOn; persist(); soundLabel(); };
 $('#btnRun').onclick = () => startRun('run');
+$('#btnTriple').onclick = () => { if(game.state === 'running' || game.state === 'ending') return; game.auto = 3; startRun('run'); };
+$('#btnPresent').onclick = () => {
+  const on = document.body.classList.toggle('present');
+  $('#btnPresent').setAttribute('aria-pressed', String(on)); SFX.click();
+  requestAnimationFrame(resize); announce(on ? '크게 보기를 켰어요' : '크게 보기를 껐어요');
+};
+/* 게임 화면 단축키 (선생님 시연용): Space 실행·잠깐 멈춤, S 한 단계씩, Esc 카트 처음 자리로.
+   글자를 쓰는 칸이나 단추에 초점이 있으면 그 칸·단추가 먼저다 */
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey || !$('#screen-game').classList.contains('active') || $('#modal').classList.contains('show')) return;
+  const a = document.activeElement, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName), onBtn = a.tagName === 'BUTTON';
+  if(typing) return;
+  if(e.key === ' ' && !onBtn){ e.preventDefault(); startRun(game.state === 'running' && game.mode === 'run' ? 'step' : 'run'); }
+  else if(e.key.toLowerCase() === 's' && !e.repeat){ e.preventDefault(); startRun('step'); }
+  else if(e.key === 'Escape' && ['running', 'ending', 'failed', 'done', 'phase2-ready'].includes(game.state)){ e.preventDefault(); stopRun(); }
+});
 $('#btnStep').onclick = () => startRun('step');
 $('#btnStop').onclick = () => { SFX.click(); stopRun(); };
 $('#btnClear').onclick = () => {
@@ -490,5 +513,9 @@ if(/^https?:$/.test(location.protocol)){
 
 // 지난번 소리·속도 설정
 game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
+if(DEMO){ // 🎪 체험 모드: 이름·기록 단추를 숨긴다
+  ['.who', '#btnBoard', '#btnResetSave'].forEach(sel => { $(sel).hidden = true; $(sel).style.display = 'none'; });
+  $('#demoNote').hidden = false;
+}
 renderChars(); renderWho();
 requestAnimationFrame(frame);
