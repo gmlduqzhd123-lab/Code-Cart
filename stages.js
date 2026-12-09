@@ -41,9 +41,10 @@ function buildS7(){
 /* ---------- 실행할 때마다 바뀌는 코스 (세로줄 [위, 가운데, 아래] 목록을 돌려준다) ---------- */
 const pick = n => Math.floor(Math.random() * n);
 const blankCols = n => Array.from({length:n}, () => ['.','.','.']);
-/* 끝이 어디일까?: “코인 → 구덩이” 묶음이 6~14번 (매번 길이가 바뀜) */
+/* 끝이 어디일까?: “코인 → 구덩이” 묶음이 8~15번 (매번 길이가 바뀜).
+   반복 횟수는 10번까지만 고를 수 있어서, 숫자 횟수로는 긴 길에서 실패한다 */
 function genLength(){
-  const k = 6 + pick(9), cols = blankCols(3*k + 1);
+  const k = 8 + pick(8), cols = blankCols(3*k + 1);
   for(let i = 0; i < k; i++){ cols[3*i+1][1] = 'C'; cols[3*i+2] = ['H','H','H']; }
   return cols;
 }
