@@ -56,6 +56,7 @@ button{cursor:pointer}
 .who-link{border:none;background:none;font:inherit;font-weight:800;color:#2a5bd7;text-decoration:underline;cursor:pointer;padding:0;max-width:9em;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .board td.hard,.stu-stage.hard{background:#ffe1e1}
 .hard-key{background:#ffe1e1;padding:0 4px;border-radius:4px}
+.backup-note{margin:8px 0;padding:8px 10px;border-radius:8px;background:#fff4d6;border:1px solid #f0c75e;color:#5a4300;font-size:14px;line-height:1.5}
 .stu-list{max-height:min(56vh,520px);overflow-y:auto;margin-top:6px;padding-right:4px}
 .stu-stage{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}
 .stu-head{font-size:15px}
@@ -95,6 +96,16 @@ button{cursor:pointer}
   .ps-prog{height:auto;min-height:62pt;font-family:"D2Coding","Menlo","Consolas",monospace;font-size:10.5pt;line-height:1.5}
   .ps-prog .ln{color:#555;margin-right:5pt} .ps-prog .kw{font-weight:700}
   .ps-note{min-height:40pt;border-bottom:1px solid #777;padding:2pt 4pt;white-space:pre-wrap}
+  .rp-sum{font-size:12.5pt}
+  .rp-h{font-size:13pt;margin:9pt 0 3pt;border-bottom:1.5px solid #000}
+  .rp-tbl{width:100%;border-collapse:collapse;font-size:10pt}
+  .rp-tbl th,.rp-tbl td{border:1px solid #888;padding:1.5pt 4pt;text-align:center}
+  .rp-tbl .rp-t{text-align:left}
+  .rp-tbl tr{break-inside:avoid}
+  .rp-progs{columns:2;column-gap:10pt;font-family:"D2Coding","Menlo","Consolas",monospace;font-size:9pt;line-height:1.35}
+  .rp-prog{break-inside:avoid;border:1px dashed #777;border-radius:4pt;padding:3pt 5pt;margin:0 0 5pt}
+  .rp-prog .ln{color:#555;margin-right:4pt} .rp-prog .kw{font-weight:700}
+  .rp-notes{margin:2pt 0;padding-left:14pt;font-size:10.5pt}
 }
 .char-pick{background:rgba(255,255,255,.1);border-radius:22px;padding:16px 18px}
 .char-pick h2{margin:0 0 10px;font-size:18px}
@@ -188,6 +199,44 @@ body.present .t-title{font-size:28px}
 #program{min-height:260px;max-height:48vh;overflow:auto;background:repeating-linear-gradient(0deg,#f7f9fe,#f7f9fe 23px,#eef2fa 24px);border-radius:14px;padding:10px;border:2px dashed #d6ddee}
 #program.locked select,#program.locked .slot{pointer-events:none}
 #program.locked .pctl{visibility:hidden}
+/* 🔮 예측 스테이지 */
+/* 🔍 보기 설정: 큰 글씨·고대비 */
+.title-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+body.v-big .workspace,body.v-big .topbar,body.v-big #screen-title > *,body.v-big #screen-select > *,body.v-big .mbox,body.v-big .mini-row{zoom:1.18}
+body.v-contrast{--sub:#1d2433;--line:#5b6785}
+body.v-contrast .howto,body.v-contrast .gname,body.v-contrast .pk-h{color:#1d2433}
+body.v-contrast .pblock,body.v-contrast .pal-btn,body.v-contrast .stage-card,body.v-contrast .tab,body.v-contrast .cbtn,body.v-contrast .mbtn{outline:2px solid #10131c;outline-offset:-1px}
+body.v-contrast .panel,body.v-contrast .mbox{border:2px solid #10131c}
+body.v-contrast :focus-visible{outline:4px solid #10131c !important;outline-offset:2px;box-shadow:0 0 0 7px #ffd400 !important}
+body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
+.view-opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;margin:8px 0;font-size:17px;font-weight:700;cursor:pointer}
+.view-opt input{width:24px;height:24px}
+.view-opt small{display:block;font-weight:400;font-size:14px;color:var(--sub)}
+.predict #program + .howto,.predict #program .slot,.predict #program .cursor,.predict #btnUndo,.predict #btnClear{display:none}
+.predict-note{padding:12px;border-radius:12px;background:#eef3ff;border:2px dashed #2f6bff;color:#1b2a55;font-size:15px;line-height:1.6}
+.cbtn.pick{background:#1f4fc4;color:#fff}
+.pk-wrap{overflow-x:auto;margin:8px 0;padding-bottom:4px}
+.pk-grid{display:grid;gap:3px;min-width:max-content}
+.pk-h{font-size:12px;font-weight:800;color:var(--sub);text-align:center;align-self:end}
+.pk-lane{align-self:center;text-align:right;padding-right:4px;white-space:nowrap}
+.pk{min-width:30px;height:38px;border:2px solid #c9cfdc;border-radius:8px;background:#5a5f6e;color:#fff;font-size:18px;cursor:pointer;padding:0}
+.pk.fin{background-image:repeating-linear-gradient(45deg,#5a5f6e 0 6px,#6b7080 6px 12px)}
+.pk:disabled{opacity:.55;cursor:not-allowed}
+.pk:not(:disabled):hover{border-color:#2f6bff}
+.stage-card.custom{background:linear-gradient(135deg,#fff 40%,#dcf7f2);grid-column:1/-1}
+.ce-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ce-row label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+.ce-row .who-input{margin:0;width:auto;display:inline-block;font-size:16px;padding:6px 10px}
+#ceTitle{width:200px;max-width:60vw}
+.ce-row .ce-num{width:72px}
+.ce-tools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ce-tool{border:2px solid #c9cfdc;background:#fff;border-radius:10px;padding:6px 10px;font-size:15px;font-weight:700;cursor:pointer}
+.ce-tool[aria-pressed="true"]{background:#1f4fc4;border-color:#1f4fc4;color:#fff}
+.ce-blocks{border:1px solid #d6dbe6;border-radius:10px;margin:6px 0;padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px}
+.ce-blocks legend{font-weight:800;padding:0 4px}
+.ce-url{display:block;font-weight:700;font-size:14px;margin-top:6px}
+.ce-url .who-input{width:100%;font-size:13px;margin-top:4px}
+.pk.on{outline:4px solid #2f6bff;outline-offset:1px;background:#2f6bff}
 .plist{display:flex;flex-direction:column;gap:5px}
 .pblock{border-radius:12px;color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18)}
 .pblock.t-move{background:var(--move)} .pblock.t-item{background:var(--item)} .pblock.t-rep{background:var(--rep)} .pblock.t-if{background:var(--if)}
@@ -236,6 +285,12 @@ body.present .t-title{font-size:28px}
   .cbtn.run{font-size:15px}
   .speed{padding:6px 4px;font-size:13px}
 }
+/* 블록 끌어다 놓기 */
+.pal-btn,.phead{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.drag-ghost{position:fixed;left:0;top:0;z-index:300;pointer-events:none;background:#24314f;color:#fff;font-weight:800;font-size:15px;padding:7px 12px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:.95}
+#dropLine{position:fixed;z-index:299;height:5px;border-radius:3px;background:#2f6bff;box-shadow:0 0 0 2px #fff;pointer-events:none}
+.pblock.dragging{opacity:.4}
+body.drag-on{cursor:grabbing}
 .cursor{height:30px;border-radius:10px;border:3px dashed var(--accent);background:rgba(255,204,41,.18);display:flex;align-items:center;padding-left:10px;font-size:14px;font-weight:900;color:#765800;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.55}}
 .howto{font-size:14px;color:var(--sub);margin-top:6px;line-height:1.5}
@@ -296,7 +351,7 @@ body.present .t-title{font-size:28px}
 <script src="./ys-qr.js" defer></script>
 <style>
 /* 엽쌤 앱 공통: 📲 앱 설치 · 📱 QR (시작 화면 오른쪽 위) */
-.ys-top{position:absolute;top:10px;right:10px;z-index:60;display:flex;gap:6px}
+.ys-top{position:absolute;top:10px;right:10px;z-index:45;display:flex;gap:6px}
 .ys-chip{display:inline-flex;align-items:center;gap:2px;min-height:36px;padding:0 12px;border:1px solid rgba(0,0,0,.15);border-radius:999px;background:rgba(255,255,255,.92);color:#1f2937;font:700 13px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .ys-credit{margin:14px 0 6px;font:12px/1.5 system-ui,sans-serif;opacity:.8;text-align:center}
 .ys-credit a{color:inherit;text-decoration:underline}
@@ -305,6 +360,7 @@ body.present .t-title{font-size:28px}
 </head>
 <body>
 
+<div id="dropLine" hidden></div>
 <main>
 <h1 class="sr-only">코드 카트 레이서</h1>
 <!-- ================= 타이틀 ================= -->
@@ -328,7 +384,8 @@ body.present .t-title{font-size:28px}
     <div class="chars" id="chars"></div>
   </div>
   <button class="big-btn" id="btnStart">출발하기 ▶</button>
-  <button class="link-btn" id="btnTeacher1">📘 선생님 안내 (성취기준·활용법)</button>
+  <div class="title-links"><button class="link-btn" id="btnView1">🔍 보기 설정</button>
+  <button class="link-btn" id="btnTeacher1">📘 선생님 안내 (성취기준·활용법)</button></div>
 <p class="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
 </section>
 
@@ -343,6 +400,8 @@ body.present .t-title{font-size:28px}
   <div class="sel-bottom">
     <button class="link-btn" id="btnBackTitle">← 처음 화면</button>
     <button class="link-btn" id="btnBoard">📋 모두의 기록</button>
+    <button class="link-btn" id="btnShare">📤 내 기록 보내기</button>
+    <button class="link-btn" id="btnView2">🔍 보기 설정</button>
     <button class="link-btn" id="btnTeacher2">📘 선생님 안내</button>
     <button class="link-btn" id="btnResetSave">🧹 기록 지우기</button>
   </div>
@@ -374,13 +433,13 @@ body.present .t-title{font-size:28px}
 
   <div class="workspace">
     <div class="panel palette">
-      <h2>🧩 명령 블록 <small>누르면 추가</small></h2>
+      <h2>🧩 명령 블록 <small>누르거나 끌어다 놓기</small></h2>
       <div id="palette"></div>
     </div>
 
     <div class="panel">
       <div class="prog-head">
-        <h2>📜 내 프로그램</h2>
+        <h2 id="progTitle">📜 내 프로그램</h2>
         <span class="count" id="blockCount">블록 0개</span>
         <div class="ctrls">
           <select class="speed" id="speed" title="실행 속도" aria-label="실행 속도">
@@ -389,6 +448,7 @@ body.present .t-title{font-size:28px}
             <option value="280">🚀 빠르게</option>
             <option value="140">⚡ 아주 빠르게</option>
           </select>
+          <button class="cbtn pick" id="btnPick" hidden>🎯 멈출 칸 고르기</button>
           <button class="cbtn run" id="btnRun" title="실행 (단축키: Space)">▶ 실행</button>
           <button class="cbtn triple" id="btnTriple" title="바뀌는 길에서 3번 연속 실행" hidden>🔁 3번 연속 실행</button>
           <button class="cbtn step" id="btnStep" title="한 단계씩 (단축키: S)">👣 한 단계씩</button>
@@ -402,6 +462,7 @@ body.present .t-title{font-size:28px}
         • 노란 점선(<b>▶ 여기에 들어가요</b>)에 블록이 들어가요. 블록을 누르면 그 블록 <b>바로 아래</b>로 위치가 옮겨져요.<br>
         • 🔁 반복, 🤔 만약 블록은 <b>안쪽 칸</b>을 눌러서 블록을 넣어요. ✕로 지우기, <b>↶ 되돌리기</b>로 되살리기.<br>
         • ▲▼로 옮기기: 반복·만약 블록 옆에서 누르면 그 <b>안으로 들어가고</b>, 안쪽 맨 끝에서 누르면 <b>밖으로 나와요</b>.<br>
+        • 블록을 <b>끌어다 놓아도</b> 돼요. (태블릿은 꾹 누른 뒤 끌기) 프로그램 안의 블록도 끌어서 옮길 수 있어요.<br>
         • 만든 프로그램은 스테이지마다 <b>자동으로 저장</b>돼요.
       </div>
     </div>

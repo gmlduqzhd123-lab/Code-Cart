@@ -152,7 +152,7 @@ const top = await ev(() => {
 });
 if (top.h > 100 || !top.missionBtn || top.soundTxt !== 'none') problems.push(`휴대폰 제목줄이 맞지 않음 (${JSON.stringify(top)})`);
 // 스테이지 번호는 목록 순서: id 4(지그재그 바위길)는 STAGE 6
-if (!top.modal || !top.modal.includes('STAGE 6 미션') || !top.again) problems.push(`휴대폰 미션 창이 맞지 않음 (${JSON.stringify(top)})`);
+if (!top.modal || !top.modal.includes('STAGE 7 미션') || !top.again) problems.push(`휴대폰 미션 창이 맞지 않음 (${JSON.stringify(top)})`);
 await page.setViewportSize({ width: 1280, height: 900 });
 const pcTop = await ev(() => { delete save.programs[4]; openStage(4); const r = { modal: document.querySelector('#modal').classList.contains('show'), missionBtn: getComputedStyle(document.querySelector('#btnMission')).display }; closeModal(); return r; });
 if (pcTop.modal || pcTop.missionBtn !== 'none') problems.push(`PC에서는 미션 창·버튼이 나오지 않아야 함 (${JSON.stringify(pcTop)})`);
@@ -260,10 +260,10 @@ await page.reload({ waitUntil: 'load' });
 if (!(await ev(() => reduceMotion))) problems.push('움직임 줄이기 설정을 따르지 않음');
 await page.emulateMedia({ reducedMotion: null });
 
-// 14) 스테이지 번호는 목록 순서대로 (STAGE 1~13 + 보스)
+// 14) 스테이지 번호는 목록 순서대로 (STAGE 1~16 + 보스)
 await ev(() => { closeModal(); renderSelect(); show('screen-select'); });
 const nums = await ev(() => [...document.querySelectorAll('.stage-card .num')].map(e => e.textContent.trim()));
-if (nums.join() !== [...Array(13)].map((_, i) => 'STAGE ' + (i + 1)).concat('👑 BOSS').join()) problems.push(`스테이지 번호가 맞지 않음 (${nums.join(', ')})`);
+if (nums.join() !== [...Array(16)].map((_, i) => 'STAGE ' + (i + 1)).concat('👑 BOSS').join()) problems.push(`스테이지 번호가 맞지 않음 (${nums.join(', ')})`);
 // 반복 안의 반복(id 7): 안쪽 반복 없이 풀면 블록 제한(5개)을 넘는다
 const nest = await ev(() => { openStage(7); program = buildSolution([['repeat', 3, ['forward', 'forward', 'forward', 'forward']]]); onProgramChanged(); insertBlock('jump'); return countBlocks(); });
 if (nest !== 5) problems.push(`반복 안의 반복 스테이지 블록 제한이 맞지 않음 (${nest})`);
@@ -305,7 +305,7 @@ await ev(() => closeModal());
 
 // 18) 활동지 인쇄: 스테이지마다 한 칸
 const sheet = await ev(() => { window.print = () => { window.__printed = true; }; printSheet(); return { printed: !!window.__printed, n: document.querySelectorAll('#printSheet .ps-stage').length }; });
-if (!sheet.printed || sheet.n !== 14) problems.push(`활동지 인쇄가 맞지 않음 (${JSON.stringify(sheet)})`);
+if (!sheet.printed || sheet.n !== 17) problems.push(`활동지 인쇄가 맞지 않음 (${JSON.stringify(sheet)})`);
 
 // 19) 카트가 멈춰 있으면 화면을 덜 자주 그린다 (1초에 60번 → 15번 정도)
 const draws = await ev(() => new Promise(res => {
@@ -352,7 +352,7 @@ await ev(() => { document.querySelector('#pinDel').click(); closeModal(); });
 if (pinAsk !== '🔑 선생님 비밀번호' || pinWrong !== '🔑 선생님 비밀번호' || pinRight !== '⚙️ 수업 설정' || await ev(() => classSet.pin)) problems.push(`선생님 비밀번호가 맞지 않음 (${JSON.stringify({ pinAsk, pinWrong, pinRight })})`);
 
 // 23) 순서대로 열기·오늘 할 스테이지 (설정 창, 주소 ?stages=·?order=)
-await ev(() => { save.stars = {}; persist(); classSet.inOrder = true; classSet.range = [1, 4]; saveClass(); renderSelect(); show('screen-select'); });
+await ev(() => { save.stars = {}; persist(); classSet.inOrder = true; classSet.range = [1, 5]; saveClass(); renderSelect(); show('screen-select'); });
 const lock = await ev(() => ({ cards: document.querySelectorAll('.stage-card').length, locked: document.querySelectorAll('.stage-card.locked').length, note: document.querySelector('#todayNote').textContent }));
 await ev(() => document.querySelector('.stage-card.locked').click()); // aria-disabled 라서 Playwright 클릭 대신 직접 누른다
 const stayed = await ev(() => document.querySelector('#screen-select').classList.contains('active'));
@@ -361,12 +361,12 @@ await page.goto(url + '?stages=2-3&order=on', { waitUntil: 'load' });
 const viaUrl2 = await ev(() => ({ range: classSet.range, order: classSet.inOrder }));
 await page.goto(url + '?stages=all&order=off', { waitUntil: 'load' });
 const cleared = await ev(() => ({ range: classSet.range, order: classSet.inOrder }));
-if (lock.cards !== 4 || lock.locked !== 3 || !lock.note.includes('STAGE 1 ~ STAGE 4') || !stayed || !lastBtn.includes('스테이지 목록') || lastBtn.includes('다음 스테이지')
+if (lock.cards !== 5 || lock.locked !== 4 || !lock.note.includes('STAGE 1 ~ STAGE 5') || !stayed || !lastBtn.includes('스테이지 목록') || lastBtn.includes('다음 스테이지')
   || JSON.stringify(viaUrl2) !== '{"range":[2,3],"order":true}' || cleared.range !== null || cleared.order) problems.push(`순서대로 열기·오늘 할 스테이지가 맞지 않음 (${JSON.stringify({ lock, stayed, lastBtn, viaUrl2, cleared })})`);
 
 // 24) 모두의 기록 표: 개념별 색 머리·제목·평균 줄
 const bd = await ev(() => { showBoard(); const r = { heads: document.querySelectorAll('.board thead th.cc').length, title: document.querySelector('.board thead th.cc').title, foot: !!document.querySelector('.board tfoot') }; closeModal(); return r; });
-if (bd.heads !== 14 || !bd.title.includes('첫 출발') || !bd.foot) problems.push(`모두의 기록 표 모양이 맞지 않음 (${JSON.stringify(bd)})`);
+if (bd.heads !== 17 || !bd.title.includes('첫 출발') || !bd.foot) problems.push(`모두의 기록 표 모양이 맞지 않음 (${JSON.stringify(bd)})`);
 
 // 25) 끝이 어디일까?(id 8): 길이 8~15묶음, 숫자 횟수로 깨면 ‘~할 때까지’를 알려 준다
 const lens = await ev(() => { const g = STAGES.find(s => s.id === 8).gen, a = []; for (let i = 0; i < 300; i++) a.push((g().length - 1) / 3); return [Math.min(...a), Math.max(...a)]; });
@@ -385,7 +385,7 @@ const ov = await ev(() => { closeModal(); openStage(9); const a = { ran: world.r
 if (ov.ran || !ov.label.startsWith('실행하면 길이 새로 바뀌어요') || !ov.after) problems.push(`바뀌는 길 지도 안내가 맞지 않음 (${JSON.stringify(ov)})`);
 
 // 27) 칭호·배지: 별이 늘면 칭호가 오르고, 순차 스테이지를 모두 깨면 배지
-await ev(() => { closeModal(); save.stars = { 2: 2, 11: 1, 12: 1 }; save.peek = {}; persist(); renderWho(); });
+await ev(() => { closeModal(); save.stars = { 2: 2, 11: 1, 12: 1, 15: 1 }; save.peek = {}; persist(); renderWho(); });
 const rk0 = await ev(() => document.querySelector('#rankSel').textContent);
 await play(1);
 const rk = await ev(() => ({ modal: document.querySelector('#mbox').textContent, rank: document.querySelector('#rankSel').textContent, seq: document.querySelector('#rankSel .bdg.seq').classList.contains('on') }));
@@ -483,11 +483,11 @@ await page.reload({ waitUntil: 'load' });
 const rg2 = await ev(() => { const r = classSet.range; localStorage.setItem(CLASS_KEY, JSON.stringify({ range: [2, 3] })); return r; });
 await page.reload({ waitUntil: 'load' });
 const rg3 = await ev(() => { const r = classSet.range; classSet.range = null; saveClass(); return r; });
-if (JSON.stringify(rg.rangeIds) !== '[3,4]' || 'range' in rg || JSON.stringify(rg2) !== '[5,6]' || JSON.stringify(rg3) !== '[2,3]') problems.push(`오늘 할 스테이지 저장이 맞지 않음 (${JSON.stringify({ rg, rg2, rg3 })})`);
+if (JSON.stringify(rg.rangeIds) !== '[12,3]' || 'range' in rg || JSON.stringify(rg2) !== '[5,6]' || JSON.stringify(rg3) !== '[2,3]') problems.push(`오늘 할 스테이지 저장이 맞지 않음 (${JSON.stringify({ rg, rg2, rg3 })})`);
 
 // 35) 선생님 안내 스테이지 구성표·칭호 기준은 스테이지 목록에서 만든다
-const tbl = await ev(() => { teacherGuide(); const t = document.querySelector('#mbox').textContent; closeModal(); return { t: t.includes('1~4') && t.includes('5~9') && t.includes('10~13') && t.includes('13 🐞 조건이 뒤바뀌었어요') && t.includes('(4·9·13)'), max: RANKS[RANKS.length - 1][0], ranks: RANKS.map(r => r[0]).join() }; });
-if (!tbl.t || tbl.max !== 42) problems.push(`스테이지 구성표·칭호 기준이 맞지 않음 (${JSON.stringify(tbl)})`);
+const tbl = await ev(() => { teacherGuide(); const t = document.querySelector('#mbox').textContent; closeModal(); return { t: t.includes('1~5') && t.includes('6~11') && t.includes('12~16') && t.includes('16 🐞 조건이 뒤바뀌었어요') && t.includes('(5·11·16)') && t.includes('(4·10·15)'), max: RANKS[RANKS.length - 1][0], ranks: RANKS.map(r => r[0]).join() }; });
+if (!tbl.t || tbl.max !== 51) problems.push(`스테이지 구성표·칭호 기준이 맞지 않음 (${JSON.stringify(tbl)})`);
 
 // 36) 생각해 보기 답: 성공 창에 적으면 저장되고, 학생 기록·기록 파일·채운 활동지에 나온다
 await ev(() => { closeModal(); people.list = []; writeJSON(PEOPLE_KEY, people); switchWho(''); save.notes = {}; persist(); });
@@ -515,7 +515,7 @@ const sa = await ev(() => ({ title: document.querySelector('#mbox h2').textConte
 await page.selectOption('#stageAllSel', '1');
 const sa2 = await ev(() => document.querySelector('#mbox h2').textContent);
 await ev(() => closeModal());
-if (sa.title !== '🧩 STAGE 5 모아 보기' || sa.n < 2 || !sa.first.includes('가') || !sa.first.includes('블록 3개') || sa.best !== 1 || sa.progs < 2 || sa2 !== '🧩 STAGE 1 모아 보기')
+if (sa.title !== '🧩 STAGE 6 모아 보기' || sa.n < 2 || !sa.first.includes('가') || !sa.first.includes('블록 3개') || sa.best !== 1 || sa.progs < 2 || sa2 !== '🧩 STAGE 1 모아 보기')
   problems.push(`스테이지 모아 보기가 맞지 않음 (${JSON.stringify({ sa, sa2 })})`);
 
 // 38) 전체 백업·되살리기: 만든 프로그램·답까지 되살리고, 이 기기에 있는 프로그램은 그대로
@@ -620,7 +620,131 @@ const dm3 = await ev(() => save.stars[1] || 0);
 await page.goto(url, { waitUntil: 'load' });
 if (dm.who !== 'none' || dm.board !== 'none' || !dm.note || dm.stars !== 0 || dm2.star !== 3 || dm2.guide || after2 !== before || dm3 !== 0) problems.push(`체험 모드가 맞지 않음 (${JSON.stringify({ dm, dm2, same: after2 === before, dm3 })})`);
 
+// 46) 기록 보호: 7일 넘게 백업하지 않으면 모두의 기록에 알림, 백업하면 사라진다
+await ev(() => { closeModal(); people.list = ['가']; writeJSON(PEOPLE_KEY, people); writeJSON(saveKey('가'), { stars: { 1: 3 } }); localStorage.removeItem(BACKUP_AT_KEY); window.__dl = []; download = (n, t) => window.__dl.push([n, t]); });
+const bk7 = await ev(() => { showBoard(); const a = !!document.querySelector('.backup-note'); closeModal();
+  writeJSON(BACKUP_AT_KEY, Date.now() - 9 * 864e5); showBoard(); const b = document.querySelector('.backup-note')?.textContent || ''; closeModal();
+  exportBackup(); showBoard(); const c = !!document.querySelector('.backup-note'); closeModal(); return { a, b, c, at: +readJSON(BACKUP_AT_KEY) > Date.now() - 5000 }; });
+if (!bk7.a || !bk7.b.includes('9일 전') || bk7.c || !bk7.at) problems.push(`백업 알림이 맞지 않음 (${JSON.stringify(bk7)})`);
+
+// 47) 📤 내 기록 보내기(공유가 안 되면 내려받기) → 선생님이 여러 파일을 한꺼번에 되살리기
+const sh = await ev(() => {
+  window.__dl = []; Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+  people.list = ['다', '라']; writeJSON(PEOPLE_KEY, people);
+  switchWho('다'); save.stars = { 2: 2 }; save.notes = { 2: '다의 생각' }; persist(); shareMine();
+  switchWho('라'); save.stars = { 3: 3 }; persist(); shareMine();
+  return window.__dl.map(([n, t]) => [n, JSON.parse(t)]);
+});
+const mi = await ev(files => {
+  people.list = []; writeJSON(PEOPLE_KEY, people); localStorage.removeItem(saveKey('다')); localStorage.removeItem(saveKey('라')); switchWho('');
+  importMany([...files.map(f => JSON.stringify(f[1])), '이상한 파일'], importBackup, '되살렸어요');
+  const t = document.querySelector('#toastG').textContent; closeModal();
+  return { t, list: people.list.join(), s1: loadSave('다').stars[2], n1: loadSave('다').notes[2], s2: loadSave('라').stars[3] };
+}, sh);
+if (sh.length !== 2 || sh[0][1].kind !== 'one' || Object.keys(sh[0][1].saves).join() !== '다' || !sh[0][0].endsWith('.json')
+  || mi.list !== '다,라' || mi.s1 !== 2 || mi.n1 !== '다의 생각' || mi.s2 !== 3 || !mi.t.includes('2개에서 2명') || !mi.t.includes('1개는 건너뛰었어요'))
+  problems.push(`내 기록 보내기·여러 파일 되살리기가 맞지 않음 (${JSON.stringify({ sh: sh.map(x => [x[0], x[1].kind, Object.keys(x[1].saves)]), mi })})`);
+const shBtn = await ev(() => { show('screen-select'); return getComputedStyle(document.querySelector('#btnShare')).display; });
+if (shBtn === 'none') problems.push('📤 내 기록 보내기 단추가 보이지 않음');
+
+// 48) 🔮 예측 스테이지: 프로그램은 고칠 수 없고, 멈출 칸을 골라야 실행되며, 정답(end)이 실제 실행 결과와 같다
+await ev(() => { closeModal(); people.list = []; writeJSON(PEOPLE_KEY, people); switchWho(''); save.stars = {}; save.tries = {}; save.peek = {}; save.programs = {}; persist(); });
+for (const id of [15, 16, 17]) {
+  await ev(id => { closeModal(); openStage(id); game.speed = 15; }, id);
+  const pre = await ev(() => ({ ed: editable(), note: !!document.querySelector('#palette .predict-note'), pick: !document.querySelector('#btnPick').hidden, run: document.querySelector('#btnRun').textContent, sel: [...document.querySelectorAll('#program select')].every(s => s.disabled) }));
+  await page.click('#btnRun');
+  const asked = await modalTitle();
+  const end = await ev(id => STAGES.find(s => s.id === id).answer.end, id);
+  await page.click(`#mbox .pk[data-c="${end.c}"][data-l="${end.l}"]`);
+  for (let k = 0; k < 400 && !['done', 'failed'].includes(await ev(() => game.state)); k++) await wait(20);
+  await wait(700);
+  const r = await ev(() => ({ state: game.state, col: world.col, lane: world.lane, stars: save.stars[stage.id], prog: save.programs[stage.id], title: document.querySelector('#mbox h2')?.textContent }));
+  if (pre.ed || !pre.note || !pre.pick || !pre.run.includes('예측') || !pre.sel || asked !== '🔮 카트는 어디에 멈출까요?' || r.state !== 'done' || r.col !== end.c || r.lane !== end.l || r.stars !== 3 || r.prog || r.title !== '🔮 예측 성공!')
+    problems.push(`예측 스테이지 ${id}가 맞지 않음 (${JSON.stringify({ pre, asked, end, r })})`);
+}
+// 틀리게 예측하면 실패로 세고, 다시 맞히면 별 2개
+await ev(() => { closeModal(); delete save.stars[16]; delete save.tries[16]; persist(); openStage(16); game.speed = 15; game.pick = { c: 4, l: 2 }; startRun('run'); });
+for (let k = 0; k < 400 && !['done', 'failed'].includes(await ev(() => game.state)); k++) await wait(20);
+await wait(500);
+const pw = await ev(() => ({ state: game.state, title: document.querySelector('#mbox h2')?.textContent, text: document.querySelector('#mbox').textContent, tries: save.tries[16] }));
+await page.click('#mbox .mbtn.primary'); // 🔮 다시 예측하기
+const pw2 = await modalTitle();
+await page.click('#mbox .pk[data-c="8"][data-l="2"]');
+for (let k = 0; k < 400 && !['done', 'failed'].includes(await ev(() => game.state)); k++) await wait(20);
+await wait(700);
+const pw3 = await ev(() => ({ state: game.state, stars: save.stars[16], tries: save.tries[16] }));
+if (pw.state !== 'failed' || pw.title !== '🔮 예측과 달라요!' || !pw.text.includes('4번 칸 · 아래 차선') || !pw.text.includes('8번 칸 · 아래 차선') || pw.tries.fail !== 1
+  || pw2 !== '🔮 카트는 어디에 멈출까요?' || pw3.state !== 'done' || pw3.stars !== 2 || pw3.tries.run !== 2 || pw3.tries.first !== 2)
+  problems.push(`예측 스테이지 틀린 예측이 맞지 않음 (${JSON.stringify({ pw: { ...pw, text: pw.text.slice(0, 120) }, pw2, pw3 })})`);
+const pa = await ev(() => { closeModal(); openStage(15); openAnswer(); const t = document.querySelector('#mbox').textContent; closeModal(); window.print = () => {}; printSheet(); const ps = document.querySelector('#printSheet').textContent; return { t: t.includes('7번 칸 · 가운데 차선'), ps: ps.includes('카트가 멈출 곳') && ps.includes('읽을 프로그램') }; });
+if (!pa.t || !pa.ps) problems.push(`예측 스테이지 정답·활동지가 맞지 않음 (${JSON.stringify(pa)})`);
+
+// 49) 🛠️ 코스 만들기: 칸을 그려 링크로 나누고, 링크를 열면 '선생님 코스'가 생긴다 (별·기록은 남지 않음)
+await ev(() => { closeModal(); localStorage.removeItem(COURSE_KEY); ce = null; openCourseEditor(); });
+await page.click('.ce-tool[data-tool="H"]');
+for (const l of [0, 1, 2]) await page.click(`#ceGridWrap .pk[data-c="3"][data-l="${l}"]`);
+await page.click('.ce-tool[data-tool="C"]'); await page.click('#ceGridWrap .pk[data-c="1"][data-l="1"]');
+await page.fill('#ceTitle', '징검다리');
+const curl = await page.inputValue('#ceUrl');
+const bad = await ev(() => [cleanCourse({ l: ['...', '...', '...'] }), cleanCourse({ l: ['......', '.....X', '......'] }), cleanCourse({ l: ['......', '......'] })]);
+await page.goto(url + curl.slice(curl.indexOf('?')), { waitUntil: 'load' });
+const cc = await ev(() => { renderSelect(); show('screen-select'); const card = document.querySelector('.stage-card.custom'); return { card: card && card.textContent, lanes: customStage && customStage.lanes.join('|'), id: customStage && customStage.id }; });
+await page.click('.stage-card.custom');
+await ev(() => { save.stars = {}; save.tries = {}; persist(); program = buildSolution(['forward', 'forward', 'jump', 'forward', 'forward', 'forward', 'forward', 'forward']); onProgramChanged(); game.speed = 15; startRun('run'); });
+for (let k = 0; k < 400 && !['done', 'failed'].includes(await ev(() => game.state)); k++) await wait(20);
+await wait(700);
+const cr7 = await ev(() => ({ state: game.state, title: document.querySelector('#gTitle').textContent, stars: JSON.stringify(save.stars), tries: JSON.stringify(save.tries), btns: [...document.querySelectorAll('#mbox .mbtn')].map(b => b.textContent).join('|'), note: !!document.querySelector('#noteIn'), stored: JSON.stringify(loadSave('').stars) }));
+if (bad.some(Boolean) || !cc.card || !cc.card.includes('징검다리') || cc.lanes !== '...H......|.C.H......|...H......' || cr7.state !== 'done' || !cr7.title.includes('선생님 코스')
+  || cr7.stars !== '{}' || cr7.tries !== '{}' || cr7.stored !== '{}' || cr7.btns.includes('다음 스테이지') || cr7.note)
+  problems.push(`코스 만들기가 맞지 않음 (${JSON.stringify({ bad, cc, cr7 })})`);
+await page.goto(url, { waitUntil: 'load' });
+
+// 50) 블록 끌어다 놓기: 명령 블록을 프로그램에 끌어 넣고, 프로그램 안의 블록을 끌어서 반복 안으로 옮긴다 (누르기도 그대로)
+await page.setViewportSize({ width: 1280, height: 1100 });
+await ev(() => { closeModal(); openStage(3); program = []; cursor = { key: 'root', index: 0 }; onProgramChanged(); closeModal(); scrollTo(0, 0); });
+await wait(300);
+const box = async sel => { const b = await page.locator(sel).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, b }; };
+async function dragTo(fromSel, to) {
+  const a = await box(fromSel);
+  await page.mouse.move(a.x, a.y); await page.mouse.down();
+  await page.mouse.move(a.x + 10, a.y + 5, { steps: 3 });
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up(); await wait(350);
+}
+let pb = (await box('#program')).b;
+await dragTo('.pal-btn[data-type="forward"]', { x: pb.x + 100, y: pb.y + 20 });
+pb = (await box('#program')).b;
+await dragTo('.pal-btn[data-type="repeat"]', { x: pb.x + 100, y: pb.y + pb.height - 10 });
+await dragTo('.pal-btn[data-type="jump"]', await box('#program .pbody .plist'));
+const inBody = await box('#program .pbody .pblock');
+await dragTo('#program > .plist > .pblock > .phead', { x: inBody.x, y: inBody.b.y + inBody.b.height - 2 }); // 앞으로 가기 → 반복 안 점프 아래
+const d1 = await ev(() => JSON.stringify(toSpec(program)));
+await dragTo('#program > .plist > .pblock > .phead', await box('#program .pbody .pblock')); // 반복을 자기 안으로: 그대로
+const d2 = await ev(() => JSON.stringify(toSpec(program)));
+await page.click('.pal-btn[data-type="up"]');
+const d3 = await ev(() => ({ spec: JSON.stringify(toSpec(program)), ghost: document.querySelectorAll('.drag-ghost').length, line: document.querySelector('#dropLine').hidden, undo: undoStack.length }));
+await page.setViewportSize({ width: 1280, height: 900 });
+if (d1 !== '[["repeat",2,["jump","forward"]]]' || d2 !== d1 || d3.spec !== '[["repeat",2,["jump","forward","up"]]]' || d3.ghost || !d3.line || d3.undo < 4)
+  problems.push(`블록 끌어다 놓기가 맞지 않음 (${JSON.stringify({ d1, d2, d3 })})`);
+
+// 51) 📄 학습 리포트 (학생 기록 보기에서 인쇄)
+await ev(() => { closeModal(); people.list = ['마']; writeJSON(PEOPLE_KEY, people); writeJSON(saveKey('마'), { stars: { 1: 3, 2: 2 }, programs: { 1: ANSWERS[1].spec }, tries: { 1: { run: 2, fail: 1, first: 2 } }, notes: { 1: '순서가 중요해요' } }); window.__rp = 0; window.print = () => { window.__rp++; }; showStudent('마'); });
+await page.click('#mbox .mbtn:has-text("학습 리포트")');
+const rp7 = await ev(() => { const p = document.querySelector('#printSheet'); return { printed: window.__rp, h: p.querySelector('h1').textContent, rows: p.querySelectorAll('.rp-tbl')[1].querySelectorAll('tbody tr').length, conc: p.querySelectorAll('.rp-tbl')[0].querySelectorAll('tbody tr').length, prog: p.querySelectorAll('.rp-prog').length, note: p.textContent.includes('순서가 중요해요'), sum: p.querySelector('.rp-sum').textContent }; });
+if (rp7.printed !== 1 || !rp7.h.includes('학습 리포트') || rp7.rows !== 17 || rp7.conc !== 4 || rp7.prog !== 1 || !rp7.note || !rp7.sum.includes('5 / 51')) problems.push(`학습 리포트가 맞지 않음 (${JSON.stringify(rp7)})`);
+
+// 52) 🔍 보기 설정: 큰 글씨·고대비를 켜면 이 기기에 저장되고 다시 열어도 그대로
+await ev(() => { closeModal(); show('screen-title'); });
+await page.click('#btnView1');
+await page.check('#vBig'); await page.check('#vContrast');
+const vw = await ev(() => ({ big: document.body.classList.contains('v-big'), con: document.body.classList.contains('v-contrast'), saved: readJSON(VIEW_KEY) }));
+await page.reload({ waitUntil: 'load' });
+const vw2 = await ev(() => ({ big: document.body.classList.contains('v-big'), con: document.body.classList.contains('v-contrast') }));
+await ev(() => { localStorage.removeItem(VIEW_KEY); });
+await page.reload({ waitUntil: 'load' });
+if (!vw.big || !vw.con || !vw.saved.big || !vw2.big || !vw2.con || await ev(() => document.body.classList.contains('v-big'))) problems.push(`보기 설정이 맞지 않음 (${JSON.stringify({ vw, vw2 })})`);
+
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');

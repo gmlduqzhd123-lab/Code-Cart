@@ -31,9 +31,11 @@ function teacherGuide(){
     <b>수업 활용 팁</b><br>
     • <b>📝 알고리즘 글로 보기</b> 탭은 블록을 의사코드로 바꿔 보여 줘 ‘알고리즘을 다양한 방법으로 표현’하는 활동에 쓸 수 있어요.<br>
     • <b>🐞 디버깅 스테이지</b>(${STAGES.filter(s => s.debug).map(s => s.no).join('·')})는 처음 열면 <b>틀린 프로그램</b>이 들어 있어요. 실행해 보고 어디가 틀렸는지 찾아 고치는 활동이에요. 💡 힌트 탭에서 처음의 틀린 프로그램을 다시 불러올 수 있어요.<br>
+    • <b>🔮 예측 스테이지</b>(${STAGES.filter(s => s.predict).map(s => s.no).join('·')})는 완성된 프로그램을 <b>읽고</b> 카트가 멈출 칸을 고른 뒤 실행해 확인하는 ‘코드 읽기’ 활동이에요. 블록은 바꿀 수 없고, 처음 예측에 맞히면 별 3개예요.<br>
     • 같은 스테이지에서 <b>3번 연속 실패</b>하면 힌트를 보자고 권해요.<br>
     • <b>👣 한 단계씩</b> 실행하면 조건 판단 결과(✔/✘)와 반복 횟수가 블록 위에 표시돼 디버깅 지도에 좋아요.<br>
     • 실패 시 문제가 생긴 블록이 빨갛게 표시돼요. “어디서, 왜 틀렸을까?”를 묻는 발문으로 활용하세요.<br>
+    • 블록은 누르거나 <b>끌어다 놓을</b> 수 있어요. 태블릿은 블록을 <b>꾹 누른 뒤</b> 끌어요. 프로그램 안의 블록도 끌어서 옮길 수 있어요.<br>
     • <b>키보드만으로도</b> 할 수 있어요: Tab으로 옮겨 다니고 Enter로 눌러요. 블록 <b>번호</b>를 누르면 그 아래가 넣을 자리가 돼요. 화면 읽기 프로그램은 카트 위치·바로 앞 칸·코스 지도를 읽어 줘요.<br>
     • 학생이 <b>🔑 정답 보기</b>를 쓰면 그 스테이지의 별은 2개까지만 받고, 기록에 🔑 표시가 남아요.<br>
     • 첫 화면의 <b>👤 누가 할까요?</b>에서 이름(번호)을 고르면 사람마다 기록이 따로 저장돼요. 컴퓨터실처럼 여러 반이 같은 자리를 쓸 때 좋아요. 이름 대신 <b>번호나 별명</b>을 권해요.<br>
@@ -41,14 +43,18 @@ function teacherGuide(){
     • <b>🖨️ 활동지 인쇄</b>는 스테이지마다 ‘내가 만든 알고리즘 글로 쓰기’와 ‘생각해 보기’ 칸이 있는 종이를 만들어요. 오늘 할 스테이지를 정해 두면 그 스테이지만 실리고, 학생이 만든 프로그램을 채워서 인쇄할 수도 있어요.<br>
     • 스테이지를 깨면 나오는 <b>🗣️ 생각해 보기</b> 칸에 학생이 답을 적을 수 있어요. 학생 기록 보기·기록 파일·채워서 인쇄하는 활동지에 함께 나와요.<br>
     • 📋 모두의 기록에서 <b>스테이지 번호</b>를 누르면 그 스테이지의 모두의 프로그램을 블록 수와 함께 나란히 보여 줘요(가장 짧은 프로그램에 🏅). 서로의 풀이를 비교·발표하는 활동에 좋아요.<br>
-    • 기록은 이 컴퓨터의 브라우저에만 저장되며 어디에도 보내지 않아요. 컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에는 📋 모두의 기록의 <b>🗄️ 백업·되살리기</b>로 만든 프로그램까지 파일로 저장해 두세요.<br>
+    • 기록은 이 컴퓨터의 브라우저에만 저장되며 어디에도 보내지 않아요. 컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에는 📋 모두의 기록의 <b>🗄️ 백업·되살리기</b>로 만든 프로그램까지 파일로 저장해 두세요. 7일 넘게 백업하지 않으면 모두의 기록에서 알려 줘요.<br>
+    • 학생마다 다른 기기(태블릿)를 쓰면, 학생이 스테이지 목록의 <b>📤 내 기록 보내기</b>로 파일을 만들어 선생님께 보내요. 선생님은 🗄️ 백업·되살리기에서 받은 파일을 <b>여러 개 한꺼번에</b> 골라 모두의 기록에 모을 수 있어요.<br>
+    • 📋 모두의 기록에서 이름을 누르고 <b>📄 학습 리포트</b>를 누르면 별·칭호, 구조별 정리, 스테이지별 시도 횟수, 만든 프로그램, 생각해 보기 답을 담은 A4 리포트를 인쇄할 수 있어요.<br>
+    • <b>🛠️ 코스 만들기</b>로 구덩이·바위·코인을 칸마다 그려 우리 반만의 코스를 만들고, <b>링크</b>로 나눠 줄 수 있어요. 링크를 연 학생의 스테이지 목록 맨 앞에 ‘선생님 코스’가 생겨요(별·기록은 남지 않아요).<br>
+    • 글자가 잘 안 보이는 학생은 첫 화면의 <b>🔍 보기 설정</b>에서 큰 글씨·또렷하게(고대비)를 켤 수 있어요.<br>
     • <b>인터넷</b>: 그 기기에서 <b>한 번 인터넷으로 열어 두면</b> 그다음부터는 인터넷 없이도 실행돼요. 수업 전에 학생 기기마다 한 번씩 열어 두세요.
     • <b>⚙️ 수업 설정</b>에서 정답 보기 숨기기, 스테이지 순서대로 열기, 오늘 할 스테이지 고르기를 할 수 있어요. <b>선생님 비밀번호</b>를 정해 두면 학생이 설정을 바꿀 수 없고, 📋 모두의 기록(이름·프로그램·답)도 비밀번호를 넣어야 열려요.<br>
     • <b>🎪 행사·체험 부스</b>처럼 여러 사람이 한 기기를 쓸 때는 주소 끝에 <b>?mode=demo</b>를 붙여 열어요. 이름 추가·모두의 기록이 숨겨지고 아무것도 저장하지 않아서, 새로고침하면 다음 사람이 처음부터 해요.<br>
     • 게임 화면 단축키: <b>Space</b> 실행·잠깐 멈춤, <b>S</b> 한 단계씩, <b>Esc</b> 카트 처음 자리로. 화면을 띄워 시연할 때는 <b>📺 크게 보기</b>로 코스와 프로그램을 크게 보여 줄 수 있어요.<br>
     • 실패하면 부딪힌 곳이 ❌로 표시되고, <b>🔁 느리게 다시 보기</b>로 실패 직전부터 한 단계씩 다시 볼 수 있어요. 만약 블록을 실행할 때는 카트가 앞 칸을 비추며 판단 결과(✔/✘)를 보여 줘요.<br>
     • 별을 모으면 <b>칭호</b>(새내기 → 루키 → 프로 → 에이스 → 마스터 → 전설)가 오르고, 순차·반복·선택·보스 스테이지를 모두 깨면 <b>배지</b>를 받아요.
-  </div>`, buttons:[{text:'⚙️ 수업 설정', fn:openSettings}, {text:'🖨️ 활동지 인쇄', fn:printChoice}, ...(DEMO ? [] : [{text:'📋 모두의 기록', fn:openBoard}]), {text:'닫기', primary:true}]});
+  </div>`, buttons:[{text:'⚙️ 수업 설정', fn:openSettings}, {text:'🛠️ 코스 만들기', fn:openCourseEditor}, {text:'🖨️ 활동지 인쇄', fn:printChoice}, ...(DEMO ? [] : [{text:'📋 모두의 기록', fn:openBoard}]), {text:'닫기', primary:true}]});
 }
 
 /* ---------- ⚙️ 수업 설정 (선생님 비밀번호가 있으면 먼저 물어본다) ---------- */
@@ -166,6 +172,7 @@ function boardRows(){
     .filter(r => r.key || Object.keys(r.sv.stars).length || Object.keys(r.sv.peek).length || runsOf(r.sv) || Object.keys(r.sv.notes).length);
 }
 function showBoard(){
+  askPersist();
   const list = boardRows();
   const rows = list.map(({key, label, sv}) => {
     const cells = STAGES.map(s => {
@@ -184,6 +191,7 @@ function showBoard(){
       <thead><tr><th scope="col">이름</th>${head}<th scope="col">합계</th><th scope="col">실행</th><th scope="col"><span class="sr-only">지우기</span></th></tr></thead>
       <tbody>${rows}</tbody>${foot}</table></div>`
     : '<div class="mtext">아직 기록이 없어요. <b>👥 이름 한꺼번에 넣기</b>로 반 학생 번호를 넣거나, 첫 화면의 <b>👤 누가 할까요?</b>에서 이름을 추가하고 시작해 보세요.</div>') +
+    (rows ? backupNote() : '') +
     '<div class="howto">💾 <b>파일로 저장</b>하면 엑셀로 열 수 있어요. 다른 컴퓨터에서 저장한 파일을 <b>📂 불러오면</b> 이 기기의 기록과 합쳐져요(별·횟수는 더 많은 쪽으로).</div>',
     buttons:[{text:'👥 이름 한꺼번에 넣기', fn:bulkNames}, {text:'💾 파일로 저장', fn:exportCSV}, {text:'📂 파일에서 불러오기', fn:pickCSV}, {text:'🗄️ 백업·되살리기', fn:backupMenu}, {text:'닫기', primary:true}]});
   $('#mbox').querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { SFX.click(); showStageAll(+b.dataset.stage); });
@@ -203,12 +211,12 @@ function showStudent(key){
     return `<div class="stu-stage${struggling(sv, s) ? ' hard' : ''}"><div class="stu-head"><b>${stageName(s)}</b> ${esc(s.title)}
       <span class="stu-star" aria-label="별 ${n}개">${'★'.repeat(n)}${'☆'.repeat(3 - n)}</span>${sv.peek[s.id] ? ' 🔑<span class="sr-only">정답 봄</span>' : ''}</div>
       <div class="howto">${tries}</div>
-      ${prog ? `<div class="pseudo stu-prog">${prog}</div>` : '<div class="howto">저장된 프로그램이 없어요.</div>'}
+      ${s.predict ? '<div class="howto">🔮 예측(코드 읽기) 스테이지 · 첫 예측에 맞히면 별 3개</div>' : prog ? `<div class="pseudo stu-prog">${prog}</div>` : '<div class="howto">저장된 프로그램이 없어요.</div>'}
       ${sv.notes[s.id] ? `<div class="stu-note">🗣️ ${esc(sv.notes[s.id])}</div>` : ''}</div>`;
   }).join('');
   showModal({title:`👤 ${esc(label)}의 기록`, html:`<div class="mtext">⭐ ${totalStars(sv)} / ${STAGES.length * 3} · 전체 실행 ${runsOf(sv)}번. 프로그램은 스테이지마다 <b>마지막으로 만든 모습</b>이에요.</div>
     <div class="stu-list" tabindex="0" role="region" aria-label="${esc(label)}의 스테이지별 기록">${items}</div>`,
-    buttons:[{text:'← 모두의 기록', fn:showBoard}, {text:'🖨️ 이 학생 활동지', fn:() => printSheet({key, filled:true})}, {text:'닫기', primary:true}]});
+    buttons:[{text:'← 모두의 기록', fn:showBoard}, {text:'🖨️ 이 학생 활동지', fn:() => printSheet({key, filled:true})}, {text:'📄 학습 리포트', fn:() => printReport(key)}, {text:'닫기', primary:true}]});
 }
 /* 한 스테이지 모아 보기: 모든 사람의 프로그램·블록 수·시도 횟수를 나란히 (가장 적은 블록으로 깬 프로그램에 🏅) */
 function showStageAll(id){
@@ -226,7 +234,7 @@ function showStageAll(id){
       ${r.prog ? `<div class="pseudo stu-prog">${r.prog}</div>` : ''}${r.note ? `<div class="stu-note">🗣️ ${esc(r.note)}</div>` : ''}</div>`).join('');
   const opts = STAGES.map(x => `<option value="${x.id}"${x.id === id ? ' selected' : ''}>${esc(stageName(x) + ' · ' + x.title)}</option>`).join('');
   showModal({title:`🧩 ${esc(stageName(s))} 모아 보기`, html:`<div class="set-row"><select id="stageAllSel" aria-label="모아 볼 스테이지">${opts}</select></div>
-    <div class="mtext">${esc(s.title)} · 블록 ${s.target}개 이하가 별 조건이에요. 별이 많고 블록이 적은 순서로 보여요.</div>
+    <div class="mtext">${esc(s.title)} · ${s.predict ? '🔮 예측 스테이지예요. 처음 예측에 맞히면 별 3개, 두 번째에 맞히면 2개예요.' : `블록 ${s.target}개 이하가 별 조건이에요. 별이 많고 블록이 적은 순서로 보여요.`}</div>
     ${items ? `<div class="stu-list" tabindex="0" role="region" aria-label="${esc(stageName(s))}의 모두의 프로그램">${items}</div>` : '<div class="mtext">아직 이 스테이지를 해 본 사람이 없어요.</div>'}`,
     buttons:[{text:'← 모두의 기록', fn:showBoard}, {text:'닫기', primary:true}]});
   $('#stageAllSel').onchange = e => { SFX.click(); showStageAll(+e.target.value); $('#stageAllSel').focus(); };
@@ -284,13 +292,13 @@ function parseCSV(text){
   if(cell || row.length){ row.push(cell); rows.push(row); }
   return rows.filter(r => r.some(x => x.trim()));
 }
-function importCSV(text){
+function importCSV(text, quiet){
   const rows = parseCSV(text), head = rows.shift() || [];
   const known = id => STAGES.some(s => s.id === id);
   const cols = head.map(h => { const m = /#(\d+)\s*$/.exec(h); return m && known(+m[1]) ? +m[1] : null; });
   const tcols = head.map(h => { const m = /#(\d+):t\s*$/.exec(h); return m && known(+m[1]) ? +m[1] : null; });
   const ncols = head.map(h => { const m = /#(\d+):n\s*$/.exec(h); return m && known(+m[1]) ? +m[1] : null; });
-  if(!cols.some(Boolean)){ showModal({title:'📂 불러오기', html:'<div class="mtext">코드 카트 레이서 기록 파일이 아니에요. 💾 파일로 저장한 파일을 골라 주세요.</div>'}); return 0; }
+  if(!cols.some(Boolean)){ if(quiet) return -1; showModal({title:'📂 불러오기', html:'<div class="mtext">코드 카트 레이서 기록 파일이 아니에요. 💾 파일로 저장한 파일을 골라 주세요.</div>'}); return 0; }
   let count = 0;
   rows.forEach(r => {
     let name = (r[0] || '').replace(/^'/, '').trim().replace(/\s+/g, ' ');
@@ -321,11 +329,33 @@ function importCSV(text){
   return count;
 }
 function pickCSV(){
-  pickFile('.csv,text/csv', t => { const n = importCSV(t); if(n){ showBoard(); toast(`📂 ${n}명의 기록을 불러와 합쳤어요`); } });
+  pickFiles('.csv,text/csv', texts => importMany(texts, importCSV, '불러와 합쳤어요'));
+}
+/* 여러 파일을 한꺼번에: 파일 하나면 예전처럼 안내 창을, 여러 개면 맞지 않는 파일 수만 알려 준다 */
+function importMany(texts, fn, verb){
+  if(texts.length === 1){ const n = fn(texts[0]); if(n > 0){ showBoard(); toast(`📂 ${n}명의 기록을 ${verb}`); } return; }
+  let n = 0, bad = 0;
+  texts.forEach(t => { const c = fn(t, true); if(c < 0) bad++; else n += c; });
+  showBoard();
+  toast(`📂 파일 ${texts.length - bad}개에서 ${n}명의 기록을 ${verb}${bad ? ` (맞지 않는 파일 ${bad}개는 건너뛰었어요)` : ''}`);
 }
 
 /* ---------- 전체 백업·되살리기 (만든 프로그램·생각해 보기 답까지, JSON 파일) ---------- */
 const BACKUP_APP = 'code-kart-racer';
+const BACKUP_AT_KEY = 'codeKartRacer.backupAt';
+/* 브라우저가 저장 공간이 모자랄 때 기록을 지우지 않도록 한 번 부탁한다 (선생님이 기록을 열 때) */
+let persistAsked = false;
+function askPersist(){
+  if(persistAsked || DEMO || !navigator.storage || !navigator.storage.persist) return;
+  persistAsked = true;
+  navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+}
+/* 마지막 백업이 7일보다 오래됐으면 모두의 기록에 알려 준다 */
+function backupNote(){
+  const at = +readJSON(BACKUP_AT_KEY) || 0, days = Math.floor((Date.now() - at) / 864e5);
+  if(at && days < 7) return '';
+  return `<div class="backup-note" role="note">🗄️ ${at ? `마지막 백업이 <b>${days}일 전</b>이에요.` : '아직 <b>백업한 적이 없어요</b>.'} 브라우저 기록을 지우면 별·프로그램이 사라질 수 있으니 <b>🗄️ 백업·되살리기</b>로 파일을 만들어 두세요.</div>`;
+}
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 function download(name, text, type){
   const a = document.createElement('a');
@@ -336,7 +366,7 @@ function download(name, text, type){
 }
 function backupMenu(){
   showModal({title:'🗄️ 백업·되살리기', html:`<div class="mtext">이 기기에 저장된 <b>모든 사람의 별·만든 프로그램·시도 횟수·생각해 보기 답</b>을 파일 하나로 저장해요.
-    <div class="howto">컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에 백업해 두세요. 되살리면 이 기기의 기록과 합쳐져요(별·횟수는 더 많은 쪽, 프로그램·답은 이 기기에 없는 것만). 수업 설정과 선생님 비밀번호는 담지 않아요.</div></div>`,
+    <div class="howto">컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에 백업해 두세요. 학생들이 <b>📤 내 기록 보내기</b>로 보낸 파일도 여기서 <b>여러 개를 한꺼번에</b> 골라 되살릴 수 있어요. 되살리면 이 기기의 기록과 합쳐져요(별·횟수는 더 많은 쪽, 프로그램·답은 이 기기에 없는 것만). 수업 설정과 선생님 비밀번호는 담지 않아요.</div></div>`,
     buttons:[{text:'← 모두의 기록', fn:showBoard}, {text:'📂 백업 되살리기', fn:pickBackup}, {text:'💾 백업 파일 만들기', primary:true, fn:exportBackup}]});
 }
 function buildBackup(){
@@ -346,12 +376,35 @@ function buildBackup(){
 }
 function exportBackup(){
   download(`codecart-backup-${today()}.json`, buildBackup(), 'application/json');
+  writeJSON(BACKUP_AT_KEY, Date.now());
   toast('💾 백업 파일을 저장했어요');
 }
-function importBackup(text){
+/* 📤 내 기록 보내기: 지금 사람의 기록만 담은 백업 파일을 공유(태블릿·폰)하거나 내려받는다.
+   선생님은 모두의 기록 → 🗄️ 백업·되살리기에서 여러 파일을 한꺼번에 되살린다. */
+function shareMine(){
+  const key = people.cur, label = key || '이름 없이';
+  const text = JSON.stringify({app:BACKUP_APP, kind:'one', version:1, saved:new Date().toISOString(), people:key ? [key] : [], saves:{[key]:svOf(key)}});
+  const safe = (key || 'noname').replace(/[^\w가-힣-]/g, '_');
+  const name = `codecart-${safe}-${today()}.json`;
+  let file = null;
+  try{ file = new File([text], name, {type:'application/json'}); }catch(e){}
+  const done = () => toast(`📤 ${label}의 기록 파일을 만들었어요. 선생님께 보내 주세요`);
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:'코드 카트 레이서 기록', text:`${label}의 코드 카트 레이서 기록`})
+      .then(done).catch(e => { if(e && e.name !== 'AbortError'){ download(name, text, 'application/json'); done(); } });
+  } else { download(name, text, 'application/json'); done(); }
+}
+function shareMenu(){
+  const label = people.cur || '이름 없이';
+  showModal({title:'📤 내 기록 보내기', html:`<div class="mtext"><b>${esc(label)}</b>의 별·만든 프로그램·생각해 보기 답을 파일 하나로 만들어요.
+    <div class="howto">태블릿·휴대폰에서는 공유 창이 열려요. 메신저나 학급 게시판으로 선생님께 보내 주세요. 컴퓨터에서는 파일이 내려받아져요. 선생님은 📋 모두의 기록 → 🗄️ 백업·되살리기에서 여러 학생의 파일을 <b>한꺼번에</b> 고를 수 있어요.</div></div>`,
+    buttons:[{text:'취소'}, {text:'📤 파일 만들기', primary:true, fn:shareMine}]});
+}
+function importBackup(text, quiet){
   let d = null;
   try{ d = JSON.parse(text); }catch(e){}
   if(!isObj(d) || d.app !== BACKUP_APP || !isObj(d.saves)){
+    if(quiet) return -1;
     showModal({title:'📂 백업 되살리기', html:'<div class="mtext">코드 카트 레이서 백업 파일이 아니에요. 💾 백업 파일 만들기로 저장한 파일(.json)을 골라 주세요.</div>', buttons:[{text:'← 백업·되살리기', fn:backupMenu}, {text:'닫기', primary:true}]});
     return 0;
   }
@@ -381,15 +434,150 @@ function importBackup(text){
   if(people.list.includes(people.cur) || !people.cur) switchWho(people.cur); else renderWho();
   return count;
 }
-function pickFile(accept, then){
+function pickFiles(accept, then){
   const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = accept; inp.hidden = true;
-  inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if(f) f.text().then(then); };
+  inp.type = 'file'; inp.accept = accept; inp.multiple = true; inp.hidden = true;
+  inp.onchange = () => {
+    const fs = [...(inp.files || [])].slice(0, 100); inp.remove();
+    if(fs.length) Promise.all(fs.map(f => f.text())).then(then);
+  };
   document.body.appendChild(inp); inp.click();
 }
 function pickBackup(){
-  pickFile('.json,application/json', t => { const n = importBackup(t); if(n){ showBoard(); toast(`📂 ${n}명의 기록을 되살렸어요`); } });
+  pickFiles('.json,application/json', texts => importMany(texts, importBackup, '되살렸어요'));
 }
+
+/* ---------- 🛠️ 선생님 코스 만들기 ----------
+   코스를 칸마다 그려서 주소(?course=…)로 나눠 준다. 서버가 없으니 코스는 주소 안에 담긴다.
+   주소 모양: ?course=base64url(JSON {t:제목, l:[위,가운데,아래 차선 글자], s:출발 차선, b:블록, m:블록 수 제한(0=없음), g:별 3개 블록 수}) */
+const COURSE_KEY = 'codeKartRacer.courseDraft';
+const CE_BLOCKS = ['forward', 'jump', 'up', 'down', 'dodge', 'repeat', 'if'];
+const CE_TILES = [['.', '⬜', '빈칸'], ['H', '🕳️', '구덩이'], ['R', '🪨', '바위'], ['C', '🪙', '코인'], ['B', '🍌', '바나나']];
+const b64e = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = t => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
+function cleanCourse(d){
+  if(!isObj(d) || !Array.isArray(d.l) || d.l.length !== 3) return null;
+  const n = typeof d.l[0] === 'string' ? d.l[0].length : 0;
+  if(n < 6 || n > 24 || !d.l.every(r => typeof r === 'string' && r.length === n && /^[.HRCB]+$/.test(r))) return null;
+  const s = [0, 1, 2].includes(d.s) ? d.s : 1;
+  const b = Array.isArray(d.b) ? CE_BLOCKS.filter(x => d.b.includes(x)) : [];
+  if(!b.includes('forward')) b.unshift('forward');
+  const l = d.l.map((r, i) => i === s ? '.' + r.slice(1) : r); // 출발 칸은 비운다
+  const m = Number.isInteger(d.m) && d.m >= 3 && d.m <= 30 ? d.m : 0;
+  const g = Number.isInteger(d.g) && d.g >= 1 && d.g <= 40 ? d.g : 8;
+  return {t:(typeof d.t === 'string' ? d.t : '').trim().replace(/\s+/g, ' ').slice(0, 30) || '선생님 코스', l, s, b, m, g};
+}
+function courseToStage(c){
+  const tiles = c.l.join(''), has = t => tiles.includes(t);
+  const conds = [['H', 'hole'], ['R', 'rock'], ['B', 'banana']].filter(([t]) => has(t)).map(([, k]) => k);
+  const blocks = c.b.includes('if') && !conds.length ? c.b.filter(x => x !== 'if') : c.b;
+  const coins = (tiles.match(/C/g) || []).length;
+  let h = 0; for(const ch of JSON.stringify(c)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return {id:1000 + h % 9000, custom:true, concept:'선생님 코스', cc: blocks.includes('if') ? 'if' : blocks.includes('repeat') ? 'rep' : 'seq',
+    title:c.t, short:`선생님이 만든 코스 · 칸 ${c.l[0].length - 1}개${c.m ? ` · 블록 최대 ${c.m}개` : ''}`,
+    mission:`선생님이 만든 코스예요! 결승선 🏁까지 달려요.${coins ? `<br>코인 🪙 <b>${coins}개</b>를 모두 모으면 별을 더 받아요.` : ''}${c.m ? `<br>블록은 <b>최대 ${c.m}개</b>까지 쓸 수 있어요.` : ''}`,
+    blocks, conds, lanes:c.l, start:c.s, target:c.g, maxBlocks:c.m || undefined,
+    untilLabel: blocks.includes('repeat') ? '결승선에 도착할 때까지' : undefined,
+    legend:[...['H', 'R', 'B', 'C'].filter(has), ...(blocks.some(x => ['up', 'down', 'dodge'].includes(x)) ? ['W'] : []), 'F'],
+    hints:['코스 지도를 보며 카트가 갈 길을 손가락으로 먼저 따라가 보세요.', '구덩이 🕳️는 점프, 바위 🪨는 차선을 바꿔 피해요.', '되풀이되는 부분이 있으면 🔁 반복으로 묶어 블록 수를 줄여 보세요.'],
+    reflect:'이 코스에서 가장 어려웠던 곳은 어디였나요? 나라면 코스를 어떻게 만들고 싶나요?'};
+}
+function courseURL(c){ return location.origin + location.pathname + '?course=' + b64e(JSON.stringify(c)); }
+/* 주소에 코스가 있으면 스테이지 목록 맨 앞에 넣는다 */
+(() => {
+  const q = new URLSearchParams(location.search).get('course');
+  if(!q) return;
+  let c = null;
+  try{ c = cleanCourse(JSON.parse(b64d(q))); }catch(e){}
+  if(c) customStage = courseToStage(c);
+})();
+
+let ce = null;
+function openCourseEditor(){
+  if(!ce) ce = cleanCourse(readJSON(COURSE_KEY)) || {t:'', l:['..........', '..........', '..........'], s:1, b:['forward', 'jump', 'up', 'down'], m:0, g:8};
+  ce.tool = ce.tool || 'H';
+  const n = ce.l[0].length;
+  const lens = Array.from({length:19}, (_, i) => i + 6).map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k - 1}칸</option>`).join('');
+  showModal({title:'🛠️ 코스 만들기', html:`<div class="mtext">도구를 고르고 칸을 눌러 코스를 그려요. 다 그리면 <b>▶ 해 보기</b>로 직접 달려 보고, <b>🔗 링크</b>를 학생들에게 나눠 주세요. 코스는 링크 안에 담겨서 어디에도 저장되지 않아요.</div>
+    <div class="set-row ce-row"><label>제목 <input id="ceTitle" class="who-input" maxlength="30" value="${esc(ce.t)}" placeholder="예) 구덩이 징검다리"></label>
+      <label>길이 <select id="ceLen">${lens}</select></label>
+      <label>출발 차선 <select id="ceStart">${LANE.map((x, i) => `<option value="${i}"${i === ce.s ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
+    <div class="ce-tools" role="group" aria-label="그리기 도구">${CE_TILES.map(([t, ic, nm]) => `<button type="button" class="ce-tool" data-tool="${t}" aria-pressed="${ce.tool === t}">${ic} ${nm}</button>`).join('')}</div>
+    <div class="pk-wrap" id="ceGridWrap"></div>
+    <fieldset class="ce-blocks"><legend>쓸 수 있는 블록</legend>${CE_BLOCKS.map(k => `<label><input type="checkbox" value="${k}"${ce.b.includes(k) ? ' checked' : ''}${k === 'forward' ? ' disabled' : ''}> ${ACT[k].icon} ${ACT[k].text}</label>`).join('')}</fieldset>
+    <div class="set-row ce-row"><label>⭐ 별 3개: 블록 <input id="ceGoal" type="number" min="1" max="40" value="${ce.g}" class="who-input ce-num">개 이하</label>
+      <label>블록 수 제한 <input id="ceMax" type="number" min="0" max="30" value="${ce.m}" class="who-input ce-num">개 (0 = 없음)</label></div>
+    <div class="howto" id="ceWarn" role="status"></div>
+    <label class="ce-url">학생에게 줄 링크<input id="ceUrl" class="who-input" readonly></label>`,
+    buttons:[{text:'닫기'}, {text:'🔗 링크 복사', fn:copyCourse, keep:true}, {text:'▶ 해 보기', primary:true, fn:tryCourse}]});
+  const m = $('#mbox');
+  m.querySelectorAll('.ce-tool').forEach(b => b.onclick = () => { ce.tool = b.dataset.tool; m.querySelectorAll('.ce-tool').forEach(x => x.setAttribute('aria-pressed', String(x === b))); SFX.click(); });
+  $('#ceTitle').oninput = e => { ce.t = e.target.value; ceSync(); };
+  $('#ceLen').onchange = e => { const k = +e.target.value; ce.l = ce.l.map(r => (r + '.'.repeat(30)).slice(0, k)); ceGrid(); ceSync(); };
+  $('#ceStart').onchange = e => { ce.s = +e.target.value; ce.l[ce.s] = '.' + ce.l[ce.s].slice(1); ceGrid(); ceSync(); };
+  m.querySelectorAll('.ce-blocks input').forEach(i => i.onchange = () => { ce.b = [...m.querySelectorAll('.ce-blocks input:checked')].map(x => x.value); if(!ce.b.includes('forward')) ce.b.unshift('forward'); ceSync(); });
+  $('#ceGoal').oninput = e => { ce.g = +e.target.value; ceSync(); };
+  $('#ceMax').oninput = e => { ce.m = +e.target.value; ceSync(); };
+  ceGrid(); ceSync();
+}
+function ceGrid(){
+  const n = ce.l[0].length;
+  const head = `<div class="pk-h" aria-hidden="true"></div>` + Array.from({length:n}, (_, c) => `<div class="pk-h" aria-hidden="true">${c}</div>`).join('');
+  const rows = [0, 1, 2].map(l => `<div class="pk-h pk-lane" aria-hidden="true">${LANE[l]}</div>` + [...ce.l[l]].map((t, c) => {
+    const start = c === 0 && l === ce.s, fin = c === n - 1;
+    const ic = start ? '🏎️' : t === '.' ? '' : LEGEND[t][0];
+    return `<button type="button" class="pk${fin ? ' fin' : ''}" data-c="${c}" data-l="${l}"${start ? ' disabled' : ''} aria-label="${c}번 칸 ${LANE[l]} 차선: ${start ? '출발' : TNAME[t]}${fin ? ' (결승선)' : ''}">${ic}</button>`;
+  }).join('')).join('');
+  $('#ceGridWrap').innerHTML = `<div class="pk-grid" role="group" aria-label="코스 칸" style="grid-template-columns:auto repeat(${n}, minmax(26px, 1fr))">${head}${rows}</div>`;
+  $('#ceGridWrap').querySelectorAll('.pk').forEach(b => b.onclick = () => {
+    const c = +b.dataset.c, l = +b.dataset.l, row = ce.l[l], t = row[c] === ce.tool ? '.' : ce.tool;
+    ce.l[l] = row.slice(0, c) + t + row.slice(c + 1);
+    SFX.click(); ceGrid(); ceSync();
+    const nb = $('#ceGridWrap').querySelector(`[data-c="${c}"][data-l="${l}"]`); if(nb) nb.focus();
+  });
+}
+/* 고칠 때마다: 초안 저장, 링크 새로 만들기, 알아 둘 점 */
+function ceSync(){
+  const c = cleanCourse(ce);
+  writeJSON(COURSE_KEY, c);
+  $('#ceUrl').value = courseURL(c);
+  const tiles = c.l.join(''), warn = [];
+  if(c.b.includes('if') && !/[HRB]/.test(tiles)) warn.push('만약 블록은 구덩이·바위·바나나가 있어야 쓸 수 있어요.');
+  if(/H/.test(tiles) && !c.b.includes('jump') && !c.b.includes('if')) warn.push('구덩이가 있는데 점프 블록이 없어요.');
+  if(/[RB]/.test(tiles) && !c.b.some(x => ['up', 'down', 'dodge'].includes(x))) warn.push('바위·바나나가 있는데 차선을 바꾸는 블록이 없어요.');
+  if([0, 1, 2].every(l => /[HR]/.test(c.l[l][1]))) warn.push('1번 칸이 모두 막혀 있어요. 점프로 넘을 수 있는지 확인하세요.');
+  if(c.m && c.g > c.m) warn.push('별 3개 블록 수가 블록 수 제한보다 커요.');
+  $('#ceWarn').textContent = warn.length ? '⚠️ ' + warn.join(' ') : '▶ 해 보기로 직접 깨 보고 나눠 주세요.';
+}
+function copyCourse(){
+  const u = $('#ceUrl').value, done = () => toast('🔗 링크를 복사했어요. 학급 게시판이나 메신저에 붙여 넣어 주세요');
+  const fallback = () => { $('#ceUrl').select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('링크 칸을 길게 눌러 복사해 주세요'); } };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, fallback); else fallback();
+}
+function tryCourse(){
+  customStage = courseToStage(cleanCourse(ce));
+  openStage(customStage.id);
+  toast('🛠️ 내가 만든 코스예요. 깨 볼 수 있는지 확인해 보세요');
+}
+
+/* ---------- 🔍 보기 설정 (이 기기에 저장, 사람마다 따로 두지 않는다) ---------- */
+const VIEW_KEY = 'codeKartRacer.view';
+let view = (() => { const v = readJSON(VIEW_KEY); return {big: !!(v && v.big), contrast: !!(v && v.contrast)}; })();
+function applyView(){
+  document.body.classList.toggle('v-big', view.big);
+  document.body.classList.toggle('v-contrast', view.contrast);
+  if($('#screen-game').classList.contains('active')) requestAnimationFrame(resize);
+}
+function viewSettings(){
+  showModal({title:'🔍 보기 설정', html:`<div class="mtext">글자가 작거나 잘 안 보이면 바꿔 보세요. 이 기기에 저장돼요.</div>
+    <label class="view-opt"><input type="checkbox" id="vBig"${view.big ? ' checked' : ''}><span>🔠 큰 글씨<small>블록·버튼·글자를 크게 보여 줘요.</small></span></label>
+    <label class="view-opt"><input type="checkbox" id="vContrast"${view.contrast ? ' checked' : ''}><span>🌓 또렷하게(고대비)<small>글자를 더 진하게, 테두리를 굵게 보여 줘요.</small></span></label>`,
+    buttons:[{text:'닫기', primary:true}]});
+  const set = (k, on) => { view[k] = on; writeJSON(VIEW_KEY, view); applyView(); announce(on ? '켰어요' : '껐어요'); };
+  $('#vBig').onchange = e => set('big', e.target.checked);
+  $('#vContrast').onchange = e => set('contrast', e.target.checked);
+}
+applyView();
 
 /* ---------- 활동지 인쇄 ----------
    - 오늘 할 스테이지(범위)만 싣는다.
@@ -404,10 +592,38 @@ function printSheet(opts = {}){
       const n = sv.stars[s.id] || 0, prog = filled ? programHTML(sv, s) : '';
       return `<section class="ps-stage"><h2>${stageName(s)} · ${s.boss ? '종합' : s.concept} · ${esc(s.title)}</h2>
         <p>${esc(plain(s.mission))}</p>
-        ${prog ? `<div class="ps-box ps-prog"><b>내가 만든 알고리즘</b>${prog}</div>` : '<div class="ps-box"><b>내가 만든 알고리즘</b> (블록을 차례대로 글로 써 보세요)</div>'}
+        ${s.predict ? `<div class="ps-box ps-prog"><b>읽을 프로그램</b>${predictHTML(s)}</div><p>🔮 카트가 멈출 곳: <b>_____</b>번 칸, <b>_______</b> 차선</p>`
+          : prog ? `<div class="ps-box ps-prog"><b>내가 만든 알고리즘</b>${prog}</div>` : '<div class="ps-box"><b>내가 만든 알고리즘</b> (블록을 차례대로 글로 써 보세요)</div>'}
         <p><b>🗣️ 생각해 보기</b> ${esc(plain(s.reflect))}</p>${filled && sv.notes[s.id] ? `<div class="ps-note">${esc(sv.notes[s.id])}</div>` : '<div class="ps-line"></div><div class="ps-line"></div>'}
         <div class="ps-stars">받은 별: ${'★'.repeat(n)}${'☆'.repeat(3 - n)}</div></section>`;
     }).join('');
+  window.print();
+}
+/* 📄 학습 리포트 (A4 한 장 남짓): 칭호·배지, 구조별 정리, 스테이지별 별·시도, 만든 프로그램, 생각해 보기, 선생님 한마디 */
+function printReport(key){
+  const sv = svOf(key), total = totalStars(sv), rk = rankOf(total);
+  const badges = BADGES.filter(([cc]) => badgeOn(sv, cc)).map(([, n]) => n);
+  const conc = [['seq', '순차'], ['rep', '반복'], ['if', '선택'], ['boss', '보스']].map(([cc, name]) => {
+    const list = STAGES.filter(s => s.cc === cc), won = list.filter(s => sv.stars[s.id]).length;
+    const st = list.reduce((t, s) => t + (sv.stars[s.id] || 0), 0), fails = list.reduce((t, s) => t + ((sv.tries[s.id] || {}).fail || 0), 0);
+    return `<tr><th>${name}</th><td>${won} / ${list.length}</td><td>${st} / ${list.length * 3}</td><td>${fails}</td></tr>`;
+  }).join('');
+  const rows = STAGES.map(s => {
+    const t = sv.tries[s.id] || {run:0, fail:0, first:0}, n = sv.stars[s.id] || 0;
+    return `<tr><td>${stageName(s)}</td><td class="rp-t">${esc(s.title)}</td><td>${'★'.repeat(n)}${'☆'.repeat(3 - n)}</td><td>${t.run || '·'}</td><td>${t.fail || '·'}</td><td>${t.first ? t.first + '번째' : '·'}</td><td>${sv.peek[s.id] ? '봄' : ''}</td></tr>`;
+  }).join('');
+  const progs = STAGES.map(s => { const h = programHTML(sv, s); return h ? `<div class="rp-prog"><b>${stageName(s)}</b> ${esc(s.title)}${h}</div>` : ''; }).filter(Boolean).join('');
+  const notes = STAGES.filter(s => sv.notes[s.id]).map(s => `<li><b>${stageName(s)}</b> ${esc(sv.notes[s.id])}</li>`).join('');
+  $('#printSheet').innerHTML = `<h1>🏎️ 코드 카트 레이서 학습 리포트</h1>
+    <div class="ps-name">이름: <span>${key ? esc(key) : ''}</span> &nbsp; 날짜: ${today()}</div>
+    <p class="rp-sum">⭐ 별 <b>${total} / ${STAGES.length * 3}</b> · 칭호 ${rk[1]} <b>${rk[2]}</b> · 배지 ${badges.length ? badges.map(b => `🎖️ ${b}`).join(' ') : '없음'} · 전체 실행 ${runsOf(sv)}번</p>
+    <h2 class="rp-h">구조별 정리</h2>
+    <table class="rp-tbl"><thead><tr><th>구조</th><th>깬 스테이지</th><th>별</th><th>실패한 실행</th></tr></thead><tbody>${conc}</tbody></table>
+    <h2 class="rp-h">스테이지별 기록</h2>
+    <table class="rp-tbl"><thead><tr><th>스테이지</th><th>제목</th><th>별</th><th>실행</th><th>실패</th><th>처음 성공</th><th>정답</th></tr></thead><tbody>${rows}</tbody></table>
+    ${progs ? `<h2 class="rp-h">내가 만든 프로그램</h2><div class="rp-progs">${progs}</div>` : ''}
+    ${notes ? `<h2 class="rp-h">🗣️ 생각해 보기</h2><ul class="rp-notes">${notes}</ul>` : ''}
+    <h2 class="rp-h">선생님 한마디</h2><div class="ps-line"></div><div class="ps-line"></div><div class="ps-line"></div>`;
   window.print();
 }
 function printChoice(){
@@ -434,16 +650,20 @@ $('#btnStart').onclick = () => {
 };
 $('#btnBackTitle').onclick = () => { renderChars(); show('screen-title'); };
 $('#btnTeacher1').onclick = teacherGuide;
+$('#btnView1').onclick = viewSettings;
+$('#btnView2').onclick = viewSettings;
 $('#btnTeacher2').onclick = teacherGuide;
 $('#btnResetSave').onclick = () => showModal({title:'기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
   buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; persist(); renderSelect(); }}]});
 $('#btnBoard').onclick = () => { SFX.click(); openBoard(); };
+$('#btnShare').onclick = () => { SFX.click(); shareMenu(); };
 $('#whoSel').onchange = e => { SFX.click(); switchWho(e.target.value); whoOK = {name:people.cur, t:Date.now()}; announce(e.target.value ? `${e.target.value}(으)로 바꿨어요` : '이름 없이 하기로 바꿨어요'); };
 $('#btnAddWho').onclick = () => { SFX.click(); addWho(); };
 $('#btnBackSelect').onclick = () => { cancelPending(); game.state = 'idle'; renderSelect(); show('screen-select'); };
 const soundLabel = () => { $('#btnSound').innerHTML = soundOn ? '🔊<span class="snd-txt"> 소리 켬</span>' : '🔇<span class="snd-txt"> 소리 끔</span>'; $('#btnSound').setAttribute('aria-label', soundOn ? '소리 켬 (누르면 끄기)' : '소리 끔 (누르면 켜기)'); };
 $('#btnSound').onclick = () => { soundOn = !soundOn; save.sound = soundOn; persist(); soundLabel(); };
 $('#btnRun').onclick = () => startRun('run');
+$('#btnPick').onclick = () => { if(game.state === 'running' || game.state === 'ending') return; SFX.click(); if(game.state !== 'idle'){ game.state = 'idle'; resetWorld(false); refreshControls(); } openPick(null); };
 $('#btnTriple').onclick = () => { if(game.state === 'running' || game.state === 'ending') return; game.auto = 3; startRun('run'); };
 $('#btnPresent').onclick = () => {
   const on = document.body.classList.toggle('present');
@@ -514,7 +734,7 @@ if(/^https?:$/.test(location.protocol)){
 // 지난번 소리·속도 설정
 game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
 if(DEMO){ // 🎪 체험 모드: 이름·기록 단추를 숨긴다
-  ['.who', '#btnBoard', '#btnResetSave'].forEach(sel => { $(sel).hidden = true; $(sel).style.display = 'none'; });
+  ['.who', '#btnBoard', '#btnShare', '#btnResetSave'].forEach(sel => { $(sel).hidden = true; $(sel).style.display = 'none'; });
   $('#demoNote').hidden = false;
 }
 renderChars(); renderWho();
