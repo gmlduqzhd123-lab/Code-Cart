@@ -130,6 +130,21 @@ button{cursor:pointer}
 .only-m{display:none}
 .stage-wrap{position:relative;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35);background:#5fb8ff}
 #game{display:block;width:100%;height:clamp(240px,36vh,350px)}
+/* 실행 중에는 게임 화면을 위에 붙여 카트와 실행 중인 블록을 함께 본다 */
+#screen-game.busy .stage-wrap{position:sticky;top:0;z-index:30}
+/* 실패 창은 아래쪽에: 코스의 ❌ 부딪힌 곳을 가리지 않게 */
+#modal.low{align-items:flex-end;background:rgba(10,14,30,.28)}
+#modal.low .mbox{margin-bottom:max(8px,env(safe-area-inset-bottom))}
+/* 📺 크게 보기: 블록 버튼·미션 칸을 접고 코스와 프로그램을 크게 */
+body.present #screen-game{max-width:none}
+body.present .palette,body.present .info{display:none}
+body.present .workspace{grid-template-columns:1fr}
+body.present #game{height:clamp(300px,52vh,620px)}
+body.present #program{font-size:1.25em}
+body.present .t-title{font-size:28px}
+#btnPresent[aria-pressed="true"]{background:#ffd23f;color:#1f2740}
+.cbtn.triple{background:#7a3fd1;color:#fff} .cbtn[hidden]{display:none}
+.demo-note{background:#fff3c4;color:#5a4300;border-radius:12px;padding:8px 14px;font-weight:800;margin:6px auto;max-width:560px;text-align:center}
 #hud{position:absolute;left:12px;top:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
 .hud-box{background:rgba(20,26,45,.72);color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px}
 @media (max-width:560px){#hud{left:8px;top:8px;gap:5px}.hud-box{font-size:13px;padding:4px 8px;border-radius:10px}}
@@ -301,6 +316,7 @@ button{cursor:pointer}
   <div class="concepts">
     <span class="chip seq">① 순차</span><span class="chip rep">② 반복</span><span class="chip if">③ 선택</span><span class="chip boss">👑 보스전</span>
   </div>
+  <div class="demo-note" id="demoNote" hidden>🎪 체험 모드 — 기록이 저장되지 않아요. 새로고침하면 처음부터 시작해요.</div>
   <div class="who">
     <label for="whoSel">👤 누가 할까요?</label>
     <select id="whoSel"></select>
@@ -340,6 +356,7 @@ button{cursor:pointer}
     <span class="t-title" id="gTitle">제목</span>
     <span class="spacer"></span>
     <button class="icon-btn only-m" id="btnMission">🎯 미션</button>
+    <button class="icon-btn" id="btnPresent" aria-pressed="false" title="큰 화면 시연 모드">📺<span class="snd-txt"> 크게 보기</span></button>
     <button class="icon-btn" id="btnSound" title="소리 켜기/끄기">🔊<span class="snd-txt"> 소리 켬</span></button>
   </div>
 
@@ -370,10 +387,12 @@ button{cursor:pointer}
             <option value="950">🐢 느리게</option>
             <option value="580" selected>🚗 보통</option>
             <option value="280">🚀 빠르게</option>
+            <option value="140">⚡ 아주 빠르게</option>
           </select>
-          <button class="cbtn run" id="btnRun">▶ 실행</button>
-          <button class="cbtn step" id="btnStep">👣 한 단계씩</button>
-          <button class="cbtn stop" id="btnStop">⏹ 카트 처음 자리로</button>
+          <button class="cbtn run" id="btnRun" title="실행 (단축키: Space)">▶ 실행</button>
+          <button class="cbtn triple" id="btnTriple" title="바뀌는 길에서 3번 연속 실행" hidden>🔁 3번 연속 실행</button>
+          <button class="cbtn step" id="btnStep" title="한 단계씩 (단축키: S)">👣 한 단계씩</button>
+          <button class="cbtn stop" id="btnStop" title="카트 처음 자리로 (단축키: Esc)">⏹ 카트 처음 자리로</button>
           <button class="cbtn undo" id="btnUndo" title="되돌리기 (Ctrl+Z)" disabled>↶ 되돌리기</button>
           <button class="cbtn clear" id="btnClear">🗑 모두 지우기</button>
         </div>
