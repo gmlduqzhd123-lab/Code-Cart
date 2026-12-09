@@ -11,7 +11,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/s
 let url = process.env.SMOKE_URL;
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 } });
+const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 }, acceptDownloads: true });
 if (!url) {
   url = 'http://codecart.test/';
   await ctx.route('http://codecart.test/**', r => {
@@ -254,10 +254,10 @@ await wait(700);
 const pk = await ev(() => { const r = { stars: save.stars[1], peek: save.peek[1], rule: document.querySelector('#mbox').textContent.includes('별은 2개까지') }; closeModal(); renderSelect(); r.card = document.querySelector('.stage-card .stars').textContent; return r; });
 if (pk.stars !== 2 || !pk.peek || !pk.rule || !pk.card.includes('🔑')) problems.push(`정답 본 스테이지 표시가 맞지 않음 (${JSON.stringify(pk)})`);
 
-// 16) 선생님 설정: 정답 보기 숨기기 (안내 창 단추, 주소 ?answer=off)
-await ev(() => { teacherGuide(); document.querySelector('#tgAnswer').click(); closeModal(); openStage(2); });
+// 16) 선생님 설정: 정답 보기 숨기기 (⚙️ 수업 설정 단추, 주소 ?answer=off)
+await ev(() => { classSettings(); document.querySelector('#tgAnswer').click(); closeModal(); openStage(2); });
 const hid = await ev(() => ({ set: classSet.hideAnswer, btn: !!document.querySelector('.answer-btn'), tab: document.querySelector('#tabbtn-hint').textContent }));
-await ev(() => { teacherGuide(); document.querySelector('#tgAnswer').click(); closeModal(); openStage(2); });
+await ev(() => { classSettings(); document.querySelector('#tgAnswer').click(); closeModal(); openStage(2); });
 const shown = await ev(() => ({ set: classSet.hideAnswer, btn: !!document.querySelector('.answer-btn') }));
 if (!hid.set || hid.btn || hid.tab !== '💡 힌트' || shown.set || !shown.btn) problems.push(`정답 보기 숨기기가 맞지 않음 (${JSON.stringify({ hid, shown })})`);
 await page.goto(url + '?answer=off', { waitUntil: 'load' });
@@ -295,7 +295,81 @@ const draws = await ev(() => new Promise(res => {
 }));
 if (draws < 5 || draws > 25) problems.push(`멈춰 있을 때 그리는 횟수가 맞지 않음 (1초에 ${draws}번)`);
 
+// 20) 기록 파일: 내보낸 CSV를 다른 기기에서 불러오면 합쳐진다 (엑셀 수식처럼 보이는 이름은 막는다)
+await ev(() => { closeModal(); people.list = ['=1+1', '2번']; writeJSON(PEOPLE_KEY, people); switchWho('=1+1'); save.stars = { 1: 3, 2: 2 }; save.peek = { 2: true }; persist(); switchWho('2번'); save.stars = { 1: 1 }; persist(); showBoard(); });
+const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#mbox .mbtn:first-child')]);
+const csvText = fs.readFileSync(await dl.path(), 'utf8');
+const csvOk = dl.suggestedFilename().startsWith('codecart-records-') && csvText.includes('#11') && csvText.includes('"2🔑"') && csvText.includes(`"'=1+1"`);
+const imp = await ev(t => { removeWho('=1+1'); const n = importCSV(t); const one = loadSave('=1+1'); return { n, list: people.list, one: one.stars, peek: one.peek, bad: importCSV('a,b\n1,2') }; }, csvText);
+await ev(() => closeModal());
+if (!csvOk || imp.n < 2 || !imp.list.includes('=1+1') || imp.one[1] !== 3 || imp.one[2] !== 2 || !imp.peek[2] || imp.bad !== 0) problems.push(`기록 파일 저장·불러오기가 맞지 않음 (${JSON.stringify({ csvOk, name: dl.suggestedFilename(), imp })})`);
+
+// 21) 출발할 때 이름 확인 (앞 시간 학생 이름으로 이어서 하지 않게)
+await ev(() => { closeModal(); switchWho('2번'); whoOK = { name: null, t: 0 }; show('screen-title'); });
+await page.click('#btnStart');
+const ask1 = await modalTitle();
+await page.click('#mbox .mbtn:first-child'); // 다른 사람이에요
+const other1 = await ev(() => ({ sel: document.activeElement.id, select: document.querySelector('#screen-select').classList.contains('active') }));
+await page.click('#btnStart'); await page.click('#mbox .mbtn.primary');
+const go1 = await ev(() => document.querySelector('#screen-select').classList.contains('active'));
+await ev(() => show('screen-title')); await page.click('#btnStart');
+const ask2 = await modalTitle();
+if (ask1 !== '👤 누가 하나요?' || other1.sel !== 'whoSel' || other1.select || !go1 || ask2) problems.push(`출발할 때 이름 확인이 맞지 않음 (${JSON.stringify({ ask1, other1, go1, ask2 })})`);
+
+// 22) 선생님 비밀번호: 정해 두면 수업 설정을 열 때 물어보고, 틀리면 다시 물어본다
+await ev(() => { closeModal(); classSettings(); });
+await page.fill('#pinNew', '1234'); await page.click('#pinSave');
+await ev(() => { closeModal(); settingsOpenUntil = 0; openSettings(); });
+const pinAsk = await modalTitle();
+await page.fill('#pinIn', '0000'); await page.click('#mbox .mbtn.primary');
+const pinWrong = await modalTitle();
+await page.fill('#pinIn', '1234'); await page.click('#mbox .mbtn.primary');
+const pinRight = await modalTitle();
+await ev(() => { document.querySelector('#pinDel').click(); closeModal(); });
+if (pinAsk !== '🔑 선생님 비밀번호' || pinWrong !== '🔑 선생님 비밀번호' || pinRight !== '⚙️ 수업 설정' || await ev(() => classSet.pin)) problems.push(`선생님 비밀번호가 맞지 않음 (${JSON.stringify({ pinAsk, pinWrong, pinRight })})`);
+
+// 23) 순서대로 열기·오늘 할 스테이지 (설정 창, 주소 ?stages=·?order=)
+await ev(() => { save.stars = {}; persist(); classSet.inOrder = true; classSet.range = [1, 4]; saveClass(); renderSelect(); show('screen-select'); });
+const lock = await ev(() => ({ cards: document.querySelectorAll('.stage-card').length, locked: document.querySelectorAll('.stage-card.locked').length, note: document.querySelector('#todayNote').textContent }));
+await ev(() => document.querySelector('.stage-card.locked').click()); // aria-disabled 라서 Playwright 클릭 대신 직접 누른다
+const stayed = await ev(() => document.querySelector('#screen-select').classList.contains('active'));
+const lastBtn = await (async () => { await ev(() => { classSet.inOrder = false; saveClass(); }); await play(3); return ev(() => [...document.querySelectorAll('#mbox .mbtn')].map(b => b.textContent).join('|')); })();
+await page.goto(url + '?stages=2-3&order=on', { waitUntil: 'load' });
+const viaUrl2 = await ev(() => ({ range: classSet.range, order: classSet.inOrder }));
+await page.goto(url + '?stages=all&order=off', { waitUntil: 'load' });
+const cleared = await ev(() => ({ range: classSet.range, order: classSet.inOrder }));
+if (lock.cards !== 4 || lock.locked !== 3 || !lock.note.includes('STAGE 1 ~ STAGE 4') || !stayed || !lastBtn.includes('스테이지 목록') || lastBtn.includes('다음 스테이지')
+  || JSON.stringify(viaUrl2) !== '{"range":[2,3],"order":true}' || cleared.range !== null || cleared.order) problems.push(`순서대로 열기·오늘 할 스테이지가 맞지 않음 (${JSON.stringify({ lock, stayed, lastBtn, viaUrl2, cleared })})`);
+
+// 24) 모두의 기록 표: 개념별 색 머리·제목·평균 줄
+const bd = await ev(() => { showBoard(); const r = { heads: document.querySelectorAll('.board thead th.cc').length, title: document.querySelector('.board thead th.cc').title, foot: !!document.querySelector('.board tfoot') }; closeModal(); return r; });
+if (bd.heads !== 11 || !bd.title.includes('첫 출발') || !bd.foot) problems.push(`모두의 기록 표 모양이 맞지 않음 (${JSON.stringify(bd)})`);
+
+// 25) 끝이 어디일까?(id 8): 길이 8~15묶음, 숫자 횟수로 깨면 ‘~할 때까지’를 알려 준다
+const lens = await ev(() => { const g = STAGES.find(s => s.id === 8).gen, a = []; for (let i = 0; i < 300; i++) a.push((g().length - 1) / 3); return [Math.min(...a), Math.max(...a)]; });
+await ev(() => {
+  const st = STAGES.find(s => s.id === 8); st.__gen = st.gen;
+  st.gen = () => { let c; do c = st.__gen(); while (c.length !== 25); return c; }; // 8묶음짜리 길
+  openStage(8); program = buildSolution([['repeat', 10, ['forward', 'jump']]]); onProgramChanged(); game.speed = 15; startRun('run');
+});
+for (let i = 0; i < 300 && await ev(() => game.state) === 'running'; i++) await wait(20);
+await wait(700);
+const tip = await ev(() => { const st = STAGES.find(s => s.id === 8); st.gen = st.__gen; return { state: game.state, tip: document.querySelector('#mbox').textContent.includes('숫자 횟수로 성공') }; });
+if (lens[0] < 8 || lens[1] > 15 || tip.state !== 'done' || !tip.tip) problems.push(`끝이 어디일까? 길이·안내가 맞지 않음 (${JSON.stringify({ lens, tip })})`);
+
+// 26) 바뀌는 길: 실행 전 코스 지도는 예시라고 알려 준다
+const ov = await ev(() => { closeModal(); openStage(9); const a = { ran: world.ran, label: document.querySelector('#mini').getAttribute('aria-label') }; program = buildSolution(ANSWERS[9].spec); onProgramChanged(); game.speed = 15; startRun('run'); a.after = world.ran; stopRun(); return a; });
+if (ov.ran || !ov.label.startsWith('실행하면 길이 새로 바뀌어요') || !ov.after) problems.push(`바뀌는 길 지도 안내가 맞지 않음 (${JSON.stringify(ov)})`);
+
+// 27) 칭호·배지: 별이 늘면 칭호가 오르고, 순차 스테이지를 모두 깨면 배지
+await ev(() => { closeModal(); save.stars = { 2: 3, 11: 1 }; save.peek = {}; persist(); renderWho(); });
+const rk0 = await ev(() => document.querySelector('#rankSel').textContent);
+await play(1);
+const rk = await ev(() => ({ modal: document.querySelector('#mbox').textContent, rank: document.querySelector('#rankSel').textContent, seq: document.querySelector('#rankSel .bdg.seq').classList.contains('on') }));
+if (!rk0.includes('새내기') || !rk.modal.includes('새 칭호') || !rk.modal.includes('순차') || !rk.rank.includes('루키') || !rk.seq) problems.push(`칭호·배지가 맞지 않음 (${JSON.stringify({ rk0, rank: rk.rank, seq: rk.seq, modal: rk.modal.slice(0, 200) })})`);
+await ev(() => closeModal());
+
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기');
+console.log('게임 점검 통과: 모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');

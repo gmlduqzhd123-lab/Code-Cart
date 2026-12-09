@@ -40,6 +40,19 @@ button{cursor:pointer}
 .who-now{font-weight:800;font-size:17px}
 .who-input{display:block;width:100%;margin-top:10px;font:inherit;font-size:18px;padding:10px 12px;border:2px solid #b9c3da;border-radius:12px}
 .peek{font-size:18px;margin-left:6px}
+.rank{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:800;font-size:15px}
+.bdg{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;border:2px dashed rgba(255,255,255,.7);color:#fff}
+.bdg.on{border:2px solid transparent}
+.bdg.on.seq{background:var(--move)} .bdg.on.rep{background:var(--rep)} .bdg.on.if{background:var(--if)} .bdg.on.boss{background:#8b3fd9}
+.today{background:rgba(255,255,255,.14);border-radius:12px;padding:6px 14px;font-weight:800}
+.stage-card.locked{background:#e6e9f0;cursor:not-allowed}
+.stage-card.locked .lk{font-size:14px;font-weight:800;color:#4a5570;letter-spacing:0}
+.board thead th.cc{color:#fff}
+.board thead th.seq{background:var(--move)} .board thead th.rep{background:var(--rep)} .board thead th.if{background:var(--if)} .board thead th.boss{background:#8b3fd9}
+.board tfoot td,.board tfoot th{background:#f3f6fc;font-weight:800}
+.set-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.set-row select,.pin-input{font:inherit;font-size:15px;padding:6px 10px;border:2px solid #b9c3da;border-radius:10px}
+.pin-input{width:7em;letter-spacing:4px}
 .board-wrap{overflow-x:auto;max-width:100%;margin-top:6px}
 .board{border-collapse:collapse;font-size:14px;white-space:nowrap}
 .board th,.board td{border:1px solid var(--line);padding:5px 7px;text-align:center}
@@ -271,6 +284,7 @@ button{cursor:pointer}
     <select id="whoSel"></select>
     <button type="button" class="who-add" id="btnAddWho">➕ 이름 추가</button>
   </div>
+  <div class="rank" id="rankTitle" aria-live="off"></div>
   <div class="char-pick">
     <h2>내 레이서 고르기</h2>
     <div class="chars" id="chars"></div>
@@ -284,6 +298,8 @@ button{cursor:pointer}
 <section id="screen-select" class="screen">
   <h2>🗺️ 스테이지 선택</h2>
   <div class="who-now" id="whoNow"></div>
+  <div class="rank" id="rankSel"></div>
+  <div class="today" id="todayNote" hidden></div>
   <div style="opacity:.9">순서대로 도전하면 순차 → 반복 → 선택 구조를 차근차근 익힐 수 있어요.</div>
   <div class="stage-grid" id="stageGrid"></div>
   <div class="sel-bottom">
@@ -462,14 +478,47 @@ const people = {list:[], cur:''};
 }
 let save = loadSave(people.cur);
 function persist(){ writeJSON(saveKey(people.cur), save); }
-/* 수업 설정 (이 기기 전체): 정답 보기 숨기기. 주소 끝에 ?answer=off 를 붙여 열면 켜지고 ?answer=on 이면 꺼진다 */
-const classSet = {hideAnswer:false};
+/* 수업 설정 (이 기기 전체)
+   - hideAnswer: 정답 보기 숨기기, inOrder: 앞 스테이지를 깨야 다음이 열림, range: 오늘 할 스테이지 [처음 번호, 끝 번호]
+   - pin: 선생님 비밀번호(숫자 4자리). 있으면 ⚙️ 수업 설정을 열 때 물어본다.
+   - 주소로도 정할 수 있다: ?answer=off|on  ?order=on|off  ?stages=1-4|all  (?class=reset 은 비밀번호까지 모두 처음으로) */
+const classSet = {hideAnswer:false, inOrder:false, range:null, pin:''};
+const validRange = r => Array.isArray(r) && r.length === 2 && r.every(n => Number.isInteger(n) && n >= 1 && n <= STAGES.length) && r[0] <= r[1];
 {
   const c = readJSON(CLASS_KEY);
-  if(isObj(c) && typeof c.hideAnswer === 'boolean') classSet.hideAnswer = c.hideAnswer;
-  const q = new URLSearchParams(location.search).get('answer');
-  if(q === 'off' || q === 'on'){ classSet.hideAnswer = q === 'off'; writeJSON(CLASS_KEY, classSet); }
+  if(isObj(c)){
+    if(typeof c.hideAnswer === 'boolean') classSet.hideAnswer = c.hideAnswer;
+    if(typeof c.inOrder === 'boolean') classSet.inOrder = c.inOrder;
+    if(validRange(c.range)) classSet.range = c.range;
+    if(typeof c.pin === 'string' && /^\d{4}$/.test(c.pin)) classSet.pin = c.pin;
+  }
+  const q = new URLSearchParams(location.search);
+  let changed = false;
+  if(q.get('class') === 'reset'){ Object.assign(classSet, {hideAnswer:false, inOrder:false, range:null, pin:''}); changed = true; }
+  const a = q.get('answer'); if(a === 'off' || a === 'on'){ classSet.hideAnswer = a === 'off'; changed = true; }
+  const o = q.get('order'); if(o === 'on' || o === 'off'){ classSet.inOrder = o === 'on'; changed = true; }
+  const st = q.get('stages');
+  if(st === 'all'){ classSet.range = null; changed = true; }
+  else if(st){
+    const m = /^(\d+)(?:-(\d+))?$/.exec(st), r = m && [+m[1], +(m[2] || m[1])];
+    if(r && validRange(r)){ classSet.range = r; changed = true; }
+  }
+  if(changed) writeJSON(CLASS_KEY, classSet);
 }
+const saveClass = () => writeJSON(CLASS_KEY, classSet);
+/* 오늘 할 스테이지(범위)와 순서대로 열기 */
+const visibleStages = () => classSet.range ? STAGES.filter(s => s.no >= classSet.range[0] && s.no <= classSet.range[1]) : STAGES;
+function isLocked(s){
+  if(!classSet.inOrder) return false;
+  const v = visibleStages(), i = v.indexOf(s);
+  return i > 0 && !(save.stars[v[i - 1].id] > 0);
+}
+/* 칭호와 배지 */
+const totalStars = sv => STAGES.reduce((t, s) => t + (sv.stars[s.id] || 0), 0);
+const RANKS = [[0, '🔰', '새내기 레이서'], [5, '🚗', '루키 레이서'], [12, '🏎️', '프로 레이서'], [20, '🏆', '에이스 레이서'], [28, '👑', '마스터 레이서'], [STAGES.length * 3, '🌟', '전설의 레이서']];
+const rankOf = n => RANKS.filter(r => n >= r[0]).pop();
+const BADGES = [['seq', '순차'], ['rep', '반복'], ['if', '선택'], ['boss', '보스']];
+const badgeOn = (sv, cc) => STAGES.filter(s => s.cc === cc).every(s => (sv.stars[s.id] || 0) > 0);
 
 /* ---------------- 소리 (브라우저 합성음) ---------------- */
 let AC = null, soundOn = save.sound;
@@ -527,15 +576,24 @@ const stageName = s => s.boss ? '보스전' : 'STAGE ' + s.no;
 function starStr(n){ return '⭐'.repeat(n) + '<span style="filter:grayscale(1);opacity:.3">' + '⭐'.repeat(3-n) + '</span>'; }
 function renderSelect(){
   const g = $('#stageGrid'); g.innerHTML = '';
-  STAGES.forEach(s => {
+  const r = classSet.range, nm = n => n === STAGES.length ? '보스전' : 'STAGE ' + n;
+  $('#todayNote').hidden = !r && !classSet.inOrder;
+  $('#todayNote').textContent = [r ? `📅 오늘 할 스테이지: ${nm(r[0])}${r[1] > r[0] ? ' ~ ' + nm(r[1]) : ''}` : '', classSet.inOrder ? '🔒 앞 스테이지를 깨면 다음 스테이지가 열려요' : ''].filter(Boolean).join(' · ');
+  renderRank();
+  visibleStages().forEach(s => {
     const b = document.createElement('button');
-    b.className = 'stage-card' + (s.boss ? ' boss' : '');
+    const locked = isLocked(s);
+    b.className = 'stage-card' + (s.boss ? ' boss' : '') + (locked ? ' locked' : '');
     const color = {seq:'var(--move)', rep:'var(--rep)', if:'var(--if)', boss:'#8b3fd9'}[s.cc];
     b.innerHTML = `<span class="tag" style="background:${color}">${s.concept}</span>
       <div class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.no}</div>
       <div class="ttl">${s.title}</div><div class="ds">${s.short}</div>
       <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span>${save.peek[s.id] ? '<span class="peek" aria-hidden="true" title="정답을 봤어요">🔑</span><span class="sr-only">, 정답을 봤어요</span>' : ''}</div>`;
-    b.onclick = () => { SFX.click(); openStage(s.id); };
+    if(locked){
+      b.querySelector('.stars').innerHTML = '🔒 <span class="lk">앞 스테이지를 깨면 열려요</span>';
+      b.setAttribute('aria-disabled', 'true');
+      b.onclick = () => { SFX.empty(); toast('🔒 앞 스테이지를 먼저 깨 보세요!'); };
+    } else b.onclick = () => { SFX.click(); openStage(s.id); };
     g.appendChild(b);
   });
 }
@@ -576,6 +634,7 @@ function findParent(id, list = program, key = 'root'){
   return null;
 }
 function countBlocks(list = program){ let n = 0; for(const b of list){ n++; if(b.body) n += countBlocks(b.body); if(b.elseBody) n += countBlocks(b.elseBody); } return n; }
+function usesUntil(list = program){ return list.some(b => (b.type === 'repeat' && b.count === 'until') || (b.body && usesUntil(b.body)) || (b.elseBody && usesUntil(b.elseBody))); }
 function uses(type, list = program){ return list.some(b => b.type === type || (b.body && uses(type, b.body)) || (b.elseBody && uses(type, b.elseBody))); }
 function editable(){ return !['running','ending'].includes(game.state); }
 
@@ -907,7 +966,7 @@ function resetWorld(regen){
     col:0, lane:stage.start, coins:0, steps:0, tick:0, item:null, hearts:3,
     phase:1, bossHp:3, bossHpShown:3, bossDefeated:false,
     trail:[[0, stage.start]], reveal:{}, gen:{cool:3, lastItem:-2},
-    hurtUntil:0, bossShakeUntil:0, cols:[], finish:Infinity, totalCoins:0,
+    hurtUntil:0, bossShakeUntil:0, cols:[], finish:Infinity, totalCoins:0, ran:false,
   };
   if(stage.random){
     if(regen || !randomCourse) randomCourse = stage.gen();
@@ -1019,7 +1078,7 @@ function startRun(mode){
   cancelPending();
   if(game.state !== 'phase2-ready'){
     resetWorld(!!stage.random);
-    if(stage.random) toast('🔀 길이 바뀌었어요!');
+    if(stage.random){ world.ran = true; drawMini(); toast('🔀 길이 바뀌었어요!'); }
   }
   clearMarks();
   game.state = 'running'; game.mode = mode;
@@ -1241,9 +1300,15 @@ function finishSuccess(){
     rules = ['결승선 도착 ✔', `코인 모두 모으기 ${s2 ? '✔' : '✘ (' + w.coins + '/' + w.totalCoins + ')'}`, `블록 ${stage.target}개 이하 ${s3 ? '✔' : '✘ (지금 ' + n + '개)'}`];
   }
   if(save.peek[stage.id] && stars > 2){ stars = 2; rules.push('🔑 정답을 본 스테이지라 별은 2개까지예요'); }
+  if(stage.countFirst && !usesUntil()) rules.push('💡 숫자 횟수로 성공했어요. 길이가 더 길면 어떻게 될까요? 반복을 <b>‘' + stage.untilLabel + '’</b>로 바꿔 보세요');
+  const before = rankOf(totalStars(save)), badgesBefore = BADGES.filter(([cc]) => badgeOn(save, cc));
   save.stars[stage.id] = Math.max(save.stars[stage.id] || 0, stars); persist();
+  renderRank();
+  const after = rankOf(totalStars(save)), newBadges = BADGES.filter(([cc]) => badgeOn(save, cc) && !badgesBefore.some(b => b[0] === cc));
+  const cheer = (after !== before ? `<div class="reflect">🏅 새 칭호! ${after[1]} <b>${after[2]}</b></div>` : '') +
+    newBadges.map(([, name]) => `<div class="reflect">🎖️ <b>${name}</b> 배지를 받았어요! ${name} 스테이지를 모두 깼어요.</div>`).join('');
   SFX.win(); confetti();
-  const idx = STAGES.indexOf(stage), next = STAGES[idx + 1];
+  const vlist = visibleStages(), vi = vlist.indexOf(stage), next = vi >= 0 ? vlist[vi + 1] : STAGES[STAGES.indexOf(stage) + 1];
   const btns = [{text:'🔧 프로그램 다듬기'}];
   if(stage.random) btns.push({text:'🔀 다른 길로 다시', fn:() => startRun('run')});
   if(next) btns.push({text:`다음 스테이지 ▶`, primary:true, fn:() => openStage(next.id)});
@@ -1254,7 +1319,7 @@ function finishSuccess(){
     html:`<div class="bigstars">${big}</div>
       <div class="mtext">${rules.map(r => '• ' + r).join('<br>')}</div>
       <div class="stat"><span>🧩 사용한 블록</span><b>${n}개</b><span>👣 실행한 명령</span><b>${w.steps}번</b><span>🪙 모은 코인</span><b>${w.coins}개</b></div>
-      <div class="reflect">🗣️ <b>생각해 보기</b><br>${stage.reflect}</div>`,
+      ${cheer}<div class="reflect">🗣️ <b>생각해 보기</b><br>${stage.reflect}</div>`,
     buttons:btns
   }), stage.boss ? 200 : 500);
 }
@@ -1322,7 +1387,7 @@ function describeWorld(){
 /* 화면 읽기용: 코스 지도를 차선별 글로 */
 function courseText(){
   const w = world;
-  return '코스 지도. ' + [0, 1, 2].map(l => {
+  return (stage.random && !w.ran ? '실행하면 길이 새로 바뀌어요. 지금 지도는 예시예요. ' : '') + '코스 지도. ' + [0, 1, 2].map(l => {
     const items = w.cols.map((c, i) => c[l] !== '.' ? `${i}번 ${TNAME[c[l]]}` : null).filter(Boolean);
     return `${LANE[l]} 차선: ${items.length ? items.join(', ') : '없음'}`;
   }).join('. ') + `. 출발은 0번 칸 ${LANE[stage.start]} 차선, 결승선은 ${w.finish}번 칸.`;
@@ -1715,6 +1780,11 @@ function drawMini(){
   const ch = CHARS[save.char] || CHARS[0];
   mx.font = `${lh*0.8}px ${EMOJI_FONT}`; mx.textAlign = 'center'; mx.textBaseline = 'middle';
   mx.fillText(ch.e, ox + world.col*ts + ts/2, oy + world.lane*lh + lh/2);
+  if(stage.random && !world.ran){ // 실행하면 길이 새로 만들어지니 지금 지도는 예시
+    mx.fillStyle = 'rgba(20,28,52,.78)'; mx.fillRect(ox, oy, ts*n, lh*3);
+    mx.fillStyle = '#fff'; mx.font = `bold ${Math.min(16, lh*0.6)}px sans-serif`; mx.textAlign = 'center'; mx.textBaseline = 'middle';
+    mx.fillText('🔀 실행하면 길이 새로 바뀌어요 (지금 지도는 예시)', ox + ts*n/2, oy + lh*1.5);
+  }
 }
 
 /* =========================================================
@@ -1763,17 +1833,69 @@ function teacherGuide(){
     • <b>🖨️ 활동지 인쇄</b>는 스테이지마다 ‘내가 만든 알고리즘 글로 쓰기’와 ‘생각해 보기’ 칸이 있는 종이를 만들어요.<br>
     • 기록은 이 컴퓨터의 브라우저에만 저장되며 어디에도 보내지 않아요.<br>
     • <b>인터넷</b>: 그 기기에서 <b>한 번 인터넷으로 열어 두면</b> 그다음부터는 인터넷 없이도 실행돼요. 수업 전에 학생 기기마다 한 번씩 열어 두세요.
-    <div style="margin-top:12px"><b>⚙️ 수업 설정</b> (이 기기에 저장돼요)</div>
-    <div style="margin-top:6px"><button type="button" class="tg" id="tgAnswer" aria-pressed="false"></button></div>
-    <div class="howto">켜 두면 학생 화면에 🔑 정답 보기 버튼이 나오지 않아요. 게임 주소 끝에 <b>?answer=off</b>를 붙여 나눠 주면(예: …/Code-Cart/?answer=off) 그 주소로 연 기기는 자동으로 숨겨져요.</div>
-  </div>`, buttons:[{text:'🖨️ 활동지 인쇄', fn:printSheet}, {text:'📋 모두의 기록', fn:showBoard}, {text:'닫기', primary:true}]});
-  const tg = $('#tgAnswer');
-  const tgLabel = () => { tg.textContent = `🔒 정답 보기 숨기기: ${classSet.hideAnswer ? '켜짐' : '꺼짐'}`; tg.setAttribute('aria-pressed', String(classSet.hideAnswer)); };
-  tgLabel();
-  tg.onclick = () => {
-    classSet.hideAnswer = !classSet.hideAnswer; writeJSON(CLASS_KEY, classSet); tgLabel(); SFX.click();
-    renderHints(); announce(classSet.hideAnswer ? '정답 보기를 숨겼어요' : '정답 보기를 다시 보여 줘요');
+    • <b>⚙️ 수업 설정</b>에서 정답 보기 숨기기, 스테이지 순서대로 열기, 오늘 할 스테이지 고르기를 할 수 있어요. <b>선생님 비밀번호</b>를 정해 두면 학생이 설정을 바꿀 수 없어요.<br>
+    • 별을 모으면 <b>칭호</b>(새내기 → 루키 → 프로 → 에이스 → 마스터 → 전설)가 오르고, 순차·반복·선택·보스 스테이지를 모두 깨면 <b>배지</b>를 받아요.
+  </div>`, buttons:[{text:'⚙️ 수업 설정', fn:openSettings}, {text:'🖨️ 활동지 인쇄', fn:printSheet}, {text:'📋 모두의 기록', fn:showBoard}, {text:'닫기', primary:true}]});
+}
+
+/* ---------- ⚙️ 수업 설정 (선생님 비밀번호가 있으면 먼저 물어본다) ---------- */
+let settingsOpenUntil = 0;
+function openSettings(){
+  if(!classSet.pin || Date.now() < settingsOpenUntil) return classSettings();
+  showModal({title:'🔑 선생님 비밀번호', html:`<div class="mtext">수업 설정을 바꾸려면 선생님 비밀번호(숫자 4자리)를 넣어 주세요.</div>
+    <input id="pinIn" class="who-input pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="선생님 비밀번호">`,
+    buttons:[{text:'취소'}, {text:'확인', primary:true, fn:() => {
+      if($('#pinIn').value === classSet.pin){ settingsOpenUntil = Date.now() + 10*60*1000; classSettings(); }
+      else { SFX.empty(); openSettings(); toast('🔑 비밀번호가 달라요. 다시 넣어 주세요'); }
+    }}]});
+  const inp = $('#pinIn'); inp.focus();
+  inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('#mbox .mbtn.primary').click(); } };
+}
+function classSettings(){
+  const nm = n => n === STAGES.length ? '보스전' : 'STAGE ' + n;
+  const opts = sel => STAGES.map(s => `<option value="${s.no}"${s.no === sel ? ' selected' : ''}>${nm(s.no)}</option>`).join('');
+  const r = classSet.range || [1, STAGES.length];
+  showModal({title:'⚙️ 수업 설정', html:`<div class="mtext teacher">
+    <div class="set-row"><button type="button" class="tg" id="tgAnswer"></button></div>
+    <div class="howto">켜 두면 학생 화면에 🔑 정답 보기 버튼이 나오지 않아요.</div>
+    <div class="set-row"><button type="button" class="tg" id="tgOrder"></button></div>
+    <div class="howto">켜 두면 앞 스테이지를 깨야(별 1개 이상) 다음 스테이지가 열려요.</div>
+    <div class="set-row"><b>📅 오늘 할 스테이지</b>
+      <select id="rgFrom" aria-label="오늘 할 스테이지 처음">${opts(r[0])}</select> ~
+      <select id="rgTo" aria-label="오늘 할 스테이지 끝">${opts(r[1])}</select>
+      <button type="button" class="tg" id="rgAll">모두 보이기</button></div>
+    <div class="howto">고른 범위의 스테이지만 스테이지 선택 화면에 보여요. 기록은 그대로 남아요.</div>
+    <div class="set-row"><b>🔑 선생님 비밀번호</b>
+      <input id="pinNew" class="pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="새 선생님 비밀번호 (숫자 4자리)" placeholder="0000">
+      <button type="button" class="tg" id="pinSave">${classSet.pin ? '바꾸기' : '정하기'}</button>
+      ${classSet.pin ? '<button type="button" class="tg" id="pinDel">없애기</button>' : ''}</div>
+    <div class="howto" id="pinState">${classSet.pin ? '비밀번호가 정해져 있어요. 수업 설정을 열 때마다 물어봐요.' : '비밀번호가 없으면 누구나 수업 설정을 바꿀 수 있어요.'}</div>
+    <div class="howto" style="margin-top:10px">📎 주소로 나눠 줄 때: 게임 주소 끝에 <b>?answer=off</b>(정답 숨기기), <b>?order=on</b>(순서대로), <b>?stages=1-4</b>(오늘 할 스테이지)를 붙이면 그 주소로 연 기기에 바로 적용돼요. 여러 개는 <b>&amp;</b>로 이어요. 예: …/Code-Cart/?answer=off&amp;stages=1-4</div>
+  </div>`, buttons:[{text:'닫기', primary:true}]});
+  const tA = $('#tgAnswer'), tO = $('#tgOrder');
+  const label = () => {
+    tA.textContent = `🙈 정답 보기 숨기기: ${classSet.hideAnswer ? '켜짐' : '꺼짐'}`; tA.setAttribute('aria-pressed', String(classSet.hideAnswer));
+    tO.textContent = `🔢 순서대로 열기: ${classSet.inOrder ? '켜짐' : '꺼짐'}`; tO.setAttribute('aria-pressed', String(classSet.inOrder));
   };
+  label();
+  const after = msg => { saveClass(); label(); SFX.click(); renderHints(); renderSelect(); announce(msg); };
+  tA.onclick = () => { classSet.hideAnswer = !classSet.hideAnswer; after(classSet.hideAnswer ? '정답 보기를 숨겼어요' : '정답 보기를 다시 보여 줘요'); };
+  tO.onclick = () => { classSet.inOrder = !classSet.inOrder; after(classSet.inOrder ? '순서대로 열기를 켰어요' : '순서대로 열기를 껐어요'); };
+  const range = () => {
+    let a = +$('#rgFrom').value, b = +$('#rgTo').value;
+    if(a > b){ [a, b] = [b, a]; $('#rgFrom').value = a; $('#rgTo').value = b; }
+    classSet.range = a === 1 && b === STAGES.length ? null : [a, b];
+    after(`오늘 할 스테이지: ${nm(a)}부터 ${nm(b)}까지`);
+  };
+  $('#rgFrom').onchange = range; $('#rgTo').onchange = range;
+  $('#rgAll').onclick = () => { $('#rgFrom').value = 1; $('#rgTo').value = STAGES.length; range(); };
+  $('#pinSave').onclick = () => {
+    const v = $('#pinNew').value;
+    if(!/^\d{4}$/.test(v)){ SFX.empty(); toast('숫자 4자리로 정해 주세요'); return; }
+    classSet.pin = v; settingsOpenUntil = Date.now() + 10*60*1000; saveClass(); SFX.click(); toast('🔑 선생님 비밀번호를 정했어요'); classSettings();
+  };
+  const del = $('#pinDel');
+  if(del) del.onclick = () => { classSet.pin = ''; saveClass(); SFX.click(); toast('비밀번호를 없앴어요'); classSettings(); };
 }
 
 /* ---------- 사람(이름) 고르기 ---------- */
@@ -1783,6 +1905,13 @@ function renderWho(){
   people.list.forEach(n => sel.add(new Option(n, n)));
   sel.value = people.cur;
   $('#whoNow').textContent = people.cur ? `👤 ${people.cur}의 기록` : '👤 이름 없이 하는 중';
+  renderRank();
+}
+function renderRank(){
+  const n = totalStars(save), r = rankOf(n);
+  const html = `<span>${r[1]} <b>${r[2]}</b> · ⭐ ${n} / ${STAGES.length * 3}</span>` +
+    BADGES.map(([cc, name]) => { const on = badgeOn(save, cc); return `<span class="bdg ${cc}${on ? ' on' : ''}">${on ? '🎖️ ' : ''}${name}<span class="sr-only">${on ? ' 배지 받음' : ' 배지 아직'}</span></span>`; }).join('');
+  $('#rankTitle').innerHTML = html; $('#rankSel').innerHTML = html;
 }
 function switchWho(name){
   people.cur = name; writeJSON(PEOPLE_KEY, people);
@@ -1799,7 +1928,7 @@ function addWho(){
         if(people.list.length >= 80){ toast('이름은 80개까지 넣을 수 있어요'); return; }
         people.list.push(n);
       }
-      switchWho(n); toast(`👤 ${esc(n)}, 반가워요!`); announce(`${n}(으)로 바꿨어요`);
+      switchWho(n); whoOK = {name:n, t:Date.now()}; toast(`👤 ${esc(n)}, 반가워요!`); announce(`${n}(으)로 바꿨어요`);
     }}]});
   const inp = $('#whoName'); inp.focus();
   inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('#mbox .mbtn.primary').click(); } };
@@ -1811,30 +1940,97 @@ function removeWho(name){
 }
 
 /* ---------- 모두의 기록 ---------- */
+function boardRows(){
+  return [['', '이름 없이']].concat(people.list.map(n => [n, n]))
+    .map(([key, label]) => ({key, label, sv: key === people.cur ? save : loadSave(key)}))
+    .filter(r => r.key || Object.keys(r.sv.stars).length || Object.keys(r.sv.peek).length);
+}
 function showBoard(){
-  const rows = [['', '이름 없이']].concat(people.list.map(n => [n, n])).map(([key, label]) => {
-    const sv = key === people.cur ? save : loadSave(key);
-    if(!key && !Object.keys(sv.stars).length && !Object.keys(sv.peek).length) return '';
-    let total = 0;
-    const cells = STAGES.map(s => {
-      const n = sv.stars[s.id] || 0; total += n;
-      return `<td>${n || '·'}${sv.peek[s.id] ? '<span aria-hidden="true">🔑</span><span class="sr-only"> 정답 봄</span>' : ''}</td>`;
-    }).join('');
+  const list = boardRows();
+  const rows = list.map(({key, label, sv}) => {
+    const cells = STAGES.map(s => `<td>${sv.stars[s.id] || '·'}${sv.peek[s.id] ? '<span aria-hidden="true">🔑</span><span class="sr-only"> 정답 봄</span>' : ''}</td>`).join('');
     const del = key ? `<button type="button" class="mini-del" data-del="${esc(key)}" aria-label="${esc(label)} 이름과 기록 지우기">🗑️</button>` : '';
-    return `<tr${key === people.cur ? ' class="me"' : ''}><th scope="row">${esc(label)}</th>${cells}<td><b>${total}</b></td><td>${del}</td></tr>`;
+    return `<tr${key === people.cur ? ' class="me"' : ''}><th scope="row">${esc(label)}</th>${cells}<td><b>${totalStars(sv)}</b></td><td>${del}</td></tr>`;
   }).join('');
-  const head = STAGES.map(s => `<th scope="col">${s.boss ? '👑' : s.no}</th>`).join('');
-  showModal({title:'📋 모두의 기록', html: rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. (🔑 = 정답을 본 스테이지, 노란 줄 = 지금 하는 사람)</div>
+  const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '·';
+  const foot = list.length > 1 ? `<tfoot><tr><th scope="row">평균</th>${STAGES.map(s => `<td>${avg(list.map(r => r.sv.stars[s.id] || 0))}</td>`).join('')}<td>${avg(list.map(r => totalStars(r.sv)))}</td><td></td></tr></tfoot>` : '';
+  const head = STAGES.map(s => `<th scope="col" class="cc ${s.cc}" title="${esc(stageName(s) + ' · ' + s.title)}"><span aria-hidden="true">${s.boss ? '👑' : s.no}</span><span class="sr-only">${esc(stageName(s) + ' ' + s.title)}</span></th>`).join('');
+  showModal({title:'📋 모두의 기록', html: (rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. 칸 색은 <b>순차·반복·선택·보스</b>, 🔑 = 정답을 본 스테이지, 노란 줄 = 지금 하는 사람</div>
     <div class="board-wrap" tabindex="0" role="region" aria-label="모두의 기록 표"><table class="board">
       <thead><tr><th scope="col">이름</th>${head}<th scope="col">합계</th><th scope="col"><span class="sr-only">지우기</span></th></tr></thead>
-      <tbody>${rows}</tbody></table></div>`
-    : '<div class="mtext">아직 기록이 없어요. 첫 화면의 <b>👤 누가 할까요?</b>에서 이름을 추가하고 시작해 보세요.</div>',
-    buttons:[{text:'닫기', primary:true}]});
+      <tbody>${rows}</tbody>${foot}</table></div>`
+    : '<div class="mtext">아직 기록이 없어요. 첫 화면의 <b>👤 누가 할까요?</b>에서 이름을 추가하고 시작해 보세요.</div>') +
+    '<div class="howto">💾 <b>파일로 저장</b>하면 엑셀로 열 수 있어요. 다른 컴퓨터에서 저장한 파일을 <b>📂 불러오면</b> 이 기기의 기록과 합쳐져요(별은 더 많은 쪽으로).</div>',
+    buttons:[{text:'💾 파일로 저장', fn:exportCSV}, {text:'📂 파일에서 불러오기', fn:pickCSV}, {text:'닫기', primary:true}]});
   $('#mbox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const name = b.dataset.del;
     showModal({title:'이름 지우기', html:`<div class="mtext"><b>${esc(name)}</b>의 이름과 별 기록·저장된 프로그램을 모두 지울까요?</div>`,
       buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { removeWho(name); showBoard(); }}]});
   });
+}
+
+/* ---------- 기록 파일 (CSV: 엑셀에서 열림, 다시 불러와 합칠 수 있음) ---------- */
+const csvCell = v => { let t = String(v); if(/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+function buildCSV(){
+  const head = ['이름', ...STAGES.map(s => `${stageName(s)} ${s.title} #${s.id}`), '합계', '정답 본 스테이지'];
+  const lines = boardRows().map(({label, sv}) => [label, ...STAGES.map(s => (sv.stars[s.id] || 0) + (sv.peek[s.id] ? '🔑' : '')), totalStars(sv),
+    STAGES.filter(s => sv.peek[s.id]).map(stageName).join(' ')]);
+  return '﻿' + [head, ...lines].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+function exportCSV(){
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buildCSV()], {type:'text/csv;charset=utf-8'}));
+  a.download = `codecart-records-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.csv`; // 한글 파일 이름은 일부 브라우저에서 'download'로 바뀐다
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('💾 기록 파일(codecart-records…csv)을 저장했어요');
+}
+function parseCSV(text){
+  const rows = []; let row = [], cell = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; }
+    else if(c === '"') q = true;
+    else if(c === ','){ row.push(cell); cell = ''; }
+    else if(c === '\n' || c === '\r'){ if(c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if(cell || row.length){ row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function importCSV(text){
+  const rows = parseCSV(text), head = rows.shift() || [];
+  const cols = head.map(h => { const m = /#(\d+)\s*$/.exec(h); return m && STAGES.some(s => s.id === +m[1]) ? +m[1] : null; });
+  if(!cols.some(Boolean)){ showModal({title:'📂 불러오기', html:'<div class="mtext">코드 카트 레이서 기록 파일이 아니에요. 💾 파일로 저장한 파일을 골라 주세요.</div>'}); return 0; }
+  let count = 0;
+  rows.forEach(r => {
+    let name = (r[0] || '').replace(/^'/, '').trim().replace(/\s+/g, ' ');
+    if(name === '이름 없이') name = '';
+    if(name.length > 16) return;
+    if(name && !people.list.includes(name)){ if(people.list.length >= 80) return; people.list.push(name); }
+    const sv = name === people.cur ? save : loadSave(name);
+    cols.forEach((id, i) => {
+      if(!id) return;
+      const v = (r[i] || '').trim(), m = /^(\d)/.exec(v);
+      if(m && +m[1] >= 1 && +m[1] <= 3) sv.stars[id] = Math.max(sv.stars[id] || 0, +m[1]);
+      if(v.includes('🔑')) sv.peek[id] = true;
+    });
+    writeJSON(saveKey(name), sv); count++;
+  });
+  writeJSON(PEOPLE_KEY, people); renderWho();
+  return count;
+}
+function pickCSV(){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.csv,text/csv'; inp.hidden = true;
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; inp.remove();
+    if(!f) return;
+    f.text().then(t => { const n = importCSV(t); if(n){ showBoard(); toast(`📂 ${n}명의 기록을 불러와 합쳤어요`); } });
+  };
+  document.body.appendChild(inp); inp.click();
 }
 
 /* ---------- 활동지 인쇄 ---------- */
@@ -1857,14 +2053,26 @@ function printSheet(){
 /* =========================================================
    이벤트 연결
    ========================================================= */
-$('#btnStart').onclick = () => { ac(); SFX.click(); renderSelect(); show('screen-select'); };
+/* 출발할 때 이름 확인: 앞 시간 학생 이름으로 이어서 하지 않도록 (같은 이름은 30분 동안 다시 묻지 않음) */
+let whoOK = {name:null, t:0};
+const goSelect = () => { renderSelect(); show('screen-select'); };
+$('#btnStart').onclick = () => {
+  ac(); SFX.click();
+  if(people.cur && (whoOK.name !== people.cur || Date.now() - whoOK.t > 30*60*1000)){
+    showModal({title:'👤 누가 하나요?', html:`<div class="mtext"><b>${esc(people.cur)}</b> 맞나요?<div class="howto">다른 사람이면 ‘다른 사람이에요’를 누르고, 첫 화면에서 내 이름을 고르거나 ➕ 이름 추가를 눌러요.</div></div>`,
+      buttons:[{text:'다른 사람이에요', fn:() => { $('#whoSel').focus(); toast('👤 내 이름을 골라 주세요'); }},
+               {text:'네, 맞아요 ▶', primary:true, fn:() => { whoOK = {name:people.cur, t:Date.now()}; goSelect(); }}]});
+    return;
+  }
+  goSelect();
+};
 $('#btnBackTitle').onclick = () => { renderChars(); show('screen-title'); };
 $('#btnTeacher1').onclick = teacherGuide;
 $('#btnTeacher2').onclick = teacherGuide;
 $('#btnResetSave').onclick = () => showModal({title:'기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
   buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; persist(); renderSelect(); }}]});
 $('#btnBoard').onclick = () => { SFX.click(); showBoard(); };
-$('#whoSel').onchange = e => { SFX.click(); switchWho(e.target.value); announce(e.target.value ? `${e.target.value}(으)로 바꿨어요` : '이름 없이 하기로 바꿨어요'); };
+$('#whoSel').onchange = e => { SFX.click(); switchWho(e.target.value); whoOK = {name:people.cur, t:Date.now()}; announce(e.target.value ? `${e.target.value}(으)로 바꿨어요` : '이름 없이 하기로 바꿨어요'); };
 $('#btnAddWho').onclick = () => { SFX.click(); addWho(); };
 $('#btnBackSelect').onclick = () => { cancelPending(); game.state = 'idle'; renderSelect(); show('screen-select'); };
 const soundLabel = () => { $('#btnSound').innerHTML = soundOn ? '🔊<span class="snd-txt"> 소리 켬</span>' : '🔇<span class="snd-txt"> 소리 끔</span>'; $('#btnSound').setAttribute('aria-label', soundOn ? '소리 켬 (누르면 끄기)' : '소리 끔 (누르면 켜기)'); };
