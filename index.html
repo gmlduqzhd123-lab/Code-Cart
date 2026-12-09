@@ -62,6 +62,10 @@ button{cursor:pointer}
 .stu-star{color:#e6a400;margin-left:6px;letter-spacing:1px}
 .pseudo.stu-prog{min-height:0;margin-top:6px;font-size:13px;padding:8px 10px}
 .bulk-text{font-size:16px;resize:vertical;min-height:8em}
+.stage-link{border:none;background:none;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:0 2px;text-decoration:underline;text-underline-offset:2px}
+.stu-note{margin-top:6px;padding:6px 10px;border-left:4px solid #7aa7ff;background:#f3f7ff;border-radius:6px;font-size:14px;white-space:pre-wrap}
+.best{display:inline-block;background:#fff1c2;color:#7a5600;border-radius:999px;padding:1px 8px;font-size:13px;font-weight:800}
+.note-in{display:block;width:100%;margin-top:8px;font:inherit;font-size:15px;padding:8px 10px;border:2px solid #b9c3da;border-radius:10px;resize:vertical;background:#fff}
 #updBar{position:fixed;left:50%;width:max-content;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;align-items:center;background:#1f2740;border:2px solid #ffd23f;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:calc(100vw - 24px)}
 #updBar button{border:none;background:none;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:10px 6px 10px 18px}
 #updBar #updX{padding:10px 16px 10px 8px;opacity:.8}
@@ -90,6 +94,7 @@ button{cursor:pointer}
   .ps-stars{text-align:right;margin-top:4pt}
   .ps-prog{height:auto;min-height:62pt;font-family:"D2Coding","Menlo","Consolas",monospace;font-size:10.5pt;line-height:1.5}
   .ps-prog .ln{color:#555;margin-right:5pt} .ps-prog .kw{font-weight:700}
+  .ps-note{min-height:40pt;border-bottom:1px solid #777;padding:2pt 4pt;white-space:pre-wrap}
 }
 .char-pick{background:rgba(255,255,255,.1);border-radius:22px;padding:16px 18px}
 .char-pick h2{margin:0 0 10px;font-size:18px}
@@ -128,8 +133,10 @@ button{cursor:pointer}
 #hud{position:absolute;left:12px;top:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
 .hud-box{background:rgba(20,26,45,.72);color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px}
 @media (max-width:560px){#hud{left:8px;top:8px;gap:5px}.hud-box{font-size:13px;padding:4px 8px;border-radius:10px}}
-#toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.8);background:rgba(20,26,45,.86);color:#fff;padding:12px 22px;border-radius:16px;font-size:clamp(16px,2.2vw,24px);font-weight:900;opacity:0;transition:.2s;pointer-events:none;text-align:center;white-space:nowrap}
+#toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.8);background:rgba(20,26,45,.86);color:#fff;padding:12px 22px;border-radius:16px;font-size:clamp(16px,2.2vw,24px);font-weight:900;opacity:0;transition:.2s;pointer-events:none;text-align:center;white-space:normal;width:max-content;max-width:min(92%,560px);line-height:1.35}
 #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#toastG{position:fixed;left:50%;top:18%;transform:translate(-50%,-50%) scale(.8);z-index:70;background:rgba(20,26,45,.92);color:#fff;padding:12px 22px;border-radius:16px;font-size:clamp(16px,2.2vw,22px);font-weight:900;opacity:0;transition:.2s;pointer-events:none;text-align:center;width:max-content;max-width:min(92vw,560px);line-height:1.35}
+#toastG.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .mini-row{background:#fff;border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:12px}
 .mini-row .lbl{font-weight:900;font-size:14px;color:var(--sub);white-space:nowrap}
 #mini{display:block;flex:1;height:96px;min-width:0}
@@ -400,6 +407,7 @@ button{cursor:pointer}
 
 <div id="modal"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby="mdesc"></div></div>
 <div id="sr" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="toastG" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="updBar" hidden><button type="button" id="updGo">🔄 새 버전이 있어요 · 눌러서 새로고침</button><button type="button" id="updX" aria-label="새 버전 알림 닫기">✕</button></div>
 <div id="printSheet" aria-hidden="true"></div>
 

@@ -449,7 +449,89 @@ const upd1 = await ev(() => checkUpdate(true).then(() => ({ hidden: document.que
 await page.unroute('**/app.js');
 if (!upd0.base || !upd0.hidden || upd1.hidden || !upd1.text.includes('새 버전') || !upd1.x) problems.push(`새 버전 알림이 맞지 않음 (${JSON.stringify({ upd0, upd1 })})`);
 
+// 33) 알림: 첫 화면·스테이지 선택 화면에서도 보이고(위쪽 알림), 휴대폰에서 긴 알림은 줄을 바꿔 화면 안에 들어온다
+await page.setViewportSize({ width: 390, height: 800 });
+await ev(() => { closeModal(); renderSelect(); show('screen-select'); toast('💾 기록 파일(codecart-records…csv)을 저장했어요'); });
+await wait(400);
+const tg = await ev(() => {
+  const g = document.querySelector('#toastG'), r = g.getBoundingClientRect();
+  const out = { shown: g.classList.contains('show'), left: Math.round(r.left), right: Math.round(r.right), game: document.querySelector('#toast').classList.contains('show') };
+  return out;
+});
+await ev(() => { openStage(1); closeModal(); toast('🐞 아주 긴 알림 문장이 휴대폰 화면에서 잘리지 않고 줄을 바꿔서 보여야 해요'); });
+await wait(400);
+Object.assign(tg, await ev(() => {
+  const out = {};
+  const t = document.querySelector('#toast').getBoundingClientRect();
+  out.inGame = document.querySelector('#toast').classList.contains('show') && !document.querySelector('#toastG').classList.contains('show');
+  out.gl = Math.round(t.left); out.gr = Math.round(t.right);
+  return out;
+}));
+await page.setViewportSize({ width: 1280, height: 900 });
+if (!tg.shown || tg.game || tg.left < 0 || tg.right > 390 || !tg.inGame || tg.gl < 0 || tg.gr > 390) problems.push(`알림 표시가 맞지 않음 (${JSON.stringify(tg)})`);
+// 비밀번호를 틀리면 설정 창 위에 알림이 보인다
+await ev(() => { closeModal(); show('screen-title'); classSet.pin = '1234'; saveClass(); settingsOpenUntil = 0; openSettings(); });
+await page.fill('#pinIn', '0000'); await page.click('#mbox .mbtn.primary');
+const pinToast = await ev(() => ({ shown: document.querySelector('#toastG').classList.contains('show'), text: document.querySelector('#toastG').textContent }));
+await ev(() => { closeModal(); classSet.pin = ''; saveClass(); });
+if (!pinToast.shown || !pinToast.text.includes('비밀번호가 달라요')) problems.push(`비밀번호 틀림 알림이 보이지 않음 (${JSON.stringify(pinToast)})`);
+
+// 34) 오늘 할 스테이지는 스테이지 id로 저장 (스테이지가 늘어 번호가 바뀌어도 같은 스테이지), 예전 저장(번호)도 읽는다
+await page.goto(url, { waitUntil: 'load' }); // 앞 점검의 ?stages= 주소가 남지 않게
+const rg = await ev(() => { classSet.range = [5, 6]; saveClass(); return JSON.parse(localStorage.getItem(CLASS_KEY)); });
+await page.reload({ waitUntil: 'load' });
+const rg2 = await ev(() => { const r = classSet.range; localStorage.setItem(CLASS_KEY, JSON.stringify({ range: [2, 3] })); return r; });
+await page.reload({ waitUntil: 'load' });
+const rg3 = await ev(() => { const r = classSet.range; classSet.range = null; saveClass(); return r; });
+if (JSON.stringify(rg.rangeIds) !== '[3,4]' || 'range' in rg || JSON.stringify(rg2) !== '[5,6]' || JSON.stringify(rg3) !== '[2,3]') problems.push(`오늘 할 스테이지 저장이 맞지 않음 (${JSON.stringify({ rg, rg2, rg3 })})`);
+
+// 35) 선생님 안내 스테이지 구성표·칭호 기준은 스테이지 목록에서 만든다
+const tbl = await ev(() => { teacherGuide(); const t = document.querySelector('#mbox').textContent; closeModal(); return { t: t.includes('1~4') && t.includes('5~9') && t.includes('10~13') && t.includes('13 🐞 조건이 뒤바뀌었어요') && t.includes('(4·9·13)'), max: RANKS[RANKS.length - 1][0], ranks: RANKS.map(r => r[0]).join() }; });
+if (!tbl.t || tbl.max !== 42) problems.push(`스테이지 구성표·칭호 기준이 맞지 않음 (${JSON.stringify(tbl)})`);
+
+// 36) 생각해 보기 답: 성공 창에 적으면 저장되고, 학생 기록·기록 파일·채운 활동지에 나온다
+await ev(() => { closeModal(); people.list = []; writeJSON(PEOPLE_KEY, people); switchWho(''); save.notes = {}; persist(); });
+await play(1);
+await page.fill('#noteIn', '점프를 먼저 해야 구덩이를 넘어요');
+const nt = await ev(() => ({ saved: save.notes[1], stored: loadSave('').notes[1] }));
+await play(1);
+const nt2 = await ev(() => document.querySelector('#noteIn').value);
+const nt3 = await ev(() => { closeModal(); showStudent(''); const a = document.querySelector('.stu-note')?.textContent || ''; closeModal();
+  window.print = () => {}; printSheet({ filled: true }); const b = document.querySelector('#printSheet .ps-note')?.textContent || '';
+  const csv = buildCSV(); return { a, b, csv: csv.includes('#1:n') && csv.includes('점프를 먼저') }; });
+const nt4 = await ev(t => { save.notes = {}; persist(); importCSV(t); return save.notes[1] || loadSave('').notes[1]; }, await ev(() => buildCSV()));
+if (nt.saved !== '점프를 먼저 해야 구덩이를 넘어요' || nt.stored !== nt.saved || nt2 !== nt.saved || !nt3.a.includes('점프를 먼저') || !nt3.b.includes('점프를 먼저') || !nt3.csv || nt4 !== nt.saved)
+  problems.push(`생각해 보기 답이 맞지 않음 (${JSON.stringify({ nt, nt2, nt3, nt4 })})`);
+
+// 37) 스테이지 모아 보기: 모든 사람의 프로그램을 나란히, 가장 짧은 프로그램에 🏅
+await ev(() => {
+  closeModal(); people.list = ['가', '나']; writeJSON(PEOPLE_KEY, people);
+  writeJSON(saveKey('가'), { stars: { 3: 3 }, programs: { 3: ANSWERS[3].spec } });
+  writeJSON(saveKey('나'), { stars: { 3: 1 }, programs: { 3: ['forward', 'jump', 'forward', 'jump', 'forward', 'jump', 'forward', 'jump', 'forward', 'jump', 'forward', 'jump'] }, tries: { 3: { run: 4, fail: 3, first: 4 } } });
+  showBoard();
+});
+await page.click('[data-stage="3"]');
+const sa = await ev(() => ({ title: document.querySelector('#mbox h2').textContent, n: document.querySelectorAll('.stu-stage').length, first: document.querySelector('.stu-stage .stu-head').textContent, best: document.querySelectorAll('.best').length, progs: document.querySelectorAll('.stu-prog').length }));
+await page.selectOption('#stageAllSel', '1');
+const sa2 = await ev(() => document.querySelector('#mbox h2').textContent);
+await ev(() => closeModal());
+if (sa.title !== '🧩 STAGE 5 모아 보기' || sa.n < 2 || !sa.first.includes('가') || !sa.first.includes('블록 3개') || sa.best !== 1 || sa.progs < 2 || sa2 !== '🧩 STAGE 1 모아 보기')
+  problems.push(`스테이지 모아 보기가 맞지 않음 (${JSON.stringify({ sa, sa2 })})`);
+
+// 38) 전체 백업·되살리기: 만든 프로그램·답까지 되살리고, 이 기기에 있는 프로그램은 그대로
+const bk = await ev(() => buildBackup());
+const rs = await ev(t => {
+  removeWho('가'); writeJSON(saveKey('나'), { stars: { 3: 2 }, programs: { 3: ['forward'] } });
+  const n = importBackup(t), a = loadSave('가'), b = loadSave('나');
+  const bad = importBackup('{"app":"other"}'); closeModal();
+  return { n, list: people.list.join(), aProg: JSON.stringify(a.programs[3]) === JSON.stringify(ANSWERS[3].spec), aStar: a.stars[3], bStar: b.stars[3], bProg: JSON.stringify(b.programs[3]), bTries: b.tries[3] && b.tries[3].run, bad };
+}, bk);
+const [dl2] = await Promise.all([page.waitForEvent('download'), ev(() => { showBoard(); backupMenu(); document.querySelector('#mbox .mbtn.primary').click(); })]);
+if (!JSON.parse(bk).saves['가'] || rs.n < 3 || !rs.list.includes('가') || !rs.aProg || rs.aStar !== 3 || rs.bStar !== 2 || rs.bProg !== '["forward"]' || rs.bTries !== 4 || rs.bad !== 0 || !dl2.suggestedFilename().startsWith('codecart-backup-'))
+  problems.push(`전체 백업·되살리기가 맞지 않음 (${JSON.stringify(rs)})`);
+await ev(() => closeModal());
+
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
