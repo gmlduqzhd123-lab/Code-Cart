@@ -40,6 +40,9 @@ function teacherGuide(){
     • 학생이 <b>🔑 정답 보기</b>를 쓰면 그 스테이지의 별은 2개까지만 받고, 기록에 🔑 표시가 남아요.<br>
     • 첫 화면의 <b>👤 누가 할까요?</b>에서 이름(번호)을 고르면 사람마다 기록이 따로 저장돼요. 컴퓨터실처럼 여러 반이 같은 자리를 쓸 때 좋아요. 이름 대신 <b>번호나 별명</b>을 권해요.<br>
     • 선생님 기능(⚙️ 수업 설정·📋 모두의 기록·🛠️ 코스 만들기·🖨️ 활동지 인쇄·🧹 기록 지우기)은 첫 화면과 스테이지 목록의 <b>📘 선생님 메뉴</b>에 모여 있어요. 학생 화면에는 <b>▶ 이어서 하기</b>(아직 별이 없는 다음 스테이지)와 📤 내 기록 보내기만 보여요. 비밀번호를 정해 두면 🧹 기록 지우기도 비밀번호를 물어요.<br>
+    • <b>⚙️ 수업 설정</b>에서 <b>🛠️ 학생 코스 만들기</b>를 켜면 학생도 코스를 그려 링크로 친구에게 도전장을 보낼 수 있어요(빨리 끝낸 학생 활동). 링크를 연 친구의 목록 맨 앞에 ‘친구 코스’가 생겨요.<br>
+    • 모든 스테이지를 깬 학생은 스테이지 목록에서 <b>🎓 수료증</b>을 인쇄할 수 있고, 별 3개가 아닌 스테이지는 ‘⭐ 별 더 받기’로 이어서 도전해요. 스테이지마다 <b>🏅 내 최소 블록 수</b>가 기록돼요.<br>
+    • 휴대폰을 <b>가로</b>로 돌리면 왼쪽에 코스, 오른쪽에 프로그램이 함께 보여요. 휴대폰에서 코스 지도는 접혀 있고 🗺️ 단추로 펼쳐요.<br>
     • STAGE 1을 처음 여는 학생에게는 ‘① 블록 넣기 → ② ▶ 실행 → ③ 결과 보기’ 안내가 한 번 나와요. 별을 다 못 받으면 성공 창에 <b>다음 목표</b>(예: 블록 2개 더 줄이기)와 <b>⭐ 별 더 받기 도전</b> 단추가 나와요.<br>
     • <b>📋 모두의 기록</b>에서 이 기기에 저장된 사람별 별 수·🔑 표시·실행 횟수를 한눈에 볼 수 있어요. 3번 넘게 실패했는데 아직 못 깬 칸은 빨갛게 보여요. <b>이름을 누르면</b> 그 학생이 스테이지마다 마지막으로 만든 프로그램(알고리즘 글)과 몇 번째에 처음 성공했는지 볼 수 있어요. <b>👥 이름 한꺼번에 넣기</b>로 1번~25번처럼 반 전체를 한 번에 넣을 수 있어요.<br>
     • <b>🖨️ 활동지 인쇄</b>는 스테이지마다 ‘내가 만든 알고리즘 글로 쓰기’와 ‘생각해 보기’ 칸이 있는 종이를 만들어요. 오늘 할 스테이지를 정해 두면 그 스테이지만 실리고, 학생이 만든 프로그램을 채워서 인쇄할 수도 있어요.<br>
@@ -75,7 +78,7 @@ function teacherMenu(){
 }
 /* 🧹 기록 지우기: 학생이 실수로 누르지 않게 선생님 메뉴 안에 두고, 비밀번호가 있으면 먼저 묻는다 */
 const resetSave = () => askPin(() => showModal({title:'🧹 기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
-  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; persist(); renderSelect(); toast('🧹 기록을 지웠어요'); }}]}), '기록을 지우려면');
+  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; save.best = {}; persist(); renderSelect(); toast('🧹 기록을 지웠어요'); }}]}), '기록을 지우려면');
 
 /* ---------- ⚙️ 수업 설정 (선생님 비밀번호가 있으면 먼저 물어본다) ---------- */
 let settingsOpenUntil = 0;
@@ -103,6 +106,8 @@ function classSettings(){
     <div class="howto">켜 두면 학생 화면에 🔑 정답 보기 버튼이 나오지 않아요.</div>
     <div class="set-row"><button type="button" class="tg" id="tgOrder"></button></div>
     <div class="howto">켜 두면 앞 스테이지를 깨야(별 1개 이상) 다음 스테이지가 열려요.</div>
+    <div class="set-row"><button type="button" class="tg" id="tgKid"></button></div>
+    <div class="howto">켜 두면 학생 스테이지 목록에 <b>🛠️ 내 코스 만들기</b>가 생겨요. 학생이 코스를 그려 링크로 친구에게 도전장을 보낼 수 있어요(빨리 끝낸 학생 활동).</div>
     <div class="set-row"><b>📅 오늘 할 스테이지</b>
       <select id="rgFrom" aria-label="오늘 할 스테이지 처음">${opts(r[0])}</select> ~
       <select id="rgTo" aria-label="오늘 할 스테이지 끝">${opts(r[1])}</select>
@@ -115,15 +120,17 @@ function classSettings(){
     <div class="howto" id="pinState">${classSet.pin ? '비밀번호가 정해져 있어요. 수업 설정과 📋 모두의 기록을 열 때 물어봐요.' : '비밀번호가 없으면 누구나 수업 설정을 바꾸고 📋 모두의 기록(이름·프로그램·답)을 볼 수 있어요.'}</div>
     <div class="howto" style="margin-top:10px">📎 주소로 나눠 줄 때: 게임 주소 끝에 <b>?answer=off</b>(정답 숨기기), <b>?order=on</b>(순서대로), <b>?stages=1-4</b>(오늘 할 스테이지)를 붙이면 그 주소로 연 기기에 바로 적용돼요. 여러 개는 <b>&amp;</b>로 이어요. 예: …/Code-Cart/?answer=off&amp;stages=1-4</div>
   </div>`, buttons:[{text:'닫기', primary:true}]});
-  const tA = $('#tgAnswer'), tO = $('#tgOrder');
+  const tA = $('#tgAnswer'), tO = $('#tgOrder'), tK = $('#tgKid');
   const label = () => {
     tA.textContent = `🙈 정답 보기 숨기기: ${classSet.hideAnswer ? '켜짐' : '꺼짐'}`; tA.setAttribute('aria-pressed', String(classSet.hideAnswer));
     tO.textContent = `🔢 순서대로 열기: ${classSet.inOrder ? '켜짐' : '꺼짐'}`; tO.setAttribute('aria-pressed', String(classSet.inOrder));
+    tK.textContent = `🛠️ 학생 코스 만들기: ${classSet.kidCourse ? '켜짐' : '꺼짐'}`; tK.setAttribute('aria-pressed', String(classSet.kidCourse));
   };
   label();
   const after = msg => { saveClass(); label(); SFX.click(); renderHints(); renderSelect(); announce(msg); };
   tA.onclick = () => { classSet.hideAnswer = !classSet.hideAnswer; after(classSet.hideAnswer ? '정답 보기를 숨겼어요' : '정답 보기를 다시 보여 줘요'); };
   tO.onclick = () => { classSet.inOrder = !classSet.inOrder; after(classSet.inOrder ? '순서대로 열기를 켰어요' : '순서대로 열기를 껐어요'); };
+  tK.onclick = () => { classSet.kidCourse = !classSet.kidCourse; after(classSet.kidCourse ? '학생 코스 만들기를 켰어요' : '학생 코스 만들기를 껐어요'); };
   const range = () => {
     let a = +$('#rgFrom').value, b = +$('#rgTo').value;
     if(a > b){ [a, b] = [b, a]; $('#rgFrom').value = a; $('#rgTo').value = b; }
@@ -485,7 +492,8 @@ function cleanCourse(d){
   const l = d.l.map((r, i) => i === s ? '.' + r.slice(1) : r); // 출발 칸은 비운다
   const m = Number.isInteger(d.m) && d.m >= 3 && d.m <= 30 ? d.m : 0;
   const g = Number.isInteger(d.g) && d.g >= 1 && d.g <= 40 ? d.g : 8;
-  return {t:(typeof d.t === 'string' ? d.t : '').trim().replace(/\s+/g, ' ').slice(0, 30) || '선생님 코스', l, s, b, m, g};
+  const kid = d.w === 'k'; // w:'k' 학생(친구)이 만든 코스
+  return {t:(typeof d.t === 'string' ? d.t : '').trim().replace(/\s+/g, ' ').slice(0, 30) || (kid ? '친구 코스' : '선생님 코스'), l, s, b, m, g, ...(kid ? {w:'k'} : {})};
 }
 function courseToStage(c){
   const tiles = c.l.join(''), has = t => tiles.includes(t);
@@ -493,9 +501,10 @@ function courseToStage(c){
   const blocks = c.b.includes('if') && !conds.length ? c.b.filter(x => x !== 'if') : c.b;
   const coins = (tiles.match(/C/g) || []).length;
   let h = 0; for(const ch of JSON.stringify(c)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return {id:1000 + h % 9000, custom:true, concept:'선생님 코스', cc: blocks.includes('if') ? 'if' : blocks.includes('repeat') ? 'rep' : 'seq',
-    title:c.t, short:`선생님이 만든 코스 · 칸 ${c.l[0].length - 1}개${c.m ? ` · 블록 최대 ${c.m}개` : ''}`,
-    mission:`선생님이 만든 코스예요! 결승선 🏁까지 달려요.${coins ? `<br>코인 🪙 <b>${coins}개</b>를 모두 모으면 별을 더 받아요.` : ''}${c.m ? `<br>블록은 <b>최대 ${c.m}개</b>까지 쓸 수 있어요.` : ''}`,
+  const who = c.w === 'k' ? '친구' : '선생님';
+  return {id:1000 + h % 9000, custom:true, concept:who + ' 코스', cc: blocks.includes('if') ? 'if' : blocks.includes('repeat') ? 'rep' : 'seq',
+    title:c.t, short:`${who}${who === '친구' ? '가' : '이'} 만든 코스 · 칸 ${c.l[0].length - 1}개${c.m ? ` · 블록 최대 ${c.m}개` : ''}`,
+    mission:`${who}${who === '친구' ? '가' : '이'} 만든 코스예요! 결승선 🏁까지 달려요.${coins ? `<br>코인 🪙 <b>${coins}개</b>를 모두 모으면 별을 더 받아요.` : ''}${c.m ? `<br>블록은 <b>최대 ${c.m}개</b>까지 쓸 수 있어요.` : ''}`,
     blocks, conds, lanes:c.l, start:c.s, target:c.g, maxBlocks:c.m || undefined,
     untilLabel: blocks.includes('repeat') ? '결승선에 도착할 때까지' : undefined,
     legend:[...['H', 'R', 'B', 'C'].filter(has), ...(blocks.some(x => ['up', 'down', 'dodge'].includes(x)) ? ['W'] : []), 'F'],
@@ -512,13 +521,22 @@ function courseURL(c){ return location.origin + location.pathname + '?course=' +
   if(c) customStage = courseToStage(c);
 })();
 
-let ce = null;
-function openCourseEditor(){
-  if(!ce) ce = cleanCourse(readJSON(COURSE_KEY)) || {t:'', l:['..........', '..........', '..........'], s:1, b:['forward', 'jump', 'up', 'down'], m:0, g:8};
+let ce = null, ceKid = false;
+const KID_COURSE_KEY = 'codeKartRacer.kidCourse'; // 학생이 그리던 코스 (선생님 초안과 따로)
+const ceKey = () => ceKid ? KID_COURSE_KEY : COURSE_KEY;
+/* kid: 학생이 '🛠️ 내 코스 만들기'로 열 때 (선생님이 수업 설정에서 켜 둔 경우) */
+function openCourseEditor(kid){
+  kid = kid === true;
+  if(ce && ceKid !== kid) ce = null;
+  ceKid = kid;
+  if(!ce) ce = cleanCourse(readJSON(ceKey())) || {t:'', l:['..........', '..........', '..........'], s:1, b:['forward', 'jump', 'up', 'down'], m:0, g:8};
+  if(kid) ce.w = 'k'; else delete ce.w;
   ce.tool = ce.tool || 'H';
   const n = ce.l[0].length;
   const lens = Array.from({length:19}, (_, i) => i + 6).map(k => `<option value="${k}"${k === n ? ' selected' : ''}>${k - 1}칸</option>`).join('');
-  showModal({title:'🛠️ 코스 만들기', html:`<div class="mtext">도구를 고르고 칸을 눌러 코스를 그려요. 다 그리면 <b>▶ 해 보기</b>로 직접 달려 보고, <b>🔗 링크</b>를 학생들에게 나눠 주세요. 코스는 링크 안에 담겨서 어디에도 저장되지 않아요.</div>
+  showModal({title:kid ? '🛠️ 내 코스 만들기' : '🛠️ 코스 만들기', html:`<div class="mtext">${kid
+      ? '도구를 고르고 칸을 눌러 나만의 코스를 그려요. <b>▶ 해 보기</b>로 내가 먼저 깨 본 다음, <b>🔗 링크</b>를 친구에게 보내 도전하게 해요. 너무 어렵지 않은지 꼭 확인해요!'
+      : '도구를 고르고 칸을 눌러 코스를 그려요. 다 그리면 <b>▶ 해 보기</b>로 직접 달려 보고, <b>🔗 링크</b>를 학생들에게 나눠 주세요.'} 코스는 링크 안에 담겨서 어디에도 저장되지 않아요.</div>
     <div class="set-row ce-row"><label>제목 <input id="ceTitle" class="who-input" maxlength="30" value="${esc(ce.t)}" placeholder="예) 구덩이 징검다리"></label>
       <label>길이 <select id="ceLen">${lens}</select></label>
       <label>출발 차선 <select id="ceStart">${LANE.map((x, i) => `<option value="${i}"${i === ce.s ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
@@ -528,7 +546,7 @@ function openCourseEditor(){
     <div class="set-row ce-row"><label>⭐ 별 3개: 블록 <input id="ceGoal" type="number" min="1" max="40" value="${ce.g}" class="who-input ce-num">개 이하</label>
       <label>블록 수 제한 <input id="ceMax" type="number" min="0" max="30" value="${ce.m}" class="who-input ce-num">개 (0 = 없음)</label></div>
     <div class="howto" id="ceWarn" role="status"></div>
-    <label class="ce-url">학생에게 줄 링크<input id="ceUrl" class="who-input" readonly></label>`,
+    <label class="ce-url">${kid ? '친구에게 줄 링크' : '학생에게 줄 링크'}<input id="ceUrl" class="who-input" readonly></label>`,
     buttons:[{text:'닫기'}, {text:'🔗 링크 복사', fn:copyCourse, keep:true}, {text:'▶ 해 보기', primary:true, fn:tryCourse}]});
   const m = $('#mbox');
   m.querySelectorAll('.ce-tool').forEach(b => b.onclick = () => { ce.tool = b.dataset.tool; m.querySelectorAll('.ce-tool').forEach(x => x.setAttribute('aria-pressed', String(x === b))); SFX.click(); });
@@ -559,7 +577,7 @@ function ceGrid(){
 /* 고칠 때마다: 초안 저장, 링크 새로 만들기, 알아 둘 점 */
 function ceSync(){
   const c = cleanCourse(ce);
-  writeJSON(COURSE_KEY, c);
+  writeJSON(ceKey(), c);
   $('#ceUrl').value = courseURL(c);
   const tiles = c.l.join(''), warn = [];
   if(c.b.includes('if') && !/[HRB]/.test(tiles)) warn.push('만약 블록은 구덩이·바위·바나나가 있어야 쓸 수 있어요.');
@@ -570,14 +588,14 @@ function ceSync(){
   $('#ceWarn').textContent = warn.length ? '⚠️ ' + warn.join(' ') : '▶ 해 보기로 직접 깨 보고 나눠 주세요.';
 }
 function copyCourse(){
-  const u = $('#ceUrl').value, done = () => toast('🔗 링크를 복사했어요. 학급 게시판이나 메신저에 붙여 넣어 주세요');
+  const u = $('#ceUrl').value, done = () => toast(ceKid ? '🔗 링크를 복사했어요. 친구에게 보내 도전해 보게 하세요' : '🔗 링크를 복사했어요. 학급 게시판이나 메신저에 붙여 넣어 주세요');
   const fallback = () => { $('#ceUrl').select(); try{ document.execCommand('copy'); done(); }catch(e){ toast('링크 칸을 길게 눌러 복사해 주세요'); } };
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, fallback); else fallback();
 }
 function tryCourse(){
   customStage = courseToStage(cleanCourse(ce));
   openStage(customStage.id);
-  toast('🛠️ 내가 만든 코스예요. 깨 볼 수 있는지 확인해 보세요');
+  renderSelect(); toast('🛠️ 내가 만든 코스예요. 깨 볼 수 있는지 확인해 보세요');
 }
 
 /* ---------- 🔍 보기 설정 (이 기기에 저장, 사람마다 따로 두지 않는다) ---------- */
@@ -646,6 +664,21 @@ function printReport(key){
     <h2 class="rp-h">선생님 한마디</h2><div class="ps-line"></div><div class="ps-line"></div><div class="ps-line"></div>`;
   window.print();
 }
+/* 🎓 수료증: 모든 스테이지를 깨면 스테이지 목록에서 인쇄 */
+function printCert(){
+  const total = totalStars(save), rk = rankOf(total), name = people.cur;
+  const badges = BADGES.filter(([cc]) => badgeOn(save, cc)).map(([, n]) => n);
+  $('#printSheet').innerHTML = `<div class="cert"><div class="cert-in">
+    <div class="cert-top">🏎️ 코드 카트 레이서</div>
+    <h1>수 료 증</h1>
+    <div class="cert-name">${name ? esc(name) : '<span class="cert-blank"></span>'}</div>
+    <p>위 레이서는 블록 코딩으로 <b>순차 · 반복 · 선택 구조</b>를 익히고<br>코드 카트 레이서의 <b>모든 스테이지와 보스전</b>을 깼기에 이 수료증을 드립니다.</p>
+    <div class="cert-stat">⭐ 별 ${total} / ${STAGES.length * 3} · ${rk[1]} ${rk[2]}${badges.length ? ' · ' + badges.map(b => '🎖️ ' + b).join(' ') : ''}</div>
+    <div class="cert-date">${today()}</div>
+    <div class="cert-sign">담임 선생님 <span></span></div>
+  </div></div>`;
+  window.print();
+}
 function printChoice(){
   const range = classSet.range ? `오늘 할 스테이지(${visibleStages().map(stageName).filter((_, i, a) => i === 0 || i === a.length - 1).join('~')})만` : '모든 스테이지가';
   showModal({title:'🖨️ 활동지 인쇄', html:`<div class="mtext">${range} 실려요.<div class="howto">‘빈 활동지’는 학생이 직접 알고리즘을 써 넣고, ‘내 프로그램 채워서’는 ${people.cur ? '<b>' + esc(people.cur) + '</b>' : '지금 기록'}이 만든 프로그램과 생각해 보기 답을 넣어 줘요. 다른 학생 것은 📋 모두의 기록에서 이름을 눌러 인쇄해요.</div></div>`,
@@ -673,6 +706,9 @@ $('#btnTeacher1').onclick = teacherMenu;
 $('#btnView1').onclick = viewSettings;
 $('#btnView2').onclick = viewSettings;
 $('#btnTeacher2').onclick = teacherMenu;
+$('#btnMyCourse').onclick = () => { SFX.click(); openCourseEditor(true); };
+$('#btnCert').onclick = () => { SFX.click(); printCert(); };
+$('#btnCourse2').onclick = () => { SFX.click(); openCourseEditor(true); };
 $('#btnShare').onclick = () => { SFX.click(); shareMenu(); };
 $('#whoSel').onchange = e => { SFX.click(); switchWho(e.target.value); whoOK = {name:people.cur, t:Date.now()}; announce(e.target.value ? `${e.target.value}(으)로 바꿨어요` : '이름 없이 하기로 바꿨어요'); };
 $('#btnAddWho').onclick = () => { SFX.click(); addWho(); };
