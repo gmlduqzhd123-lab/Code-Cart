@@ -80,7 +80,7 @@ const triesOf = (sv, id) => sv.tries[id] || (sv.tries[id] = {run:0, fail:0, firs
 function loadSave(name){ return cleanSave(readJSON(saveKey(name))); }
 /* 저장 내용을 검사해 알맞은 것만 남긴다 (이 기기의 저장, 백업 파일 모두) */
 function cleanSave(s){
-  const sv = {char:0, stars:{}, programs:{}, peek:{}, tries:{}, notes:{}, sound:true, speed:580};
+  const sv = {char:0, stars:{}, programs:{}, peek:{}, tries:{}, notes:{}, best:{}, sound:true, speed:580}; // best: 스테이지별 내 최소 블록 수
   if(isObj(s)){
     if(Number.isInteger(s.char) && s.char >= 0 && s.char < CHARS.length) sv.char = s.char;
     if(isObj(s.stars)) sv.stars = s.stars;
@@ -88,6 +88,7 @@ function cleanSave(s){
     if(isObj(s.peek)) sv.peek = s.peek;   // 정답을 본 스테이지
     if(isObj(s.tries)) sv.tries = cleanTries(s.tries); // 스테이지별 실행·실패 횟수
     if(isObj(s.notes)) for(const [id, t] of Object.entries(s.notes)) if(typeof t === 'string' && t.trim()) sv.notes[id] = t.slice(0, NOTE_MAX); // 생각해 보기 답
+    if(isObj(s.best)) for(const [id, n] of Object.entries(s.best)) if(Number.isInteger(n) && n > 0 && n < 100) sv.best[id] = n;
     if(typeof s.sound === 'boolean') sv.sound = s.sound;
     if([950, 580, 280, 140].includes(s.speed)) sv.speed = s.speed;
   }
@@ -107,13 +108,14 @@ function persist(){ writeJSON(saveKey(people.cur), save); }
    - hideAnswer: 정답 보기 숨기기, inOrder: 앞 스테이지를 깨야 다음이 열림, range: 오늘 할 스테이지 [처음 번호, 끝 번호]
    - pin: 선생님 비밀번호(숫자 4자리). 있으면 ⚙️ 수업 설정을 열 때 물어본다.
    - 주소로도 정할 수 있다: ?answer=off|on  ?order=on|off  ?stages=1-4|all  (?class=reset 은 비밀번호까지 모두 처음으로) */
-const classSet = {hideAnswer:false, inOrder:false, range:null, pin:''};
+const classSet = {hideAnswer:false, inOrder:false, range:null, pin:'', kidCourse:false}; // kidCourse: 학생도 🛠️ 내 코스 만들기
 const validRange = r => Array.isArray(r) && r.length === 2 && r.every(n => Number.isInteger(n) && n >= 1 && n <= STAGES.length) && r[0] <= r[1];
 {
   const c = readJSON(CLASS_KEY);
   if(isObj(c)){
     if(typeof c.hideAnswer === 'boolean') classSet.hideAnswer = c.hideAnswer;
     if(typeof c.inOrder === 'boolean') classSet.inOrder = c.inOrder;
+    if(typeof c.kidCourse === 'boolean') classSet.kidCourse = c.kidCourse;
     // 오늘 할 스테이지는 스테이지 id로 저장한다(스테이지가 늘어 번호가 바뀌어도 같은 스테이지). 예전 저장은 번호(range)
     const byId = id => STAGES.find(s => s.id === id);
     if(Array.isArray(c.rangeIds) && c.rangeIds.length === 2 && c.rangeIds.every(byId)){
@@ -124,7 +126,7 @@ const validRange = r => Array.isArray(r) && r.length === 2 && r.every(n => Numbe
   }
   const q = new URLSearchParams(location.search);
   let changed = false;
-  if(q.get('class') === 'reset'){ Object.assign(classSet, {hideAnswer:false, inOrder:false, range:null, pin:''}); changed = true; }
+  if(q.get('class') === 'reset'){ Object.assign(classSet, {hideAnswer:false, inOrder:false, range:null, pin:'', kidCourse:false}); changed = true; }
   const a = q.get('answer'); if(a === 'off' || a === 'on'){ classSet.hideAnswer = a === 'off'; changed = true; }
   const o = q.get('order'); if(o === 'on' || o === 'off'){ classSet.inOrder = o === 'on'; changed = true; }
   const st = q.get('stages');
@@ -236,6 +238,17 @@ function coachNext(ev){ // ev: 'insert' 블록을 넣음, 'run' 실행을 시작
 }
 $('#coachX').onclick = () => { SFX.click(); coachDone(); };
 addEventListener('resize', coachPlace);
+
+/* 휴대폰: 코스 지도는 접어 두고 필요할 때 펼친다 (예측 스테이지는 처음부터 펼침) */
+let miniOpen = false;
+function setMini(open){
+  const row = $('.mini-row'), tg = $('#miniTg');
+  row.classList.toggle('open', open);
+  tg.setAttribute('aria-expanded', String(open));
+  tg.textContent = open ? '🗺️ 코스 지도 접기' : '🗺️ 코스 지도 보기';
+  if($('#screen-game').classList.contains('active')) requestAnimationFrame(resize);
+}
+$('#miniTg').onclick = () => { miniOpen = !miniOpen; SFX.click(); setMini(miniOpen); };
 addEventListener('scroll', coachPlace, {passive:true, capture:true});
 
 function renderChars(){
@@ -249,7 +262,7 @@ function renderChars(){
     box.appendChild(b);
   });
 }
-const stageName = s => s.custom ? '선생님 코스' : s.boss ? '보스전' : 'STAGE ' + s.no;
+const stageName = s => s.custom ? s.concept : s.boss ? '보스전' : 'STAGE ' + s.no;
 /* 🛠️ 선생님이 만든 코스 (?course= 주소로 받는다. 기록·별은 저장하지 않는다) */
 let customStage = null;
 const findStage = id => STAGES.find(s => s.id === id) || (customStage && customStage.id === id ? customStage : null);
@@ -263,19 +276,28 @@ function renderSelect(){
   if(customStage){
     const s = customStage, b = document.createElement('button');
     b.className = 'stage-card custom';
-    b.innerHTML = `<span class="tag" style="background:#0b6b5f">선생님 코스</span><div class="num">🛠️ 선생님 코스</div><div class="ttl">${esc(s.title)}</div><div class="ds">${esc(s.short)}</div>`;
+    b.innerHTML = `<span class="tag" style="background:#0b6b5f">${s.concept}</span><div class="num">🛠️ ${s.concept}</div><div class="ttl">${esc(s.title)}</div><div class="ds">${esc(s.short)}</div>`;
     b.onclick = () => { SFX.click(); openStage(s.id); };
     g.appendChild(b);
   }
   // ④ 구조별 묶음 제목(깬 수)과 ▶ 이어서 하기(아직 못 깬 다음 스테이지)
   const vis = visibleStages(), GROUP = {seq:'① 순차', rep:'② 반복', if:'③ 선택', boss:'👑 보스전'};
-  const nextUp = vis.find(s => !save.stars[s.id] && !isLocked(s));
+  // 다 깼으면: 별 3개가 아닌 스테이지(정답을 본 곳은 2개가 끝이라 뺀다)에 다시 도전
+  const allClear = STAGES.every(s => save.stars[s.id]);
+  const nextUp = vis.find(s => !save.stars[s.id] && !isLocked(s)), more = !nextUp && vis.find(s => save.stars[s.id] < 3 && !save.peek[s.id]);
   const cb = $('#btnContinue');
-  cb.hidden = !nextUp;
-  if(nextUp){
-    cb.textContent = Object.keys(save.stars).length ? `▶ 이어서 하기 · ${stageName(nextUp)}` : `▶ ${stageName(nextUp)}부터 시작하기`;
-    cb.onclick = () => { SFX.click(); openStage(nextUp.id); };
+  cb.hidden = !nextUp && !more;
+  if(nextUp || more){
+    cb.textContent = nextUp ? (Object.keys(save.stars).length ? `▶ 이어서 하기 · ${stageName(nextUp)}` : `▶ ${stageName(nextUp)}부터 시작하기`) : `⭐ 별 더 받기 · ${stageName(more)}`;
+    cb.onclick = () => { SFX.click(); openStage((nextUp || more).id); };
   }
+  $('#allClear').hidden = !allClear;
+  if(allClear){
+    const left = STAGES.filter(s => save.stars[s.id] < 3).length;
+    $('#allClearTxt').textContent = left ? `⭐ 별 ${totalStars(save)} / ${STAGES.length * 3} · 별 3개가 아닌 스테이지 ${left}개에 다시 도전해 보세요` : `⭐ 별 ${STAGES.length * 3}개를 모두 모았어요! 이제 친구에게 도전장을 보내 볼까요?`;
+  }
+  $('#btnCourse2').hidden = !classSet.kidCourse;
+  $('#btnMyCourse').hidden = !classSet.kidCourse;
   let lastCc = null;
   vis.forEach(s => {
     if(s.cc !== lastCc){
@@ -292,7 +314,7 @@ function renderSelect(){
     b.innerHTML = `<span class="tag" style="background:${color}">${s.concept}</span>
       <div><span class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.no}</span>${s.predict ? '<span class="kind">🔮 코드 읽기</span>' : s.debug ? '<span class="kind dbg">🐞 디버깅</span>' : ''}</div>
       <div class="ttl">${s.title}</div><div class="ds">${s.short}</div>
-      <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span>${save.peek[s.id] ? '<span class="peek" aria-hidden="true" title="정답을 봤어요">🔑</span><span class="sr-only">, 정답을 봤어요</span>' : ''}</div>`;
+      <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span>${save.best[s.id] ? `<span class="mybest" title="내 최소 블록 수"><span class="sr-only">, 내 최소 블록 </span><span aria-hidden="true">🏅 </span>${save.best[s.id]}개</span>` : ''}${save.peek[s.id] ? '<span class="peek" aria-hidden="true" title="정답을 봤어요">🔑</span><span class="sr-only">, 정답을 봤어요</span>' : ''}</div>`;
     if(locked){
       b.querySelector('.stars').innerHTML = '🔒 <span class="lk">앞 스테이지를 깨면 열려요</span>';
       b.setAttribute('aria-disabled', 'true');
@@ -751,7 +773,8 @@ function openNextHint(){
   $('.info').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'});
 }
 /* 휴대폰: 미션 탭이 맨 아래에 있으니 🎯 미션 버튼(처음 들어올 땐 자동)으로 창을 띄운다 */
-const isPhone = () => matchMedia('(max-width:720px)').matches;
+const PHONE_MQ = '(max-width:720px), (orientation:landscape) and (max-height:500px)'; // 휴대폰 세로·가로
+const isPhone = () => matchMedia(PHONE_MQ).matches;
 function showMission(){
   showModal({title:`🎯 ${stageName(stage)} 미션`, html:`<div class="mtext">${missionHTML()}</div>`,
     buttons:[{text:'💡 힌트 보러 가기', fn:() => { $('.tab[data-tab="hint"]').click(); $('.info').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'}); }}, {text:'시작하기', primary:true}]});
@@ -918,6 +941,7 @@ function startRun(mode){
   if(stage.predict && !game.pick && mode !== 'replay'){ openPick(mode); return; } // 🔮 먼저 멈출 칸을 고른다
   if(!countBlocks()){ toast('먼저 블록을 넣어 프로그램을 만들어요!'); SFX.empty(); return; }
   coachNext('run');
+  $('#toast').classList.remove('show'); // 실행을 시작하면 남아 있던 알림은 닫아 카트를 가리지 않게
   ac();
   cancelPending();
   const replay = mode === 'replay';
@@ -1235,10 +1259,20 @@ function finishSuccess(){
   if(save.peek[stage.id] && stars > 2){ stars = 2; rules.push('🔑 정답을 본 스테이지라 별은 2개까지예요'); }
   if(stage.countFirst && !usesUntil()) rules.push('💡 숫자 횟수로 성공했어요. 길이가 더 길면 어떻게 될까요? 반복을 <b>‘' + stage.untilLabel + '’</b>로 바꿔 보세요');
   const before = rankOf(totalStars(save)), badgesBefore = BADGES.filter(([cc]) => badgeOn(save, cc));
+  const clearBefore = STAGES.every(s => save.stars[s.id]);
+  let best = ''; // 🏅 내 최소 블록 수 (예측 스테이지는 블록을 고칠 수 없어 빼고)
+  if(!stage.custom && !stage.predict){
+    const prev = save.best[stage.id];
+    if(!prev || n < prev) save.best[stage.id] = n;
+    best = prev && n < prev ? `<div class="reflect">🏅 <b>새 기록!</b> 블록 ${n}개로 성공했어요. 지난 기록(${prev}개)보다 ${prev - n}개 줄였어요.</div>`
+      : prev ? `<div class="reflect">🏅 내 최소 블록 기록: <b>${prev}개</b>${n > prev ? ` · 이번에는 ${n}개` : ''}</div>` : '';
+  }
   if(!stage.custom){ save.stars[stage.id] = Math.max(save.stars[stage.id] || 0, stars); persist(); }
+  const clearNow = !clearBefore && STAGES.every(s => save.stars[s.id]);
   renderRank();
   const after = rankOf(totalStars(save)), newBadges = BADGES.filter(([cc]) => badgeOn(save, cc) && !badgesBefore.some(b => b[0] === cc));
-  const cheer = (after !== before ? `<div class="reflect">🏅 새 칭호! ${after[1]} <b>${after[2]}</b></div>` : '') +
+  const cheer = best + (clearNow ? `<div class="reflect">🏆 <b>모든 스테이지를 깼어요!</b> 스테이지 목록에서 🎓 수료증을 인쇄할 수 있어요.</div>` : '') +
+    (after !== before ? `<div class="reflect">🏅 새 칭호! ${after[1]} <b>${after[2]}</b></div>` : '') +
     newBadges.map(([, name]) => `<div class="reflect">🎖️ <b>${name}</b> 배지를 받았어요! ${name} 스테이지를 모두 깼어요.</div>`).join('');
   SFX.win(); confetti();
   if(stage.random && game.auto > 1){ // 🔁 3번 연속 실행: 다음 길로 바로
@@ -1311,8 +1345,10 @@ function updateRunButtons(){
   $('#btnRun').textContent = st === 'phase2-ready' ? '▶ 2페이즈 시작!' : (st === 'running' && game.mode === 'step' ? '▶ 이어서 실행' : stage.predict && !game.pick ? '🔮 예측하고 실행' : '▶ 실행');
   $('#btnPick').disabled = busy; updatePick();
   $('#btnStep').disabled = st === 'ending';
-  $('#btnStep').textContent = st === 'running' && game.mode === 'run' ? '⏸ 잠깐 멈춤' : '👣 한 단계씩';
-  $('#btnStop').textContent = stage.boss && world && world.phase === 2 ? '⏹ 2페이즈 처음' : '⏹ 카트 처음 자리로';
+  const short = matchMedia('(max-width:1150px)').matches; // 태블릿: 도구줄이 한 줄에 들어가게 짧은 이름
+  $('#btnStep').textContent = st === 'running' && game.mode === 'run' ? '⏸ 잠깐 멈춤' : short ? '👣 한 단계' : '👣 한 단계씩';
+  $('#btnStop').textContent = stage.boss && world && world.phase === 2 ? '⏹ 2페이즈 처음' : short ? '⏹ 처음으로' : '⏹ 카트 처음 자리로';
+  $('#btnTriple').textContent = short ? '🔁 3연속' : '🔁 3번 연속 실행';
   $('#btnUndo').disabled = busy || !undoStack.length;
   // 휴대폰 아래 띠의 실행 단추도 같은 모습으로
   [['#mRun', '#btnRun'], ['#mStep', '#btnStep']].forEach(([m, b]) => { $(m).textContent = $(b).textContent.replace('👣 한 단계씩', '👣 한 단계'); $(m).disabled = $(b).disabled; });
@@ -1420,6 +1456,7 @@ function resize(){
   const m = mini.getBoundingClientRect(); MW = m.width; MH = m.height;
   mini.width = Math.round(MW * DPR); mini.height = Math.round(MH * DPR); mx.setTransform(DPR, 0, 0, DPR, 0, 0);
   drawMini(); measureHud();
+  if(stage) updateRunButtons(); // 화면 폭에 따라 단추 이름 길이를 바꾼다
 }
 function geom(){
   const tileW = Math.max(54, Math.min(110, W / 9.5));
@@ -1805,8 +1842,14 @@ function drawMini(){
   mx.fillText(ch.e, ox + world.col*ts + ts/2, oy + world.lane*lh + lh/2);
   if(stage.random && !world.ran){ // 실행하면 길이 새로 만들어지니 지금 지도는 예시
     mx.fillStyle = 'rgba(20,28,52,.78)'; mx.fillRect(ox, oy, ts*n, lh*3);
-    mx.fillStyle = '#fff'; mx.font = `bold ${Math.min(16, lh*0.6)}px sans-serif`; mx.textAlign = 'center'; mx.textBaseline = 'middle';
-    mx.fillText('🔀 실행하면 길이 새로 바뀌어요 (지금 지도는 예시)', ox + ts*n/2, oy + lh*1.5);
+    mx.fillStyle = '#fff'; mx.textAlign = 'center'; mx.textBaseline = 'middle';
+    // 좁은 지도에서는 짧은 문구로, 그래도 길면 글자를 줄여 잘리지 않게
+    const room = ts*n - 12;
+    let fs = Math.min(16, lh*0.6), txt = '🔀 실행하면 길이 새로 바뀌어요 (지금 지도는 예시)';
+    mx.font = `bold ${fs}px sans-serif`;
+    if(mx.measureText(txt).width > room){ txt = '🔀 길이 매번 바뀌어요 (예시 지도)'; }
+    while(fs > 9 && mx.measureText(txt).width > room){ fs--; mx.font = `bold ${fs}px sans-serif`; }
+    mx.fillText(txt, ox + ts*n/2, oy + lh*1.5);
   }
 }
 
@@ -1825,9 +1868,10 @@ function openStage(id){
   if(buggy) program = buildSolution(stage.debug);
   cursor = {key:'root', index:program.length}; streak = 0; randomCourse = null; failRun = 0; game.auto = 0;
   const chip = $('#gConcept');
-  chip.textContent = stage.boss ? '👑 보스전' : stage.custom ? '🛠️ 선생님 코스' : stage.concept + ' 구조';
+  chip.textContent = stage.boss ? '👑 보스전' : stage.custom ? '🛠️ ' + stage.concept : stage.concept + ' 구조';
   chip.className = 'chip ' + stage.cc;
-  $('#gTitle').textContent = (stage.custom ? '🛠️ 선생님 코스 · ' : stage.boss ? '' : `STAGE ${stage.no} · `) + stage.title;
+  $('#gTitle').textContent = (stage.custom ? `🛠️ ${stage.concept} · ` : stage.boss ? '' : `STAGE ${stage.no} · `) + stage.title;
+  setMini(miniOpen || !!stage.predict);
   show('screen-game');
   resetWorld(true);
   renderInfo(); renderPseudo(); refreshControls();

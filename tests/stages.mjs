@@ -836,7 +836,79 @@ await page.setViewportSize({ width: 1280, height: 900 });
 if (lp.prog > 500 || lp.ctrls > 50) problems.push(`노트북 화면 배치가 맞지 않음 (${JSON.stringify(lp)})`);
 await ev(() => { people.list = []; writeJSON(PEOPLE_KEY, people); switchWho(''); });
 
+// 59) 🏅 내 최소 블록 기록: 더 짧게 깨면 '새 기록', 스테이지 카드에 표시
+await ev(() => { closeModal(); people.list = ['기록']; writeJSON(PEOPLE_KEY, people); switchWho('기록'); writeJSON(COACH_KEY, 1); });
+const runTo = async (id, spec) => {
+  await ev(([id, spec]) => { closeModal(); openStage(id); closeModal(); program = buildSolution(spec); cursor = { key: 'root', index: program.length }; onProgramChanged(); game.speed = 15; startRun('run'); }, [id, spec]);
+  for (let i = 0; i < 400 && !(await modalTitle()); i++) await wait(25);
+  return ev(() => document.querySelector('#mbox').textContent);
+};
+const s3 = await ev(() => findStage(3).answer.spec);
+const bs1 = await runTo(3, flat(s3));
+const bs1n = await ev(() => save.best[3]);
+const bs2 = await runTo(3, s3);
+const bs3 = await ev(() => { closeModal(); renderSelect(); show('screen-select'); const c = [...document.querySelectorAll('.stage-card')].find(x => x.querySelector('.num')?.textContent === 'STAGE 6'); return { best: save.best[3], card: c && c.querySelector('.mybest')?.textContent, saved: loadSave('기록').best[3] }; });
+if (bs1n !== flat(s3).length || !bs2.includes('새 기록') || bs3.best !== 3 || !bs3.card?.includes('3개') || bs3.saved !== 3) problems.push(`내 최소 블록 기록이 맞지 않음 (${JSON.stringify({ bs1n, bs2: bs2.slice(0, 200), bs3 })})`);
+
+// 60) 🏆 모두 깨면: 축하·수료증 인쇄·별 더 받기 도전
+const ac1 = await ev(() => { save.stars = {}; STAGES.forEach(s => { if (s.id !== 1) save.stars[s.id] = 3; }); save.stars[2] = 2; persist(); renderSelect(); return !document.querySelector('#allClear').hidden; });
+const ac2 = await runTo(1, await ev(() => ANSWERS[1].spec));
+const ac3 = await ev(() => { closeModal(); renderSelect(); show('screen-select'); window.__pc = 0; window.print = () => { window.__pc++; }; document.querySelector('#btnCert').click();
+  return { shown: !document.querySelector('#allClear').hidden, txt: document.querySelector('#allClearTxt').textContent, cont: document.querySelector('#btnContinue').textContent, cert: document.querySelector('#printSheet').textContent, printed: window.__pc, kid: !document.querySelector('#btnCourse2').hidden }; });
+if (ac1 || !ac2.includes('모든 스테이지를 깼어요') || !ac3.shown || !ac3.txt.includes('다시 도전') || !ac3.cont.includes('별 더 받기') || !ac3.cont.includes('STAGE 2') || !ac3.cert.includes('수 료 증') || !ac3.cert.includes('기록') || ac3.printed !== 1 || ac3.kid)
+  problems.push(`모두 깬 뒤 화면이 맞지 않음 (${JSON.stringify({ ac1, ac2: ac2.slice(0, 120), ac3: { ...ac3, cert: ac3.cert.slice(0, 80) } })})`);
+
+// 61) 🛠️ 학생 코스 만들기: 수업 설정에서 켜면 학생 목록에 생기고, 링크를 열면 '친구 코스'
+await ev(() => { classSettings(); });
+await page.click('#tgKid');
+const kc1 = await ev(() => { closeModal(); renderSelect(); return { set: classSet.kidCourse, saved: readJSON(CLASS_KEY).kidCourse, btn: !document.querySelector('#btnMyCourse').hidden, ac: !document.querySelector('#btnCourse2').hidden }; });
+await page.click('#btnMyCourse');
+const kc2 = await ev(() => ({ t: document.querySelector('#mbox h2').textContent, lab: document.querySelector('.ce-url').textContent, url: document.querySelector('#ceUrl').value }));
+const kc3 = await ev(u => { closeModal(); const c = cleanCourse(JSON.parse(b64d(new URL(u).searchParams.get('course')))); const st = courseToStage(c); return { w: c.w, concept: st.concept, title: c.t, teacher: !!readJSON(COURSE_KEY) && readJSON(COURSE_KEY).w }; }, kc2.url);
+await ev(() => { classSet.kidCourse = false; saveClass(); renderSelect(); });
+if (!kc1.set || !kc1.saved || !kc1.btn || !kc1.ac || kc2.t !== '🛠️ 내 코스 만들기' || !kc2.lab.includes('친구에게') || kc3.w !== 'k' || kc3.concept !== '친구 코스' || kc3.title !== '친구 코스' || kc3.teacher)
+  problems.push(`학생 코스 만들기가 맞지 않음 (${JSON.stringify({ kc1, kc2: { ...kc2, url: kc2.url.slice(0, 40) }, kc3 })})`);
+
+// 62) 휴대폰 가로(844×390): 왼쪽 게임 화면 · 오른쪽 프로그램 · 아래 한 줄 띠
+await page.setViewportSize({ width: 844, height: 390 });
+await ev(() => { closeModal(); openStage(3); closeModal(); program = buildSolution(['forward', 'jump']); onProgramChanged(); scrollTo(0, 0); });
+await wait(200);
+const ld = await ev(() => { const q = s => document.querySelector(s).getBoundingClientRect(), g = q('.stage-wrap'), p = q('#program'), bar = q('.palette'), r = q('#mRun');
+  return { gameLeft: g.right < innerWidth / 2 + 40, progRight: p.left > innerWidth / 2 - 40, progTop: Math.round(p.top), barBottom: Math.round(bar.bottom), barH: Math.round(bar.height), run: r.height > 30 && r.top >= bar.top, over: document.documentElement.scrollWidth - innerWidth, phone: isPhone(), map: getComputedStyle(document.querySelector('#mini')).display }; });
+if (!ld.gameLeft || !ld.progRight || ld.progTop > 250 || ld.barBottom !== 390 || ld.barH > 90 || !ld.run || ld.over > 1 || !ld.phone || ld.map !== 'none') problems.push(`휴대폰 가로 배치가 맞지 않음 (${JSON.stringify(ld)})`);
+
+// 63) 작은 휴대폰(360×640): 제목줄 한 줄, 코스 지도는 접었다 펼치기(예측 스테이지는 펼침), 알림은 코스 아래쪽
+await page.setViewportSize({ width: 360, height: 640 });
+await ev(() => { closeModal(); openStage(9); closeModal(); scrollTo(0, 0); });
+await wait(200);
+const sp1 = await ev(() => { const t = s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top + r.height / 2; };
+  return { row: Math.abs(t('#btnBackSelect') - t('#btnSound')) < 4 && Math.abs(t('#btnSound') - t('#btnHintM')) < 4, map: getComputedStyle(document.querySelector('#mini')).display, tg: document.querySelector('#miniTg').getAttribute('aria-expanded') }; });
+await page.click('#miniTg'); await wait(200);
+const sp2 = await ev(() => ({ h: Math.round(document.querySelector('#mini').getBoundingClientRect().height), tg: document.querySelector('#miniTg').getAttribute('aria-expanded') }));
+await page.click('#miniTg');
+await ev(() => { openStage(15); closeModal(); });
+const sp3 = await ev(() => getComputedStyle(document.querySelector('#mini')).display);
+await ev(() => { save.programs[3] = ['forward']; persist(); openStage(3); closeModal(); });
+const sp4 = await ev(() => { const t = document.querySelector('#toast').getBoundingClientRect(), w = document.querySelector('.stage-wrap').getBoundingClientRect(); return { show: document.querySelector('#toast').classList.contains('show'), low: t.top > w.top + w.height / 2, inside: t.bottom <= w.bottom + 1 }; });
+await ev(() => { game.speed = 950; startRun('run'); });
+const sp5 = await ev(() => document.querySelector('#toast').classList.contains('show'));
+await ev(() => stopRun());
+if (!sp1.row || sp1.map !== 'none' || sp1.tg !== 'false' || sp2.h < 40 || sp2.tg !== 'true' || sp3 === 'none' || !sp4.show || !sp4.low || !sp4.inside || sp5)
+  problems.push(`작은 휴대폰 화면이 맞지 않음 (${JSON.stringify({ sp1, sp2, sp3, sp4, sp5 })})`);
+
+// 64) 태블릿 세로(768×1024): 제목줄·도구줄이 한 줄, 미션·힌트 단추
+await page.setViewportSize({ width: 768, height: 1024 });
+await ev(() => { closeModal(); openStage(9); closeModal(); scrollTo(0, 0); });
+await wait(200);
+const tb = await ev(() => { const t = s => { const r = document.querySelector(s).getBoundingClientRect(); return r.top + r.height / 2; };
+  return { top: Math.abs(t('#btnBackSelect') - t('#btnSound')) < 4 && Math.abs(t('#btnMission') - t('#btnSound')) < 4, ctrls: new Set([...document.querySelectorAll('.ctrls > *')].filter(e => e.offsetParent).map(e => Math.round(e.getBoundingClientRect().top))).size,
+    stop: document.querySelector('#btnStop').textContent, map: getComputedStyle(document.querySelector('#mini')).display, h2: Math.round(document.querySelector('.palette h2').getBoundingClientRect().height) }; });
+await page.setViewportSize({ width: 1280, height: 900 });
+const tb2 = await ev(() => { updateRunButtons(); return document.querySelector('#btnStop').textContent; });
+if (!tb.top || tb.ctrls !== 1 || tb.stop !== '⏹ 처음으로' || tb.map === 'none' || tb2 !== '⏹ 카트 처음 자리로') problems.push(`태블릿 화면이 맞지 않음 (${JSON.stringify({ tb, tb2 })})`);
+await ev(() => { closeModal(); people.list = []; writeJSON(PEOPLE_KEY, people); switchWho(''); });
+
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
