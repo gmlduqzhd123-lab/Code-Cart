@@ -138,8 +138,11 @@ if (m.curTop < 0 || m.curBottom > m.barTop) problems.push(`휴대폰: 블록을 
 if (m.overflow > 1) problems.push(`휴대폰: 게임 화면이 옆으로 ${m.overflow}px 넘침`);
 await ev(() => { game.speed = 950; startRun('run'); });
 await wait(400);
-const run = await ev(() => ({ hidden: document.querySelector('.palette').getBoundingClientRect().top >= innerHeight - 1, sticky: getComputedStyle(document.querySelector('.stage-wrap')).position === 'sticky' }));
-if (!run.hidden || !run.sticky) problems.push(`휴대폰: 실행 중에 띠를 숨기고 게임 화면을 위에 붙이지 못함 (${JSON.stringify(run)})`);
+// 실행 중: 블록 버튼은 숨기고, 아래 띠에는 실행 단추(⏸·⏹)만 남긴다
+const run = await ev(() => { const r = document.querySelector('.mrun').getBoundingClientRect();
+  return { hidden: getComputedStyle(document.querySelector('#palette')).display === 'none', sticky: getComputedStyle(document.querySelector('.stage-wrap')).position === 'sticky',
+    mrun: r.height > 30 && r.bottom <= innerHeight + 1, mstep: document.querySelector('#mStep').textContent, stop: !document.querySelector('#mStop').disabled, top: Math.round(document.querySelector('.palette').getBoundingClientRect().top) }; });
+if (!run.hidden || !run.sticky || !run.mrun || !run.mstep.includes('멈춤') || !run.stop || run.top < 600) problems.push(`휴대폰: 실행 중에 블록을 숨기고 실행 단추만 아래에 남기지 못함 (${JSON.stringify(run)})`);
 await ev(() => stopRun());
 // 휴대폰 제목줄은 두 줄 이내, 소리는 아이콘만, 🎯 미션 버튼·처음 들어올 때 미션 창
 const top = await ev(() => {
@@ -598,9 +601,10 @@ const pr2 = await ev(() => document.body.classList.contains('present'));
 if (k1s.state !== 'running' || k1s.mode !== 'run' || k2s !== 'step' || k3s !== 'idle' || k4s.state !== 'running' || k4s.mode !== 'step' || !pr1.on || pr1.pal !== 'none' || pr1.h < 400 || pr2)
   problems.push(`단축키·크게 보기가 맞지 않음 (${JSON.stringify({ k1s, k2s, k3s, k4s, pr1, pr2 })})`);
 
-// 44) 선생님 비밀번호를 정하면 📋 모두의 기록도 비밀번호를 묻는다
+// 44) 선생님 비밀번호를 정하면 📋 모두의 기록도 비밀번호를 묻는다 (📘 선생님 메뉴 안에 있다)
 await ev(() => { closeModal(); classSet.pin = '4321'; saveClass(); settingsOpenUntil = 0; renderSelect(); show('screen-select'); });
-await page.click('#btnBoard');
+await page.click('#btnTeacher2');
+await page.click('[data-tm="board"]');
 const lk1 = await modalTitle();
 await page.fill('#pinIn', '4321'); await page.click('#mbox .mbtn.primary');
 const lk2 = await modalTitle();
@@ -610,15 +614,16 @@ if (lk1 !== '🔑 선생님 비밀번호' || lk2 !== '📋 모두의 기록') pr
 // 45) 🎪 체험 모드(?mode=demo): 이름·기록 단추를 숨기고, 브라우저에 아무것도 저장하지 않는다
 const before = await ev(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
 await page.goto(url + '?mode=demo', { waitUntil: 'load' });
-const dm = await ev(() => ({ who: getComputedStyle(document.querySelector('.who')).display, board: getComputedStyle(document.querySelector('#btnBoard')).display, note: !document.querySelector('#demoNote').hidden, stars: totalStars(save) }));
+const dm = await ev(() => ({ who: getComputedStyle(document.querySelector('.who')).display, board: (teacherMenu(), !!document.querySelector('[data-tm="board"]') || !!document.querySelector('[data-tm="reset"]')), note: !document.querySelector('#demoNote').hidden, stars: totalStars(save) }));
 await play(1);
+await ev(() => closeModal());
 const dm2 = await ev(() => ({ star: save.stars[1], guide: (teacherGuide(), [...document.querySelectorAll('#mbox .mbtn')].some(b => b.textContent.includes('모두의 기록'))) }));
 await ev(() => closeModal());
 const after2 = await ev(() => JSON.stringify(Object.keys(localStorage).sort().map(k => [k, localStorage.getItem(k)])));
 await page.reload({ waitUntil: 'load' });
 const dm3 = await ev(() => save.stars[1] || 0);
 await page.goto(url, { waitUntil: 'load' });
-if (dm.who !== 'none' || dm.board !== 'none' || !dm.note || dm.stars !== 0 || dm2.star !== 3 || dm2.guide || after2 !== before || dm3 !== 0) problems.push(`체험 모드가 맞지 않음 (${JSON.stringify({ dm, dm2, same: after2 === before, dm3 })})`);
+if (dm.who !== 'none' || dm.board || !dm.note || dm.stars !== 0 || dm2.star !== 3 || dm2.guide || after2 !== before || dm3 !== 0) problems.push(`체험 모드가 맞지 않음 (${JSON.stringify({ dm, dm2, same: after2 === before, dm3 })})`);
 
 // 46) 기록 보호: 7일 넘게 백업하지 않으면 모두의 기록에 알림, 백업하면 사라진다
 await ev(() => { closeModal(); people.list = ['가']; writeJSON(PEOPLE_KEY, people); writeJSON(saveKey('가'), { stars: { 1: 3 } }); localStorage.removeItem(BACKUP_AT_KEY); window.__dl = []; download = (n, t) => window.__dl.push([n, t]); });
@@ -744,7 +749,94 @@ await ev(() => { localStorage.removeItem(VIEW_KEY); });
 await page.reload({ waitUntil: 'load' });
 if (!vw.big || !vw.con || !vw.saved.big || !vw2.big || !vw2.con || await ev(() => document.body.classList.contains('v-big'))) problems.push(`보기 설정이 맞지 않음 (${JSON.stringify({ vw, vw2 })})`);
 
+// 53) UI/UX: ▲▼✕는 고른 블록에만 (44px 이상), 못 쓰는 블록은 흐리게 + 누르면 이유
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.mouse.move(0, 0);
+await ev(() => { closeModal(); people.list = ['코치']; writeJSON(PEOPLE_KEY, people); switchWho('코치'); writeJSON(COACH_KEY, 1); openStage(1); program = buildSolution(['forward', 'jump']); selBlock = 0; onProgramChanged(); });
+const pc1 = await ev(() => Math.round(document.querySelector('#program .phead .pctl').getBoundingClientRect().width));
+await page.click('#program .phead .picon');
+const pc2 = await ev(() => { const h = document.querySelector('#program .phead.sel'); const r = h && h.querySelector('.pctl button').getBoundingClientRect(); return { sel: document.querySelectorAll('#program .phead.sel').length, w: r && Math.round(r.width), h: r && Math.round(r.height) }; });
+await ev(() => { openStage(3); program = buildSolution(['forward', 'forward', 'forward', 'forward', 'forward', 'forward']); cursor = { key: 'root', index: 6 }; onProgramChanged(); });
+const off1 = await ev(() => ({ off: document.querySelectorAll('#palette .pal-btn.off').length, all: document.querySelectorAll('#palette .pal-btn').length, aria: document.querySelector('#palette .pal-btn').getAttribute('aria-disabled'), dis: document.querySelector('#palette .pal-btn').disabled }));
+await ev(() => document.querySelector('#palette .pal-btn').click()); // aria-disabled라 Playwright는 '못 누름'으로 본다
+const off2 = await ev(() => ({ toast: document.querySelector('#toast').textContent, n: countBlocks() }));
+if (pc1 > 1 || pc2.sel !== 1 || pc2.w < 44 || off1.off !== off1.all || off1.aria !== 'true' || off1.dis || !off2.toast.includes('최대') || off2.n !== 6)
+  problems.push(`고른 블록 ▲▼✕·흐린 블록 안내가 맞지 않음 (${JSON.stringify({ pc1, pc2, off1, off2 })})`);
+
+// 54) ⑨ 성공 창: 못 받은 별의 다음 목표와 '⭐ 별 더 받기 도전'
+const flat = spec => spec.flatMap(s => typeof s === 'string' ? [s] : s[0] === 'repeat' ? Array(s[1]).fill(0).flatMap(() => flat(s[2])) : [s]);
+await ev(spec => { openStage(3); program = buildSolution(spec); cursor = { key: 'root', index: program.length }; onProgramChanged(); game.speed = 15; startRun('run'); }, flat(await ev(() => findStage(3).answer.spec)));
+for (let i = 0; i < 400 && !(await modalTitle()); i++) await wait(25);
+const sg1 = await ev(() => ({ t: document.querySelector('#mbox h2').textContent, txt: document.querySelector('#mbox').textContent, btns: [...document.querySelectorAll('#mbox .mbtn')].map(b => b.textContent) }));
+await page.click('#mbox .mbtn:has-text("별 더 받기")');
+const sg2 = await ev(() => ({ state: game.state, toast: document.querySelector('#toast').textContent, open: document.querySelector('#modal').classList.contains('show') }));
+if (!sg1.t.includes('결승선') || !/블록을 \d+개 더 줄이면 ⭐/.test(sg1.txt) || !sg1.btns.includes('⭐ 별 더 받기 도전') || sg1.btns.includes('🔧 프로그램 다듬기') || sg2.state !== 'idle' || !sg2.toast.includes('🎯') || sg2.open)
+  problems.push(`성공 창 다음 목표가 맞지 않음 (${JSON.stringify({ sg1, sg2 })})`);
+
+// 55) ⑧ STAGE 1 처음 안내: ① 블록 넣기 → ② ▶ 실행 → ③ 결과, 한 번만
+await ev(() => { closeModal(); save.stars = {}; save.programs = {}; persist(); localStorage.removeItem(COACH_KEY); openStage(1); game.speed = 950; });
+const co1 = await ev(() => ({ on: !document.querySelector('#coach').hidden, t: document.querySelector('#coachTxt').textContent, hl: document.querySelector('#palette').classList.contains('coach-on') }));
+await page.click('#palette .pal-btn[data-type="forward"]');
+const co2 = await ev(() => { const a = document.querySelector('#coach').getBoundingClientRect(), b = document.querySelector('#btnRun').getBoundingClientRect();
+  return { t: document.querySelector('#coachTxt').textContent, hl: document.querySelector('#btnRun').classList.contains('coach-on'), over: !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom) }; });
+await page.click('#btnRun');
+const co3 = await ev(() => document.querySelector('#coachTxt').textContent);
+await page.click('#coachX');
+await ev(() => { stopRun(); program = []; save.programs = {}; persist(); openStage(1); });
+const co4 = await ev(() => ({ hidden: document.querySelector('#coach').hidden, done: readJSON(COACH_KEY) }));
+if (!co1.on || !co1.t.startsWith('①') || !co1.hl || !co2.t.startsWith('②') || !co2.hl || co2.over || !co3.startsWith('③') || !co4.hidden || co4.done !== 1)
+  problems.push(`처음 안내가 맞지 않음 (${JSON.stringify({ co1, co2, co3, co4 })})`);
+
+// 56) ⑥ 📘 선생님 메뉴: 선생님 기능이 모여 있고, 🧹 기록 지우기는 비밀번호를 묻는다
+await ev(() => { closeModal(); save.stars = { 1: 3 }; persist(); classSet.pin = '1357'; saveClass(); settingsOpenUntil = 0; renderSelect(); show('screen-select'); });
+const sb = await ev(() => [...document.querySelectorAll('.sel-bottom button')].filter(b => b.offsetParent).map(b => b.id));
+await page.click('#btnTeacher2');
+const tm = await ev(() => [...document.querySelectorAll('#mbox .tm-btn')].map(b => b.dataset.tm).join());
+await page.click('[data-tm="reset"]');
+const tr1 = await modalTitle();
+await page.fill('#pinIn', '1357'); await page.click('#mbox .mbtn.primary');
+const tr2 = await modalTitle();
+await page.click('#mbox .mbtn.primary');
+const tr3 = await ev(() => ({ stars: totalStars(save), open: document.querySelector('#modal').classList.contains('show') }));
+await ev(() => { classSet.pin = ''; saveClass(); });
+if (sb.join() !== 'btnBackTitle,btnShare,btnView2,btnTeacher2' || tm !== 'set,board,course,print,reset,guide' || tr1 !== '🔑 선생님 비밀번호' || tr2 !== '🧹 기록 지우기' || tr3.stars !== 0 || tr3.open)
+  problems.push(`선생님 메뉴가 맞지 않음 (${JSON.stringify({ sb, tm, tr1, tr2, tr3 })})`);
+
+// 57) 휴대폰(390×664): 첫 화면 출발하기가 한눈에, 스테이지 목록 2줄·이어서 하기, 아래 띠 실행 단추, 💡 힌트 창
+await page.setViewportSize({ width: 390, height: 664 });
+await ev(() => { closeModal(); writeJSON(COACH_KEY, 1); save.stars = { 1: 3, 2: 2 }; persist(); show('screen-title'); scrollTo(0, 0); });
+const ph1 = await ev(() => Math.round(document.querySelector('#btnStart').getBoundingClientRect().bottom));
+await ev(() => { renderSelect(); show('screen-select'); scrollTo(0, 0); });
+const ph2 = await ev(() => ({ cont: document.querySelector('#btnContinue').textContent, vis: !document.querySelector('#btnContinue').hidden, heads: document.querySelectorAll('.sg-head').length, cols: getComputedStyle(document.querySelector('#stageGrid')).gridTemplateColumns.split(' ').length,
+  kinds: document.querySelectorAll('.stage-card .kind').length, h: document.documentElement.scrollHeight }));
+await page.click('#btnContinue');
+const ph3 = await ev(() => ({ id: stage.id, game: document.querySelector('#screen-game').classList.contains('active') }));
+await ev(() => { closeModal(); program = buildSolution(['forward']); onProgramChanged(); updateRunButtons(); });
+const ph4 = await ev(() => { const r = document.querySelector('#mRun').getBoundingClientRect(), t = document.querySelector('.topbar');
+  return { run: r.bottom <= innerHeight && r.height >= 36, top: getComputedStyle(document.querySelector('#btnRun')).display, txt: document.querySelector('#mStep').textContent, help: document.querySelector('details.help').open,
+    rows: Math.round(document.querySelector('#btnBackSelect').getBoundingClientRect().top) === Math.round(document.querySelector('#btnHintM').getBoundingClientRect().top) }; });
+await page.click('#btnHintM');
+const ph5 = await modalTitle();
+await page.click('#hintModalBox .hint-btn');
+const ph6 = await ev(() => ({ n: document.querySelectorAll('#hintModalBox .hint').length, pane: document.querySelectorAll('#tab-hint .hint').length }));
+await ev(() => closeModal());
+await page.click('#mRun'); await wait(150);
+const ph7 = await ev(() => game.state);
+await ev(() => { stopRun(); });
+await page.setViewportSize({ width: 1280, height: 900 });
+if (ph1 > 664 || !ph2.vis || !ph2.cont.includes('이어서') || !ph2.cont.includes('STAGE 3') || ph2.heads !== 4 || ph2.cols !== 2 || ph2.kinds !== 6 || ph2.h > 2200 || ph3.id !== 11 || !ph3.game
+    || !ph4.run || ph4.top !== 'none' || ph4.txt !== '👣 한 단계' || ph4.help || !ph4.rows || ph5 !== '💡 힌트' || ph6.n !== 1 || ph6.pane !== 1 || ph7 === 'idle')
+  problems.push(`휴대폰 화면이 맞지 않음 (${JSON.stringify({ ph1, ph2, ph3, ph4, ph5, ph6, ph7 })})`);
+
+// 58) 세로가 짧은 노트북(1366×768): 도구줄 한 줄, 프로그램이 스크롤 없이 보인다
+await page.setViewportSize({ width: 1366, height: 768 });
+await ev(() => { openStage(3); closeModal(); scrollTo(0, 0); });
+const lp = await ev(() => ({ prog: Math.round(document.querySelector('#program').getBoundingClientRect().top), ctrls: Math.round(document.querySelector('.ctrls').getBoundingClientRect().height) }));
+await page.setViewportSize({ width: 1280, height: 900 });
+if (lp.prog > 500 || lp.ctrls > 50) problems.push(`노트북 화면 배치가 맞지 않음 (${JSON.stringify(lp)})`);
+await ev(() => { people.list = []; writeJSON(PEOPLE_KEY, people); switchWho(''); });
+
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');

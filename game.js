@@ -194,7 +194,49 @@ const SFX = {
 };
 
 /* ---------------- 화면 전환 ---------------- */
-function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); if(id === 'screen-game') resize(); }
+function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); if(id === 'screen-game') resize(); else if(coachStep === 3) coachDone(); else coachHide(); }
+
+/* ---------- 처음 온 친구 3단계 안내 (STAGE 1에서 한 번만) ---------- */
+const COACH_KEY = 'codeKartRacer.coach';
+let coachStep = 0, coachTimer = 0;
+const COACH_TXT = [, '① 아래 블록을 눌러 <b>내 프로그램</b>에 넣어 보세요', '② <b>▶ 실행</b>을 눌러 카트를 움직여 보세요', '③ 카트가 블록대로 움직여요. <b>결승선</b>에 닿으면 성공!'];
+function coachTarget(){
+  if(coachStep === 1) return $('#palette');
+  if(coachStep === 2) return isPhone() ? $('#mRun') : $('#btnRun');
+  return $('#game');
+}
+function coachPlace(){
+  const box = $('#coach'), t = coachTarget(); if(box.hidden || !t) return;
+  const r = t.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+  let top = r.bottom + 10 + bh <= vh ? r.bottom + 10 : Math.max(8, r.top - bh - 10); // 대상을 가리지 않게 아래, 안 되면 위
+  if(coachStep === 1 && !isPhone() && r.bottom + 10 + bh > vh) top = Math.min(Math.max(8, r.top), vh - bh - 8), box.style.left = Math.min(vw - bw - 8, r.right + 12) + 'px'; // 넓은 화면에서 아래 자리가 없으면 블록 칸 오른쪽
+  else if(coachStep === 1 && !isPhone()) box.style.left = Math.max(8, r.left) + 'px';
+  else box.style.left = Math.max(8, Math.min(vw - bw - 8, r.left + r.width / 2 - bw / 2)) + 'px';
+  box.style.top = top + 'px';
+}
+function coachShow(step){
+  coachStep = step; clearTimeout(coachTimer);
+  document.querySelectorAll('.coach-on').forEach(e => e.classList.remove('coach-on'));
+  $('#coachTxt').innerHTML = COACH_TXT[step];
+  $('#coach').hidden = false;
+  const t = coachTarget(); if(t) t.classList.add('coach-on');
+  coachPlace();
+  if(step === 3) coachTimer = setTimeout(coachDone, 5000);
+}
+function coachHide(){
+  clearTimeout(coachTimer); $('#coach').hidden = true;
+  document.querySelectorAll('.coach-on').forEach(e => e.classList.remove('coach-on'));
+}
+function coachDone(){ coachStep = 0; coachHide(); writeJSON(COACH_KEY, 1); }
+function coachStart(){ if(stage && stage.id === 1 && !stage.custom && !save.stars[1] && !readJSON(COACH_KEY) && !program.length) coachShow(1); }
+function coachNext(ev){ // ev: 'insert' 블록을 넣음, 'run' 실행을 시작함
+  if(!coachStep) return;
+  if(ev === 'insert' && coachStep === 1) coachShow(2);
+  else if(ev === 'run' && coachStep <= 2) coachShow(3);
+}
+$('#coachX').onclick = () => { SFX.click(); coachDone(); };
+addEventListener('resize', coachPlace);
+addEventListener('scroll', coachPlace, {passive:true, capture:true});
 
 function renderChars(){
   const box = $('#chars'); box.innerHTML = '';
@@ -225,13 +267,30 @@ function renderSelect(){
     b.onclick = () => { SFX.click(); openStage(s.id); };
     g.appendChild(b);
   }
-  visibleStages().forEach(s => {
+  // ④ 구조별 묶음 제목(깬 수)과 ▶ 이어서 하기(아직 못 깬 다음 스테이지)
+  const vis = visibleStages(), GROUP = {seq:'① 순차', rep:'② 반복', if:'③ 선택', boss:'👑 보스전'};
+  const nextUp = vis.find(s => !save.stars[s.id] && !isLocked(s));
+  const cb = $('#btnContinue');
+  cb.hidden = !nextUp;
+  if(nextUp){
+    cb.textContent = Object.keys(save.stars).length ? `▶ 이어서 하기 · ${stageName(nextUp)}` : `▶ ${stageName(nextUp)}부터 시작하기`;
+    cb.onclick = () => { SFX.click(); openStage(nextUp.id); };
+  }
+  let lastCc = null;
+  vis.forEach(s => {
+    if(s.cc !== lastCc){
+      lastCc = s.cc;
+      const list = vis.filter(x => x.cc === s.cc), won = list.filter(x => save.stars[x.id]).length;
+      const h = document.createElement('div'); h.className = 'sg-head';
+      h.innerHTML = `<span>${GROUP[s.cc] || s.concept}</span><span class="sg-n">${won} / ${list.length} 깸</span>`;
+      g.appendChild(h);
+    }
     const b = document.createElement('button');
     const locked = isLocked(s);
     b.className = 'stage-card' + (s.boss ? ' boss' : '') + (locked ? ' locked' : '');
     const color = {seq:'var(--move)', rep:'var(--rep)', if:'var(--if)', boss:'#8b3fd9'}[s.cc];
     b.innerHTML = `<span class="tag" style="background:${color}">${s.concept}</span>
-      <div class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.no}</div>
+      <div><span class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.no}</span>${s.predict ? '<span class="kind">🔮 코드 읽기</span>' : s.debug ? '<span class="kind dbg">🐞 디버깅</span>' : ''}</div>
       <div class="ttl">${s.title}</div><div class="ds">${s.short}</div>
       <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span>${save.peek[s.id] ? '<span class="peek" aria-hidden="true" title="정답을 봤어요">🔑</span><span class="sr-only">, 정답을 봤어요</span>' : ''}</div>`;
     if(locked){
@@ -247,7 +306,7 @@ function renderSelect(){
    프로그램(블록) 편집기
    ========================================================= */
 let stage = STAGES[0];
-let program = [], cursor = {key:'root', index:0}, uid = 1, labels = {};
+let program = [], cursor = {key:'root', index:0}, uid = 1, labels = {}, selBlock = 0; // selBlock: 마지막으로 누른 블록 (▲▼✕를 보여 준다)
 
 function newBlock(type){
   const b = {id: uid++, type};
@@ -314,9 +373,9 @@ function undo(){
 }
 
 function insertBlock(type){
-  if(!editable()) return;
+  if(!editable()){ if(!stage.predict){ toast('▶ 실행 중에는 블록을 바꿀 수 없어요. ⏹ 처음 자리로 돌아가면 고칠 수 있어요'); SFX.empty(); } return; }
   if(stage.maxBlocks && countBlocks() >= stage.maxBlocks){ toast(`블록은 최대 ${stage.maxBlocks}개까지! 🔁 반복을 써 보세요`); SFX.empty(); return; }
-  snapshot();
+  snapshot(); coachNext('insert');
   let list = getList(cursor.key);
   if(!list){ cursor = {key:'root', index:program.length}; list = program; }
   const b = newBlock(type);
@@ -332,11 +391,12 @@ function insertBlock(type){
 /* 블록을 넣은 자리(노란 점선)가 화면과 프로그램 칸 안에 보이게 */
 function revealCursor(){ const c = document.querySelector('#program .cursor'); if(c) c.scrollIntoView({block:'nearest', behavior: reduceMotion ? 'auto' : 'smooth'}); }
 /* 키보드로 넣을 자리를 정했으면 바로 명령 블록을 고를 수 있게 초점을 옮긴다 */
-function focusPalette(){ const b = document.querySelector('#palette .pal-btn:not(:disabled)'); if(b) b.focus({preventScroll:true}); }
+function focusPalette(){ const b = document.querySelector('#palette .pal-btn:not(.off)'); if(b) b.focus({preventScroll:true}); }
 function removeBlock(id){
   const p = findParent(id); if(!p) return;
   snapshot();
   const [gone] = p.list.splice(p.index, 1);
+  if(selBlock === id) selBlock = 0;
   if(!getList(cursor.key)) cursor = {key:p.key, index:p.index};
   else if(cursor.key === p.key && cursor.index > p.index) cursor.index--;
   SFX.click(); onProgramChanged();
@@ -364,7 +424,7 @@ function moveBlock(id, dir){
   if(!dest) return;
   snapshot();
   const [b] = p.list.splice(p.index, 1);
-  getList(dest.key).splice(dest.index, 0, b);
+  getList(dest.key).splice(dest.index, 0, b); selBlock = b.id;
   cursor = {key:dest.key, index:dest.index + 1};
   SFX.click(); onProgramChanged(); revealCursor();
   if(msg) toast(msg); else announce(dir < 0 ? '위로 옮겼어요' : '아래로 옮겼어요');
@@ -498,7 +558,7 @@ function renderBlock(b, key, idx, lab){
   const info = ACT[b.type];
   const el = document.createElement('div');
   el.className = 'pblock t-' + CAT_CLASS[info.cat]; el.dataset.idx = idx;
-  const head = document.createElement('div'); head.className = 'phead'; head.dataset.id = b.id;
+  const head = document.createElement('div'); head.className = 'phead' + (b.id === selBlock ? ' sel' : ''); head.dataset.id = b.id;
   const name = b.type === 'repeat' ? '반복하기' : b.type === 'if' ? '만약' : info.text;
   head.innerHTML = `<button type="button" class="pnum" data-focus="num:${b.id}" aria-label="${lab}: ${name}, 누르면 이 블록 아래가 넣을 자리">${lab}</button><span class="picon" aria-hidden="true">${info.icon}</span>`;
 
@@ -532,7 +592,7 @@ function renderBlock(b, key, idx, lab){
   });
   head.appendChild(ctl);
   head.addEventListener('pointerdown', e => dragDown(e, {id:b.id}));
-  head.onclick = e => { e.stopPropagation(); if(!editable()) return; cursor = {key, index:idx + 1}; SFX.click(); renderProgram();
+  head.onclick = e => { e.stopPropagation(); if(!editable()) return; cursor = {key, index:idx + 1}; selBlock = b.id; SFX.click(); renderProgram();
     if(e.detail === 0){ announce(`${lab}번 블록 아래에 넣을 준비가 됐어요. 명령 블록을 고르세요`); focusPalette(); } };
   el.appendChild(head);
 
@@ -569,7 +629,8 @@ function renderPalette(){
       const a = ACT[t], b = document.createElement('button');
       b.className = 'pal-btn c-' + CAT_CLASS[a.cat];
       b.innerHTML = `<span class="pi" aria-hidden="true">${a.icon}</span><span>${a.text}<small>${a.desc}</small></span>`; b.dataset.type = t;
-      b.disabled = !editable() || full;
+      const off = !editable() || !!full; // 못 쓸 때도 누르면 이유를 알려 준다
+      b.classList.toggle('off', off); b.setAttribute('aria-disabled', String(off));
       b.onclick = () => insertBlock(t);
       b.addEventListener('pointerdown', e => dragDown(e, {type:t}));
       g.appendChild(b);
@@ -577,7 +638,7 @@ function renderPalette(){
     box.appendChild(g);
   });
   // 휴대폰 아래 띠에서 옆으로 더 있으면 오른쪽 끝을 흐리게
-  if(ft){ const t = box.querySelector(`[data-type="${ft}"]`); if(t && !t.disabled) t.focus({preventScroll:true}); }
+  if(ft){ const t = box.querySelector(`[data-type="${ft}"]`); if(t) t.focus({preventScroll:true}); }
   const more = () => box.classList.toggle('more', box.scrollLeft + box.clientWidth < box.scrollWidth - 4);
   box.onscroll = more; requestAnimationFrame(more);
 }
@@ -696,13 +757,12 @@ function showMission(){
     buttons:[{text:'💡 힌트 보러 가기', fn:() => { $('.tab[data-tab="hint"]').click(); $('.info').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'}); }}, {text:'시작하기', primary:true}]});
 }
 let hintShown = 0, failRun = 0; // failRun: 이 스테이지에서 연속으로 실패한 횟수
-function renderHints(){
-  const box = $('#tab-hint');
+function renderHints(box = $('#tab-hint')){ // box: 힌트를 그릴 곳 (휴대폰 💡 힌트 창도 같은 함수를 쓴다)
   box.innerHTML = stage.hints.slice(0, hintShown).map((h, i) => `<div class="hint"><b>힌트 ${i+1}</b><br>${h}</div>`).join('');
   if(hintShown < stage.hints.length){
     const b = document.createElement('button'); b.className = 'hint-btn';
     b.textContent = hintShown ? '💡 다음 힌트 보기' : '💡 힌트 보기';
-    b.onclick = () => { hintShown++; SFX.click(); renderHints(); };
+    b.onclick = () => { hintShown++; SFX.click(); renderHints(box); if(box.id !== 'tab-hint') renderHints(); const nb = box.querySelector('.hint-btn'); if(nb) nb.focus(); };
     box.appendChild(b);
   } else box.insertAdjacentHTML('beforeend', '<div class="howto">힌트를 모두 봤어요. 친구와 의논해 보는 것도 좋아요!</div>');
   $('#tabbtn-hint').textContent = classSet.hideAnswer ? '💡 힌트' : '💡 힌트·정답';
@@ -721,6 +781,13 @@ function renderHints(){
   const a = document.createElement('button'); a.className = 'hint-btn answer-btn';
   a.textContent = '🔑 정답 보기'; a.onclick = showAnswer;
   box.appendChild(a);
+}
+/* 휴대폰 💡 힌트: 아래 정보 칸까지 내려가지 않고 창으로 본다 */
+function openHintModal(){
+  if(!stage) return;
+  SFX.click();
+  showModal({title:'💡 힌트', html:'<div id="hintModalBox" class="hint-modal"></div>', buttons:[{text:'닫기', primary:true, esc:true}]});
+  renderHints($('#hintModalBox'));
 }
 
 /* =========================================================
@@ -850,6 +917,7 @@ function startRun(mode){
   if(game.state === 'ending') return;
   if(stage.predict && !game.pick && mode !== 'replay'){ openPick(mode); return; } // 🔮 먼저 멈출 칸을 고른다
   if(!countBlocks()){ toast('먼저 블록을 넣어 프로그램을 만들어요!'); SFX.empty(); return; }
+  coachNext('run');
   ac();
   cancelPending();
   const replay = mode === 'replay';
@@ -1139,7 +1207,8 @@ function finishSuccess(){
   const w = world;
   game.state = 'done'; clearMarks(); refreshControls();
   const n = countBlocks();
-  let stars = 1, rules;
+  let stars = 1, rules, goal = ''; // goal: 별을 더 받으려면 무엇을 하면 되는지
+  const less = n - stage.target, blockGoal = `블록을 ${less}개 더 줄이면 ⭐`;
   if(stage.predict){
     stars = predictMiss === 0 ? 3 : predictMiss === 1 ? 2 : 1;
     rules = [`예측이 맞았어요: ${cellName(world.pick)} ✔`, predictMiss ? `${predictMiss + 1}번째 예측에 맞혔어요` : '처음 예측에 바로 맞혔어요 ✔'];
@@ -1147,15 +1216,19 @@ function finishSuccess(){
     streak++;
     const s2 = n <= stage.target, s3 = streak >= 3;
     stars += (s2 ? 1 : 0) + (s3 ? 1 : 0);
-    rules = [`결승선 도착 ✔`, `블록 ${stage.target}개 이하 ${s2 ? '✔' : '✘ (지금 ' + n + '개)'}`, `3번 연속 성공 ${s3 ? '✔' : '— 지금 ' + streak + '번 연속'}`];
+    rules = [`결승선 도착 ✔`, `블록 ${stage.target}개 이하 ${s2 ? '✔' : `✘ (지금 ${n}개) → <b>${blockGoal}</b>`}`, `3번 연속 성공 ${s3 ? '✔' : `— 지금 ${streak}번 연속 → <b>${3 - streak}번 더 성공하면 ⭐</b>`}`];
+    goal = !s2 ? blockGoal : !s3 ? `${3 - streak}번 더 연속으로 성공하면 ⭐` : '';
   } else if(stage.boss){
     const s2 = w.hearts >= 2, s3 = n <= stage.target;
     stars += (s2 ? 1 : 0) + (s3 ? 1 : 0);
-    rules = ['보스 물리치기 ✔', `하트 2개 이상 ${s2 ? '✔' : '✘'}`, `블록 ${stage.target}개 이하 ${s3 ? '✔' : '✘ (지금 ' + n + '개)'}`];
+    rules = ['보스 물리치기 ✔', `하트 2개 이상 ${s2 ? '✔' : '✘ → <b>장애물 조건을 고쳐 덜 부딪히면 ⭐</b>'}`, `블록 ${stage.target}개 이하 ${s3 ? '✔' : `✘ (지금 ${n}개) → <b>${blockGoal}</b>`}`];
+    goal = !s2 ? '하트를 2개 이상 남기면 ⭐' : !s3 ? blockGoal : '';
   } else {
     const s2 = w.coins >= w.totalCoins, s3 = n <= stage.target;
     stars += (s2 ? 1 : 0) + (s3 ? 1 : 0);
-    rules = ['결승선 도착 ✔', `코인 모두 모으기 ${s2 ? '✔' : '✘ (' + w.coins + '/' + w.totalCoins + ')'}`, `블록 ${stage.target}개 이하 ${s3 ? '✔' : '✘ (지금 ' + n + '개)'}`];
+    const coinGoal = `코인 ${w.totalCoins - w.coins}개를 더 모으면 ⭐`;
+    rules = ['결승선 도착 ✔', `코인 모두 모으기 ${s2 ? '✔' : `✘ (${w.coins}/${w.totalCoins}) → <b>${coinGoal}</b>`}`, `블록 ${stage.target}개 이하 ${s3 ? '✔' : `✘ (지금 ${n}개) → <b>${blockGoal}</b>`}`];
+    goal = !s2 ? coinGoal : !s3 ? blockGoal : '';
   }
   failRun = 0;
   if(!stage.custom){ const tr = triesOf(save, stage.id); if(!tr.first) tr.first = tr.run || 1; }
@@ -1176,7 +1249,9 @@ function finishSuccess(){
   }
   game.auto = 0;
   const vlist = visibleStages(), vi = vlist.indexOf(stage), next = stage.custom ? null : vi >= 0 ? vlist[vi + 1] : STAGES[STAGES.indexOf(stage) + 1];
-  const btns = [{text:'🔧 프로그램 다듬기'}];
+  const btns = [goal && stars < 3 && !save.peek[stage.id]
+    ? {text:'⭐ 별 더 받기 도전', fn:() => { game.state = 'idle'; resetWorld(false); refreshControls(); toast('🎯 ' + goal); }}
+    : {text:'🔧 프로그램 다듬기'}];
   if(stage.random) btns.push({text:'🔀 다른 길로 다시', fn:() => startRun('run')});
   if(next) btns.push({text:`다음 스테이지 ▶`, primary:true, fn:() => openStage(next.id)});
   else btns.push({text:'🗺️ 스테이지 목록', primary:true, fn:() => { renderSelect(); show('screen-select'); }});
@@ -1239,6 +1314,9 @@ function updateRunButtons(){
   $('#btnStep').textContent = st === 'running' && game.mode === 'run' ? '⏸ 잠깐 멈춤' : '👣 한 단계씩';
   $('#btnStop').textContent = stage.boss && world && world.phase === 2 ? '⏹ 2페이즈 처음' : '⏹ 카트 처음 자리로';
   $('#btnUndo').disabled = busy || !undoStack.length;
+  // 휴대폰 아래 띠의 실행 단추도 같은 모습으로
+  [['#mRun', '#btnRun'], ['#mStep', '#btnStep']].forEach(([m, b]) => { $(m).textContent = $(b).textContent.replace('👣 한 단계씩', '👣 한 단계'); $(m).disabled = $(b).disabled; });
+  $('#mStop').textContent = stage.boss && world && world.phase === 2 ? '⏹ 2페이즈 처음' : '⏹ 처음으로';
   $('#btnTriple').hidden = !stage.random; $('#btnTriple').disabled = busy;
 }
 
@@ -1758,5 +1836,6 @@ function openStage(id){
   else if(stage.predict){ if(isPhone()) showMission(); else toast('🔮 프로그램을 읽고 카트가 멈출 칸을 맞혀 보세요!'); }
   else if(program.length) toast('💾 지난번에 만든 프로그램을 불러왔어요');
   else if(isPhone()) showMission();
+  coachHide(); coachStart();
 }
 
