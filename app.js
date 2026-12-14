@@ -39,6 +39,8 @@ function teacherGuide(){
     • <b>키보드만으로도</b> 할 수 있어요: Tab으로 옮겨 다니고 Enter로 눌러요. 블록 <b>번호</b>를 누르면 그 아래가 넣을 자리가 돼요. 화면 읽기 프로그램은 카트 위치·바로 앞 칸·코스 지도를 읽어 줘요.<br>
     • 학생이 <b>🔑 정답 보기</b>를 쓰면 그 스테이지의 별은 2개까지만 받고, 기록에 🔑 표시가 남아요.<br>
     • 첫 화면의 <b>👤 누가 할까요?</b>에서 이름(번호)을 고르면 사람마다 기록이 따로 저장돼요. 컴퓨터실처럼 여러 반이 같은 자리를 쓸 때 좋아요. 이름 대신 <b>번호나 별명</b>을 권해요.<br>
+    • 선생님 기능(⚙️ 수업 설정·📋 모두의 기록·🛠️ 코스 만들기·🖨️ 활동지 인쇄·🧹 기록 지우기)은 첫 화면과 스테이지 목록의 <b>📘 선생님 메뉴</b>에 모여 있어요. 학생 화면에는 <b>▶ 이어서 하기</b>(아직 별이 없는 다음 스테이지)와 📤 내 기록 보내기만 보여요. 비밀번호를 정해 두면 🧹 기록 지우기도 비밀번호를 물어요.<br>
+    • STAGE 1을 처음 여는 학생에게는 ‘① 블록 넣기 → ② ▶ 실행 → ③ 결과 보기’ 안내가 한 번 나와요. 별을 다 못 받으면 성공 창에 <b>다음 목표</b>(예: 블록 2개 더 줄이기)와 <b>⭐ 별 더 받기 도전</b> 단추가 나와요.<br>
     • <b>📋 모두의 기록</b>에서 이 기기에 저장된 사람별 별 수·🔑 표시·실행 횟수를 한눈에 볼 수 있어요. 3번 넘게 실패했는데 아직 못 깬 칸은 빨갛게 보여요. <b>이름을 누르면</b> 그 학생이 스테이지마다 마지막으로 만든 프로그램(알고리즘 글)과 몇 번째에 처음 성공했는지 볼 수 있어요. <b>👥 이름 한꺼번에 넣기</b>로 1번~25번처럼 반 전체를 한 번에 넣을 수 있어요.<br>
     • <b>🖨️ 활동지 인쇄</b>는 스테이지마다 ‘내가 만든 알고리즘 글로 쓰기’와 ‘생각해 보기’ 칸이 있는 종이를 만들어요. 오늘 할 스테이지를 정해 두면 그 스테이지만 실리고, 학생이 만든 프로그램을 채워서 인쇄할 수도 있어요.<br>
     • 스테이지를 깨면 나오는 <b>🗣️ 생각해 보기</b> 칸에 학생이 답을 적을 수 있어요. 학생 기록 보기·기록 파일·채워서 인쇄하는 활동지에 함께 나와요.<br>
@@ -54,8 +56,26 @@ function teacherGuide(){
     • 게임 화면 단축키: <b>Space</b> 실행·잠깐 멈춤, <b>S</b> 한 단계씩, <b>Esc</b> 카트 처음 자리로. 화면을 띄워 시연할 때는 <b>📺 크게 보기</b>로 코스와 프로그램을 크게 보여 줄 수 있어요.<br>
     • 실패하면 부딪힌 곳이 ❌로 표시되고, <b>🔁 느리게 다시 보기</b>로 실패 직전부터 한 단계씩 다시 볼 수 있어요. 만약 블록을 실행할 때는 카트가 앞 칸을 비추며 판단 결과(✔/✘)를 보여 줘요.<br>
     • 별을 모으면 <b>칭호</b>(새내기 → 루키 → 프로 → 에이스 → 마스터 → 전설)가 오르고, 순차·반복·선택·보스 스테이지를 모두 깨면 <b>배지</b>를 받아요.
-  </div>`, buttons:[{text:'⚙️ 수업 설정', fn:openSettings}, {text:'🛠️ 코스 만들기', fn:openCourseEditor}, {text:'🖨️ 활동지 인쇄', fn:printChoice}, ...(DEMO ? [] : [{text:'📋 모두의 기록', fn:openBoard}]), {text:'닫기', primary:true}]});
+  </div>`, buttons:[{text:'← 선생님 메뉴', fn:teacherMenu}, {text:'닫기', primary:true}]});
 }
+
+/* ---------- 📘 선생님 메뉴: 학생 화면에서 선생님 기능을 따로 모은다 ---------- */
+function teacherMenu(){
+  SFX.click();
+  const items = [
+    ['set', '⚙️ 수업 설정', '정답 숨기기·순서대로·오늘 할 스테이지·비밀번호', openSettings],
+    ...(DEMO ? [] : [['board', '📋 모두의 기록', '사람별 별·프로그램·생각, 백업·되살리기', openBoard]]),
+    ['course', '🛠️ 코스 만들기', '우리 반 코스를 그려 링크로 나눠요', openCourseEditor],
+    ['print', '🖨️ 활동지 인쇄', '알고리즘 글로 쓰기·생각해 보기 종이', printChoice],
+    ...(DEMO ? [] : [['reset', '🧹 기록 지우기', (people.cur ? esc(people.cur) + '의' : '지금') + ' 별·프로그램 기록을 지워요', resetSave]]),
+    ['guide', '📖 선생님 안내', '성취기준·스테이지 구성·수업 활용 팁', teacherGuide]];
+  showModal({title:'📘 선생님 메뉴', html:`<div class="tmenu">${items.map(([k, t, d]) => `<button type="button" class="tm-btn" data-tm="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`,
+    buttons:[{text:'닫기', primary:true}]});
+  items.forEach(([k, , , fn]) => { $(`[data-tm="${k}"]`).onclick = () => { closeModal(); SFX.click(); fn(); }; });
+}
+/* 🧹 기록 지우기: 학생이 실수로 누르지 않게 선생님 메뉴 안에 두고, 비밀번호가 있으면 먼저 묻는다 */
+const resetSave = () => askPin(() => showModal({title:'🧹 기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
+  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; persist(); renderSelect(); toast('🧹 기록을 지웠어요'); }}]}), '기록을 지우려면');
 
 /* ---------- ⚙️ 수업 설정 (선생님 비밀번호가 있으면 먼저 물어본다) ---------- */
 let settingsOpenUntil = 0;
@@ -649,13 +669,10 @@ $('#btnStart').onclick = () => {
   goSelect();
 };
 $('#btnBackTitle').onclick = () => { renderChars(); show('screen-title'); };
-$('#btnTeacher1').onclick = teacherGuide;
+$('#btnTeacher1').onclick = teacherMenu;
 $('#btnView1').onclick = viewSettings;
 $('#btnView2').onclick = viewSettings;
-$('#btnTeacher2').onclick = teacherGuide;
-$('#btnResetSave').onclick = () => showModal({title:'기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
-  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; persist(); renderSelect(); }}]});
-$('#btnBoard').onclick = () => { SFX.click(); openBoard(); };
+$('#btnTeacher2').onclick = teacherMenu;
 $('#btnShare').onclick = () => { SFX.click(); shareMenu(); };
 $('#whoSel').onchange = e => { SFX.click(); switchWho(e.target.value); whoOK = {name:people.cur, t:Date.now()}; announce(e.target.value ? `${e.target.value}(으)로 바꿨어요` : '이름 없이 하기로 바꿨어요'); };
 $('#btnAddWho').onclick = () => { SFX.click(); addWho(); };
@@ -682,6 +699,11 @@ document.addEventListener('keydown', e => {
 });
 $('#btnStep').onclick = () => startRun('step');
 $('#btnStop').onclick = () => { SFX.click(); stopRun(); };
+// 휴대폰: 아래 블록 막대에 붙은 실행 단추 (위 단추와 똑같이 움직인다)
+$('#mRun').onclick = () => startRun('run');
+$('#mStep').onclick = () => startRun('step');
+$('#mStop').onclick = () => { SFX.click(); stopRun(); };
+$('#btnHintM').onclick = openHintModal;
 $('#btnClear').onclick = () => {
   if(!editable() || !program.length) return;
   showModal({title:'모두 지우기', html:'<div class="mtext">프로그램의 블록을 모두 지울까요?</div>',
@@ -734,7 +756,7 @@ if(/^https?:$/.test(location.protocol)){
 // 지난번 소리·속도 설정
 game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
 if(DEMO){ // 🎪 체험 모드: 이름·기록 단추를 숨긴다
-  ['.who', '#btnBoard', '#btnShare', '#btnResetSave'].forEach(sel => { $(sel).hidden = true; $(sel).style.display = 'none'; });
+  ['.who', '#btnShare'].forEach(sel => { $(sel).hidden = true; $(sel).style.display = 'none'; });
   $('#demoNote').hidden = false;
 }
 renderChars(); renderWho();
