@@ -66,7 +66,9 @@ const saveKey = name => name ? SAVE_KEY + '@' + name : SAVE_KEY;
 const DEMO = new URLSearchParams(location.search).get('mode') === 'demo';
 const memStore = {};
 const readJSON = k => { try{ return JSON.parse((DEMO ? memStore[k] : localStorage.getItem(k)) || 'null'); }catch(e){ return null; } };
-const writeJSON = (k, v) => { try{ if(DEMO) memStore[k] = JSON.stringify(v); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+/* 저장이 안 되면(저장 공간이 꽉 참·브라우저가 막음) 조용히 넘어가지 않고 한 번 알려 준다 → storeWarn() */
+let storeBroken = false;
+const writeJSON = (k, v) => { try{ if(DEMO) memStore[k] = JSON.stringify(v); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){ if(!storeBroken){ storeBroken = true; setTimeout(storeWarn, 0); } } };
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const NOTE_MAX = 300;
@@ -196,7 +198,27 @@ const SFX = {
 };
 
 /* ---------------- 화면 전환 ---------------- */
-function show(id){ document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); if(id === 'screen-game') resize(); else if(coachStep === 3) coachDone(); else coachHide(); }
+function show(id){
+  const prev = (document.querySelector('.screen.active') || {}).id;
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  if(id === 'screen-game') resize(); else if(coachStep === 3) coachDone(); else coachHide();
+  navGuard(id);
+  if(prev === id) return;
+  // 화면이 바뀌면 맨 위부터 (긴 스테이지 목록 아래쪽에서 들어가도 게임 화면이 중간부터 보이지 않게).
+  // 게임에서 스테이지 고르기로 돌아오면 방금 하던 스테이지 카드로 데려다 준다
+  const card = id === 'screen-select' && prev === 'screen-game' && stage && document.querySelector(`.stage-card[data-id="${stage.id}"]`);
+  if(card){ card.scrollIntoView({block:'center'}); card.focus({preventScroll:true}); }
+  else scrollTo(0, 0);
+}
+/* 브라우저·휴대폰의 ‘뒤로’ 단추: 첫 화면이 아닐 때 기록을 하나 더 쌓아 두어, 뒤로를 눌러도 앱 밖으로 나가지 않고
+   게임 → 스테이지 고르기 → 첫 화면 순서로 돌아오게 한다 (돌아오는 일은 app.js 의 popstate) */
+const navGuarded = () => !!(history.state && history.state.ccGuard);
+function navGuard(id){ if(id !== 'screen-title' && !navGuarded()) try{ history.pushState({ccGuard:1}, ''); }catch(e){} }
+function storeWarn(){
+  const n = $('#storeNote'); if(n) n.hidden = false;
+  toast('⚠️ 이 브라우저에는 기록이 저장되지 않아요. 창을 닫기 전에 📤 내 기록 보내기로 파일을 받아 두세요');
+  announce('이 브라우저에는 기록이 저장되지 않아요');
+}
 
 /* ---------- 처음 온 친구 3단계 안내 (STAGE 1에서 한 번만) ---------- */
 const COACH_KEY = 'codeKartRacer.coach';
@@ -229,8 +251,15 @@ function coachHide(){
   clearTimeout(coachTimer); $('#coach').hidden = true;
   document.querySelectorAll('.coach-on').forEach(e => e.classList.remove('coach-on'));
 }
-function coachDone(){ coachStep = 0; coachHide(); writeJSON(COACH_KEY, 1); }
-function coachStart(){ if(stage && stage.id === 1 && !stage.custom && !save.stars[1] && !readJSON(COACH_KEY) && !program.length) coachShow(1); }
+// 안내를 본 사람: 이름 없이 하는 사람은 예전처럼 1, 이름이 있으면 {이름:1} (한 기기를 여럿이 쓰면 처음 온 친구마다 한 번씩 보여 준다)
+const coachSeen = () => { const c = readJSON(COACH_KEY); return isObj(c) ? !!c[people.cur] : !people.cur && !!c; };
+function coachDone(){
+  coachStep = 0; coachHide();
+  if(!people.cur){ const c = readJSON(COACH_KEY); if(!isObj(c)) writeJSON(COACH_KEY, 1); else { c[''] = 1; writeJSON(COACH_KEY, c); } return; }
+  const c = readJSON(COACH_KEY), o = isObj(c) ? c : c ? {'':1} : {};
+  o[people.cur] = 1; writeJSON(COACH_KEY, o);
+}
+function coachStart(){ if(stage && stage.id === 1 && !stage.custom && !save.stars[1] && !coachSeen() && !program.length) coachShow(1); }
 function coachNext(ev){ // ev: 'insert' 블록을 넣음, 'run' 실행을 시작함
   if(!coachStep) return;
   if(ev === 'insert' && coachStep === 1) coachShow(2);
@@ -275,7 +304,7 @@ function renderSelect(){
   renderRank();
   if(customStage){
     const s = customStage, b = document.createElement('button');
-    b.className = 'stage-card custom';
+    b.className = 'stage-card custom'; b.dataset.id = s.id;
     b.innerHTML = `<span class="tag" style="background:#0b6b5f">${s.concept}</span><div class="num">🛠️ ${s.concept}</div><div class="ttl">${esc(s.title)}</div><div class="ds">${esc(s.short)}</div>`;
     b.onclick = () => { SFX.click(); openStage(s.id); };
     g.appendChild(b);
@@ -309,7 +338,7 @@ function renderSelect(){
     }
     const b = document.createElement('button');
     const locked = isLocked(s);
-    b.className = 'stage-card' + (s.boss ? ' boss' : '') + (locked ? ' locked' : '');
+    b.className = 'stage-card' + (s.boss ? ' boss' : '') + (locked ? ' locked' : ''); b.dataset.id = s.id;
     const color = {seq:'var(--move)', rep:'var(--rep)', if:'var(--if)', boss:'#8b3fd9'}[s.cc];
     b.innerHTML = `<span class="tag" style="background:${color}">${s.concept}</span>
       <div><span class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.no}</span>${s.predict ? '<span class="kind">🔮 코드 읽기</span>' : s.debug ? '<span class="kind dbg">🐞 디버깅</span>' : ''}</div>
@@ -761,8 +790,13 @@ function missionHTML(){
   else starRule = ['결승선 도착', '코인 모두 모으기', `블록 ${s.target}개 이하로 성공`];
   return `<div class="mission">${s.mission}</div>
     <b>⭐ 별 얻는 방법</b><ul class="starlist">${starRule.map(r => `<li>⭐ ${r}</li>`).join('')}${save.peek[s.id] ? '<li>🔑 정답을 봐서 이 스테이지는 별 2개까지</li>' : ''}</ul>
-    <b>📖 코스 규칙</b><div class="legend" style="margin-top:4px">${leg}</div>`;
+    <b>📖 코스 규칙</b><div class="legend" style="margin-top:4px">${leg}</div>${s.predict ? '' : '<button type="button" class="tg coach-again" data-coach>👀 처음 안내(3단계) 다시 보기</button>'}`;
 }
+/* 👀 처음 안내 다시 보기: 미션 칸·휴대폰 미션 창 어디서 눌러도 (안내를 끝까지 보거나 ✕를 누르면 다시 ‘본 것’으로 저장) */
+document.addEventListener('click', e => {
+  if(!e.target.closest('[data-coach]') || !editable()) return;
+  SFX.click(); closeModal(); coachShow(1); announce(COACH_TXT[1].replace(/<[^>]+>/g, ''));
+});
 function renderInfo(){
   $('#tab-mission').innerHTML = missionHTML();
   hintShown = 0; renderHints();
@@ -1872,6 +1906,7 @@ function openStage(id){
   chip.className = 'chip ' + stage.cc;
   $('#gTitle').textContent = (stage.custom ? `🛠️ ${stage.concept} · ` : stage.boss ? '' : `STAGE ${stage.no} · `) + stage.title;
   setMini(miniOpen || !!stage.predict);
+  if($('#screen-game').classList.contains('active')) scrollTo(0, 0); // 게임 화면에서 바로 다음 스테이지로: 맨 위(코스)부터
   show('screen-game');
   resetWorld(true);
   renderInfo(); renderPseudo(); refreshControls();

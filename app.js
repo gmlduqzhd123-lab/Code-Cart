@@ -53,10 +53,12 @@ function teacherGuide(){
     • 📋 모두의 기록에서 이름을 누르고 <b>📄 학습 리포트</b>를 누르면 별·칭호, 구조별 정리, 스테이지별 시도 횟수, 만든 프로그램, 생각해 보기 답을 담은 A4 리포트를 인쇄할 수 있어요.<br>
     • <b>🛠️ 코스 만들기</b>로 구덩이·바위·코인을 칸마다 그려 우리 반만의 코스를 만들고, <b>링크</b>로 나눠 줄 수 있어요. 링크를 연 학생의 스테이지 목록 맨 앞에 ‘선생님 코스’가 생겨요(별·기록은 남지 않아요).<br>
     • 글자가 잘 안 보이는 학생은 첫 화면의 <b>🔍 보기 설정</b>에서 큰 글씨·또렷하게(고대비)를 켤 수 있어요.<br>
+    • 한 기기를 여럿이 돌려 쓸 때: 학생이 <b>← 처음 화면</b>으로 돌아가면 다음 <b>출발하기</b>에서 ‘누가 하나요?’를 다시 물어요. 처음 안내(3단계)는 이름마다 한 번씩 나와요.<br>
+
     • <b>인터넷</b>: 그 기기에서 <b>한 번 인터넷으로 열어 두면</b> 그다음부터는 인터넷 없이도 실행돼요. 수업 전에 학생 기기마다 한 번씩 열어 두세요.
     • <b>⚙️ 수업 설정</b>에서 정답 보기 숨기기, 스테이지 순서대로 열기, 오늘 할 스테이지 고르기를 할 수 있어요. <b>선생님 비밀번호</b>를 정해 두면 학생이 설정을 바꿀 수 없고, 📋 모두의 기록(이름·프로그램·답)도 비밀번호를 넣어야 열려요.<br>
     • <b>🎪 행사·체험 부스</b>처럼 여러 사람이 한 기기를 쓸 때는 주소 끝에 <b>?mode=demo</b>를 붙여 열어요. 이름 추가·모두의 기록이 숨겨지고 아무것도 저장하지 않아서, 새로고침하면 다음 사람이 처음부터 해요.<br>
-    • 게임 화면 단축키: <b>Space</b> 실행·잠깐 멈춤, <b>S</b> 한 단계씩, <b>Esc</b> 카트 처음 자리로. 화면을 띄워 시연할 때는 <b>📺 크게 보기</b>로 코스와 프로그램을 크게 보여 줄 수 있어요.<br>
+    • 게임 화면 단축키: <b>Space</b> 실행·잠깐 멈춤, <b>S</b> 한 단계씩, <b>Esc</b> 카트 처음 자리로. 화면을 띄워 시연할 때는 <b>📺 크게 보기</b>로 코스와 프로그램을 크게 보여 줄 수 있어요. 전자칠판에서는 <b>🔍 보기 설정 → 🖥️ 전체 화면</b>으로 주소창 없이 꽉 차게 띄울 수 있어요.<br>
     • 실패하면 부딪힌 곳이 ❌로 표시되고, <b>🔁 느리게 다시 보기</b>로 실패 직전부터 한 단계씩 다시 볼 수 있어요. 만약 블록을 실행할 때는 카트가 앞 칸을 비추며 판단 결과(✔/✘)를 보여 줘요.<br>
     • 별을 모으면 <b>칭호</b>(새내기 → 루키 → 프로 → 에이스 → 마스터 → 전설)가 오르고, 순차·반복·선택·보스 스테이지를 모두 깨면 <b>배지</b>를 받아요.
   </div>`, buttons:[{text:'← 선생님 메뉴', fn:teacherMenu}, {text:'닫기', primary:true}]});
@@ -453,6 +455,7 @@ function importBackup(text, quiet){
         if(it.first && (!t.first || it.first < t.first)) t.first = it.first;
       }
       if(!sv.notes[id] && inc.notes[id]) sv.notes[id] = inc.notes[id];
+      const ib = inc.best[id]; if(ib && (!sv.best[id] || ib < sv.best[id])) sv.best[id] = ib; // 🏅 내 최소 블록 수는 더 적은 쪽
     }
     if(fresh){ sv.char = inc.char; sv.sound = inc.sound; sv.speed = inc.speed; }
     writeJSON(saveKey(name), sv); count++;
@@ -519,6 +522,7 @@ function courseURL(c){ return location.origin + location.pathname + '?course=' +
   let c = null;
   try{ c = cleanCourse(JSON.parse(b64d(q))); }catch(e){}
   if(c) customStage = courseToStage(c);
+  else setTimeout(() => toast('🛠️ 코스 주소가 잘렸거나 잘못됐어요. 받은 링크 전체를 다시 열어 보세요'), 300); // 메신저에서 일부만 복사된 링크 등
 })();
 
 let ce = null, ceKid = false;
@@ -609,11 +613,17 @@ function applyView(){
 function viewSettings(){
   showModal({title:'🔍 보기 설정', html:`<div class="mtext">글자가 작거나 잘 안 보이면 바꿔 보세요. 이 기기에 저장돼요.</div>
     <label class="view-opt"><input type="checkbox" id="vBig"${view.big ? ' checked' : ''}><span>🔠 큰 글씨<small>블록·버튼·글자를 크게 보여 줘요.</small></span></label>
-    <label class="view-opt"><input type="checkbox" id="vContrast"${view.contrast ? ' checked' : ''}><span>🌓 또렷하게(고대비)<small>글자를 더 진하게, 테두리를 굵게 보여 줘요.</small></span></label>`,
+    <label class="view-opt"><input type="checkbox" id="vContrast"${view.contrast ? ' checked' : ''}><span>🌓 또렷하게(고대비)<small>글자를 더 진하게, 테두리를 굵게 보여 줘요.</small></span></label>${document.fullscreenEnabled ? `
+    <label class="view-opt"><input type="checkbox" id="vFull"${document.fullscreenElement ? ' checked' : ''}><span>🖥️ 전체 화면<small>전자칠판·TV에서 주소창 없이 꽉 차게 보여 줘요. Esc를 누르면 나와요.</small></span></label>` : ''}`,
     buttons:[{text:'닫기', primary:true}]});
   const set = (k, on) => { view[k] = on; writeJSON(VIEW_KEY, view); applyView(); announce(on ? '켰어요' : '껐어요'); };
   $('#vBig').onchange = e => set('big', e.target.checked);
   $('#vContrast').onchange = e => set('contrast', e.target.checked);
+  if($('#vFull')) $('#vFull').onchange = e => {
+    const on = e.target.checked;
+    (on ? document.documentElement.requestFullscreen() : document.exitFullscreen()).then(() => announce(on ? '전체 화면을 켰어요' : '전체 화면을 껐어요'))
+      .catch(() => { e.target.checked = !!document.fullscreenElement; toast('이 브라우저에서는 전체 화면을 열 수 없어요'); });
+  };
 }
 applyView();
 
@@ -701,7 +711,7 @@ $('#btnStart').onclick = () => {
   }
   goSelect();
 };
-$('#btnBackTitle').onclick = () => { renderChars(); show('screen-title'); };
+$('#btnBackTitle').onclick = () => { renderChars(); whoOK = {name:null, t:0}; show('screen-title'); }; // 첫 화면으로 돌아오면 다음 출발 때 ‘누가 하나요?’를 다시 묻는다 (한 기기를 돌려 쓸 때 남의 기록에 이어 하지 않게)
 $('#btnTeacher1').onclick = teacherMenu;
 $('#btnView1').onclick = viewSettings;
 $('#btnView2').onclick = viewSettings;
@@ -759,13 +769,29 @@ function selectTab(name){
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => selectTab(t.dataset.tab));
 window.addEventListener('resize', resize);
+/* 브라우저·휴대폰 ‘뒤로’: 열린 창이 있으면 창만 닫고, 게임 → 스테이지 고르기 → 첫 화면 순서로 돌아온다 (game.js navGuard) */
+window.addEventListener('popstate', () => {
+  if(navGuarded()) return; // ‘앞으로’ 단추로 지킴 기록에 다시 온 경우
+  const cur = ($('.screen.active') || {}).id;
+  if($('#modal').classList.contains('show')){ closeModal(); navGuard(cur); return; }
+  if(cur === 'screen-game') $('#btnBackSelect').click();
+  else if(cur === 'screen-select') $('#btnBackTitle').click();
+});
+/* 예상하지 못한 오류: 화면이 멈춘 것처럼 보이지 않게 한 번만 알려 준다 (다른 사이트·확장 프로그램의 오류는 무시) */
+let errNoticed = false;
+window.addEventListener('error', e => {
+  if(errNoticed || !e.filename) return;
+  try{ if(new URL(e.filename, location.href).origin !== location.origin) return; }catch(x){ return; }
+  errNoticed = true; toast('😵 잠깐 문제가 생겼어요. 이상하게 움직이면 새로고침해 주세요');
+});
 
 /* 오프라인 지원과 새 버전 알림
    - 서비스 워커는 인터넷이 되면 늘 새 파일을 받으므로, 교실에서 며칠씩 켜 둔 화면만 옛 버전으로 남는다.
    - 처음 열 때 게임 파일들의 지문을 기억해 두고, 30분마다·화면으로 돌아올 때 다시 받아 비교해 바뀌었으면 알려 준다. */
 const APP_FILES = ['./index.html', './stages.js', './game.js', './app.js'];
 let appPrint = null, lastCheck = 0;
-const fingerprint = () => Promise.all(APP_FILES.map(u => fetch(u, {cache:'no-store'}).then(r => r.ok ? r.text() : Promise.reject(r.status))))
+// cache:'no-cache' = 늘 서버에 확인하되, 바뀌지 않았으면(304) 파일을 다시 받지 않는다 (예전 no-store 는 열 때마다 약 260KB를 또 받았다)
+const fingerprint = () => Promise.all(APP_FILES.map(u => fetch(u, {cache:'no-cache'}).then(r => r.ok ? r.text() : Promise.reject(r.status))))
   .then(ts => { let h = 5381; const t = ts.join('\u0000'); for(let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return h; });
 function showUpdate(){
   const b = $('#updBar');
