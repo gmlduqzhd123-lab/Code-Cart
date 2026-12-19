@@ -280,7 +280,9 @@ function bulkNames(){
     buttons:[{text:'취소', fn:showBoard, esc:true}, {text:'넣기', primary:true, fn:() => {
       const names = [...new Set($('#bulkText').value.split(/[\r\n\t,]+/).map(cleanName).filter(n => n && n.length <= 16))];
       const fresh = names.filter(n => !people.list.includes(n)), room = 80 - people.list.length, added = fresh.slice(0, Math.max(0, room));
-      people.list.push(...added); writeJSON(PEOPLE_KEY, people); renderWho(); showBoard();
+      people.list.push(...added);
+      if(!writeJSON(PEOPLE_KEY, people)){ reloadPeople(); showBoard(); toast('⚠️ 이 브라우저에 저장하지 못해 이름을 넣지 못했어요'); return; }
+      renderWho(); showBoard();
       const skip = names.length - added.length;
       toast(added.length ? `👥 ${added.length}명을 넣었어요` : '새로 넣을 이름이 없어요');
       announce(`${added.length}명을 넣었어요${skip ? `. ${skip}명은 이미 있거나 80명이 넘어서 넣지 않았어요` : ''}`);
@@ -352,21 +354,38 @@ function importCSV(text, quiet){
       const v = id && (r[i] || '').replace(/^'/, '').trim();
       if(v && !sv.notes[id]) sv.notes[id] = v.slice(0, NOTE_MAX);
     });
-    writeJSON(saveKey(name), sv); count++;
+    if(writeJSON(saveKey(name), sv)) count++; else importFail++;
   });
-  writeJSON(PEOPLE_KEY, people); renderWho();
+  if(!writeJSON(PEOPLE_KEY, people)) importFail++;
+  renderWho();
   return count;
 }
 function pickCSV(){
   pickFiles('.csv,text/csv', texts => importMany(texts, importCSV, '불러와 합쳤어요'));
 }
 /* 여러 파일을 한꺼번에: 파일 하나면 예전처럼 안내 창을, 여러 개면 맞지 않는 파일 수만 알려 준다 */
+let importFail = 0; // 되살리기·불러오기 중 브라우저에 저장하지 못한 횟수
 function importMany(texts, fn, verb){
-  if(texts.length === 1){ const n = fn(texts[0]); if(n > 0){ showBoard(); toast(`📂 ${n}명의 기록을 ${verb}`); } return; }
+  importFail = 0;
+  if(texts.length === 1){ const n = fn(texts[0]); if(importFail) return importFailed(); if(n > 0){ showBoard(); toast(`📂 ${n}명의 기록을 ${verb}`); } return; }
   let n = 0, bad = 0;
   texts.forEach(t => { const c = fn(t, true); if(c < 0) bad++; else n += c; });
+  if(importFail) return importFailed();
   showBoard();
   toast(`📂 파일 ${texts.length - bad}개에서 ${n}명의 기록을 ${verb}${bad ? ` (맞지 않는 파일 ${bad}개는 건너뛰었어요)` : ''}`);
+}
+/* 저장이 막혀 되살리기·불러오기가 저장되지 않았을 때: 화면을 실제 저장된 내용으로 되돌리고, 성공처럼 보이지 않게 알린다 */
+function reloadPeople(){
+  const p = readJSON(PEOPLE_KEY);
+  people.list = isObj(p) && Array.isArray(p.list) ? p.list.filter(n => typeof n === 'string' && n && n.length <= 16).slice(0, 80) : [];
+  switchWho(people.list.includes(people.cur) ? people.cur : '');
+}
+function importFailed(){
+  reloadPeople();
+  showModal({title:'⚠️ 기록을 저장하지 못했어요', html:`<div class="mtext">이 브라우저에 기록이 <b>저장되지 않았어요</b>. 저장 공간이 꽉 찼거나, 시크릿 창처럼 저장을 막은 창일 수 있어요.
+      <div class="howto">📁 <b>원본 파일은 지우지 마세요.</b> 일반 창에서 다시 열어 불러오거나, 안 쓰는 이름의 기록을 지운 뒤 다시 해 보세요. 불러온 뒤에는 새로고침해서 기록이 남아 있는지 확인해 주세요.</div></div>`,
+    buttons:[{text:'닫기', primary:true}]});
+  announce('기록을 저장하지 못했어요. 원본 파일은 지우지 마세요');
 }
 
 /* ---------- 전체 백업·되살리기 (만든 프로그램·생각해 보기 답까지, JSON 파일) ---------- */
@@ -458,9 +477,9 @@ function importBackup(text, quiet){
       const ib = inc.best[id]; if(ib && (!sv.best[id] || ib < sv.best[id])) sv.best[id] = ib; // 🏅 내 최소 블록 수는 더 적은 쪽
     }
     if(fresh){ sv.char = inc.char; sv.sound = inc.sound; sv.speed = inc.speed; }
-    writeJSON(saveKey(name), sv); count++;
+    if(writeJSON(saveKey(name), sv)) count++; else importFail++;
   }
-  writeJSON(PEOPLE_KEY, people);
+  if(!writeJSON(PEOPLE_KEY, people)) importFail++;
   if(people.list.includes(people.cur) || !people.cur) switchWho(people.cur); else renderWho();
   return count;
 }

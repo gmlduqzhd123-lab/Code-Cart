@@ -68,7 +68,8 @@ const memStore = {};
 const readJSON = k => { try{ return JSON.parse((DEMO ? memStore[k] : localStorage.getItem(k)) || 'null'); }catch(e){ return null; } };
 /* 저장이 안 되면(저장 공간이 꽉 참·브라우저가 막음) 조용히 넘어가지 않고 한 번 알려 준다 → storeWarn() */
 let storeBroken = false;
-const writeJSON = (k, v) => { try{ if(DEMO) memStore[k] = JSON.stringify(v); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){ if(!storeBroken){ storeBroken = true; setTimeout(storeWarn, 0); } } };
+// 저장했으면 true, 못 했으면 false (되살리기·불러오기는 이 결과로 성공 여부를 알린다)
+const writeJSON = (k, v) => { try{ if(DEMO) memStore[k] = JSON.stringify(v); else localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ if(!storeBroken){ storeBroken = true; setTimeout(storeWarn, 0); } return false; } };
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const NOTE_MAX = 300;
