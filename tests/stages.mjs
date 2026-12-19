@@ -1025,6 +1025,24 @@ for (const [w, h] of [[360, 740], [844, 390]]) {
 }
 await page.setViewportSize({ width: 1280, height: 900 });
 
+// 78) 저장이 막힌 브라우저에서 되살리기·불러오기·이름 넣기: ‘되살렸어요’처럼 성공으로 보이지 않고, 원본을 지우지 말라고 알린다
+const sbk = await ev(async () => {
+  closeModal(); const orig = Storage.prototype.setItem, out = {};
+  const file = JSON.stringify({ app: BACKUP_APP, kind: 'backup', version: 1, people: ['막힘'], saves: { '막힘': { stars: { 1: 3 }, programs: {}, tries: {} } } });
+  const look = () => ({ title: document.querySelector('#modal').classList.contains('show') ? document.querySelector('#mbox h2').textContent : '', toast: document.querySelector('#toastG').textContent + document.querySelector('#toast').textContent, inList: people.list.includes('막힘'), stored: localStorage.getItem(saveKey('막힘')) });
+  document.querySelector('#toastG').textContent = ''; document.querySelector('#toast').textContent = '';
+  Storage.prototype.setItem = function () { throw new DOMException('꽉 참', 'QuotaExceededError'); };
+  try {
+    importMany([file], importBackup, '되살렸어요'); out.one = look(); closeModal();
+    importMany([file, file], importBackup, '되살렸어요'); out.many = look(); closeModal();
+    importMany(['"이름","STAGE 1 #1"\n"막힘","3"'], importCSV, '불러와 합쳤어요'); out.csv = look(); closeModal();
+  } finally { Storage.prototype.setItem = orig; storeBroken = false; const n = document.querySelector('#storeNote'); if (n) n.hidden = true; }
+  importMany([file], importBackup, '되살렸어요'); out.ok = look(); closeModal();
+  localStorage.removeItem(saveKey('막힘')); people.list = people.list.filter(x => x !== '막힘'); writeJSON(PEOPLE_KEY, people); switchWho('');
+  return out; });
+const sbBad = ['one', 'many', 'csv'].filter(k => sbk[k].title !== '⚠️ 기록을 저장하지 못했어요' || sbk[k].toast.includes('되살렸어요') || sbk[k].toast.includes('합쳤어요') || sbk[k].inList || sbk[k].stored);
+if (sbBad.length || !sbk.ok.toast.includes('1명의 기록을 되살렸어요') || !sbk.ok.stored) problems.push(`저장이 막혔을 때 되살리기 안내가 맞지 않음 (${JSON.stringify(sbk)})`);
+
 // 73) 잘리거나 망가진 코스 주소: 조용히 무시하지 않고 다시 열어 보라고 알려 준다 (첫 화면은 평소대로)
 await page.goto(url.split('?')[0] + '?course=eyJ0Ijoi', { waitUntil: 'load' }); await wait(600);
 const bc = await ev(() => ({ s: document.querySelector('.screen.active').id, custom: !!customStage, t: document.querySelector('#toastG').textContent }));
@@ -1033,4 +1051,4 @@ if (bc.s !== 'screen-title' || bc.custom || !bc.t.includes('코스 주소')) pro
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
