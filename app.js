@@ -215,7 +215,7 @@ function showBoard(){
   const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '·';
   const foot = list.length > 1 ? `<tfoot><tr><th scope="row">평균</th>${STAGES.map(s => `<td>${avg(list.map(r => r.sv.stars[s.id] || 0))}</td>`).join('')}<td>${avg(list.map(r => totalStars(r.sv)))}</td><td>${avg(list.map(r => runsOf(r.sv)))}</td><td></td></tr></tfoot>` : '';
   const head = STAGES.map(s => `<th scope="col" class="cc ${s.cc}" title="${esc(stageName(s) + ' · ' + s.title)}"><button type="button" class="stage-link" data-stage="${s.id}"><span aria-hidden="true">${s.boss ? '👑' : s.no}</span><span class="sr-only">${esc(stageName(s) + ' ' + s.title)} 모아 보기</span></button></th>`).join('');
-  showModal({title:'📋 모두의 기록', html: (rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. 칸 색은 <b>순차·반복·선택·보스</b>, 🔑 = 정답을 본 스테이지, <span class="hard-key">빨간 칸</span> = 3번 넘게 실패했는데 아직 못 깬 스테이지, 노란 줄 = 지금 하는 사람. <b>이름을 누르면</b> 그 사람의 프로그램과 시도 횟수를, <b>스테이지 번호를 누르면</b> 그 스테이지의 모두의 프로그램을 나란히 볼 수 있어요.</div>
+  showModal({title:'📋 모두의 기록', wide:true, html: (rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. 칸 색은 <b>순차·반복·선택·보스</b>, 🔑 = 정답을 본 스테이지, <span class="hard-key">빨간 칸</span> = 3번 넘게 실패했는데 아직 못 깬 스테이지, 노란 줄 = 지금 하는 사람. <b>이름을 누르면</b> 그 사람의 프로그램과 시도 횟수를, <b>스테이지 번호를 누르면</b> 그 스테이지의 모두의 프로그램을 나란히 볼 수 있어요.</div>
     <div class="board-wrap" tabindex="0" role="region" aria-label="모두의 기록 표"><table class="board">
       <thead><tr><th scope="col">이름</th>${head}<th scope="col">합계</th><th scope="col">실행</th><th scope="col"><span class="sr-only">지우기</span></th></tr></thead>
       <tbody>${rows}</tbody>${foot}</table></div>`

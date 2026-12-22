@@ -1043,6 +1043,82 @@ const sbk = await ev(async () => {
 const sbBad = ['one', 'many', 'csv'].filter(k => sbk[k].title !== '⚠️ 기록을 저장하지 못했어요' || sbk[k].toast.includes('되살렸어요') || sbk[k].toast.includes('합쳤어요') || sbk[k].inList || sbk[k].stored);
 if (sbBad.length || !sbk.ok.toast.includes('1명의 기록을 되살렸어요') || !sbk.ok.stored) problems.push(`저장이 막혔을 때 되살리기 안내가 맞지 않음 (${JSON.stringify(sbk)})`);
 
+// ---- 2026-12-22 UI·UX 9가지 ----
+// 79) 세워 든 휴대폰: 블록을 짤 때 코스 그림은 낮게 위에 붙어 있고 프로그램이 더 많이 보인다. 실행하면 커지고, 실패 창을 닫으면 다시 낮아진다
+for (const [w, h, min] of [[390, 844, 5], [390, 700, 3], [360, 640, 2]]) {
+  await page.setViewportSize({ width: w, height: h });
+  const e1 = await ev(() => { closeModal(); coachDone(); openStage(11); closeModal(); program = buildSolution(ANSWERS[11].spec); onProgramChanged(); scrollTo(0, 0);
+    const lim = document.querySelector('.palette').getBoundingClientRect().top;
+    const n = [...document.querySelectorAll('#program .phead')].filter(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= lim; }).length;
+    return { n, h: document.querySelector('#game').offsetHeight, over: document.documentElement.scrollWidth - innerWidth }; });
+  await ev(() => scrollTo(0, 260)); await wait(80);
+  const e2 = await ev(() => { const g = document.querySelector('#game').getBoundingClientRect(); return { top: Math.round(g.top), bottom: Math.round(g.bottom) }; });
+  await ev(() => { program = buildSolution(['up', 'forward', 'forward', 'forward']); onProgramChanged(); game.speed = 15; startRun('run'); });
+  const runH = await ev(() => document.querySelector('#game').offsetHeight);
+  await page.waitForSelector('#modal.show', { timeout: 8000 }); await wait(450);
+  const f = await ev(() => { const m = document.querySelector('#mbox'), g = document.querySelector('#game').getBoundingClientRect(), r = m.getBoundingClientRect();
+    const o = { h: g.height, cover: Math.round(g.bottom - r.top), lis: [...m.querySelectorAll('.fail-blocks li')].map(x => (x.classList.contains('bad') ? '*' : '') + x.children[0].textContent) };
+    [...m.querySelectorAll('.mbtn')].pop().click(); o.after = document.querySelector('#game').offsetHeight; return o; });
+  if (e1.n < min || e1.h > 140 || e1.over > 0 || e2.top !== 0 || runH < 195 || f.h < 195 || f.cover > 0 || f.lis.join() !== '2,*3,4' || f.after !== e1.h) problems.push(`휴대폰 편집·실행 화면이 맞지 않음 (${w}x${h} ${JSON.stringify({ e1, e2, runH, f })})`);
+}
+
+// 80) 휴대폰: 코스 지도 단추는 코스 그림 위에 있고(펼치기·접기), 보스전에는 없다. 코스 그림 뒤에 가려진 자리에는 블록을 놓지 않는다
+await page.setViewportSize({ width: 390, height: 844 });
+const mp = await ev(() => { closeModal(); openStage(11); closeModal(); program = buildSolution(ANSWERS[11].spec); onProgramChanged(); const q = s => document.querySelector(s), row = () => q('.mini-row').offsetHeight;
+  const o = { a: row(), in: !!q('.stage-wrap #miniTg') }; q('#miniTg').click(); o.b = row(); o.label = q('#miniTg').getAttribute('aria-label'); openStage(6); closeModal(); o.boss = getComputedStyle(q('#miniTg')).display; o.bossRow = row();
+  openStage(11); closeModal(); q('#miniTg').click(); o.c = row(); scrollTo(0, 300); drag = { type: 'forward' }; const g = q('#game').getBoundingClientRect(); o.t = dragTarget(150, g.bottom - 10); drag = null; return o; });
+if (mp.a || !mp.in || !mp.b || mp.label !== '코스 지도 접기' || mp.boss !== 'none' || mp.bossRow || mp.c || mp.t !== null) problems.push(`휴대폰 코스 지도 단추가 맞지 않음 (${JSON.stringify(mp)})`);
+
+// 81) 레이서 그림은 이름 글자보다 크게 (넓은 화면 40px, 휴대폰 26px)
+const cs = [];
+for (const w of [1280, 390]) { await page.setViewportSize({ width: w, height: 844 }); cs.push(await ev(() => { show('screen-title'); renderChars(); return getComputedStyle(document.querySelector('.char span')).fontSize; })); }
+if (cs.join() !== '40px,26px') problems.push(`레이서 그림 크기가 맞지 않음 (${cs})`);
+
+// 82) 처음 안내 말풍선: 어느 화면에서나 실행·블록 단추를 가리지 않고, 위치와 어긋나는 ‘아래 블록’이라고 하지 않는다
+for (const [w, h] of [[1366, 768], [1180, 820], [820, 1180], [390, 844], [390, 700], [360, 640], [844, 390]]) {
+  await page.setViewportSize({ width: w, height: h });
+  const c = await ev(async () => { closeModal(); save.stars = {}; save.programs = {}; openStage(1); closeModal(); coachShow(1);
+    const hit = () => { const a = document.querySelector('#coach').getBoundingClientRect(); return [...document.querySelectorAll('#btnRun,#btnStep,#btnStop,#btnUndo,#btnClear,.mrun .cbtn,.pal-btn')].filter(x => { const r = x.getBoundingClientRect(); return r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top; }).length + (a.top < 0 || a.bottom > innerHeight || a.left < 0 || a.right > innerWidth ? 100 : 0); };
+    const t = document.querySelector('#coachTxt').textContent, one = hit(); insertBlock('forward'); await new Promise(r => setTimeout(r, 400)); const two = hit(); coachDone(); return { t, one, two }; });
+  if (c.t.includes('아래') || !c.t.includes('노란 테두리') || c.one || c.two) problems.push(`처음 안내 말풍선이 단추를 가림 (${w}x${h} ${JSON.stringify(c)})`);
+}
+
+// 83) 되돌리기·모두 지우기는 44px 이상으로 서로 떨어져 있고, 도구줄은 한 줄 (노트북·태블릿)
+for (const [w, h, id] of [[768, 1024, 11], [820, 1180, 8], [1180, 820, 8], [1366, 650, 8], [1366, 768, 11]]) {
+  await page.setViewportSize({ width: w, height: h });
+  const t = await ev(id => { closeModal(); openStage(id); closeModal(); program = buildSolution(ANSWERS[id].spec); onProgramChanged(); updateRunButtons(); const r = s => document.querySelector(s).getBoundingClientRect(), u = r('#btnUndo'), c = r('#btnClear');
+    const tops = new Set([...document.querySelectorAll('.ctrls > *')].filter(x => x.offsetParent).map(x => { const q = x.getBoundingClientRect(); return Math.round((q.top + q.bottom) / 20); }));
+    return { u: u.width, c: c.width, gap: Math.round(c.left - u.right), rows: tops.size, over: document.documentElement.scrollWidth - innerWidth }; }, id);
+  if (t.u < 44 || t.c < 44 || t.gap < 6 || t.rows !== 1 || t.over > 0) problems.push(`도구 단추가 맞지 않음 (${w}x${h} ${JSON.stringify(t)})`);
+}
+
+// 84) 세로가 짧은 노트북(1366×650): 블록 9개 중 6개 이상이 스크롤 없이 보인다
+await page.setViewportSize({ width: 1366, height: 650 });
+const nb = await ev(() => { openStage(11); closeModal(); program = buildSolution(ANSWERS[11].spec); onProgramChanged(); scrollTo(0, 0); return [...document.querySelectorAll('#program .phead')].filter(x => x.getBoundingClientRect().bottom <= innerHeight).length; });
+if (nb < 6) problems.push(`노트북에서 보이는 블록이 적음 (${nb}개)`);
+
+// 85) ⏹ 처음으로: 카트가 출발선에 있으면 흐리게, 실행하면 빨갛게
+await page.setViewportSize({ width: 1280, height: 900 });
+const cm = await ev(() => { const c = () => ['#btnStop', '#mStop'].map(q => document.querySelector(q).classList.contains('calm')).join(); game.speed = 950; const a = c(); startRun('run'); const b = c(); stopRun(); return [a, b, c()]; });
+if (cm.join('/') !== 'true,true/false,false/true,true') problems.push(`처음으로 단추 색이 맞지 않음 (${cm.join('/')})`);
+
+// 86) 스테이지 카드의 ‘남은 별’: 받은 별·내 최소 블록·정답 봄에 따라 (별 0·3개, 정답을 본 별 2개에는 없다)
+const td = await ev(() => { const ks = save.stars, kb = save.best, kp = save.peek, by = id => STAGES.find(s => s.id === id);
+  save.stars = { 1: 1, 2: 2, 11: 2, 3: 3, 4: 2, 15: 2, 8: 1, 6: 2, 7: 2 }; save.best = { 2: by(2).target, 11: by(11).target + 2 }; save.peek = { 4: true };
+  renderSelect(); const g = id => { const e = document.querySelector(`.stage-card[data-id="${id}"] .todo`); return e ? e.textContent.replace('⭐ 남은 별: ', '') : ''; };
+  const o = { one: g(1), coin: g(2), block: g(11), full: g(3), peek: g(4), none: g(12), pred: g(15), rand: g(8), boss: g(6), t: [1, 2, 11, 8, 6].map(i => by(i).target) };
+  save.stars = ks; save.best = kb; save.peek = kp; renderSelect(); return o; });
+if (td.one !== `코인 모두 모으기 · 블록 ${td.t[0]}개 이하` || td.coin !== `블록 ${td.t[1]}개 이하로 코인 모두 모으기` || td.block !== `블록 ${td.t[2]}개 이하로 성공` || td.full || td.peek || td.none
+  || td.pred !== '처음 예측에 바로 맞히기' || td.rand !== `3번 연속 성공 · 블록 ${td.t[3]}개 이하` || td.boss !== `하트 2개 이상 · 블록 ${td.t[4]}개 이하`) problems.push(`남은 별 안내가 맞지 않음 (${JSON.stringify(td)})`);
+
+// 87) 모두의 기록: 넓은 화면에서는 표 전체가 보이고, 좁은 화면에서 옆으로 밀어도 이름이 남는다. 다른 창은 넓어지지 않는다
+await page.setViewportSize({ width: 1366, height: 768 });
+const wd = await ev(() => { closeModal(); people.list = ['1번', '2번']; showBoard(); const w = document.querySelector('.board-wrap'), b = document.querySelector('.stage-link'); const o = { cut: w.scrollWidth - w.clientWidth, bw: b.offsetWidth, bh: b.offsetHeight }; teacherGuide(); o.other = document.querySelector('#mbox').classList.contains('wide'); return o; });
+await page.setViewportSize({ width: 390, height: 844 });
+const wn = await ev(() => { showBoard(); const w = document.querySelector('.board-wrap'); w.scrollLeft = 300; const n = document.querySelector('.board tbody th').getBoundingClientRect(); const o = { sl: w.scrollLeft, off: Math.round(n.left - w.getBoundingClientRect().left) }; closeModal(); people.list = []; return o; });
+if (wd.cut > 0 || wd.bw < 30 || wd.bh < 32 || wd.other || wn.sl < 200 || Math.abs(wn.off) > 2) problems.push(`모두의 기록 표가 맞지 않음 (${JSON.stringify({ wd, wn })})`);
+await page.setViewportSize({ width: 1280, height: 900 });
+
 // 73) 잘리거나 망가진 코스 주소: 조용히 무시하지 않고 다시 열어 보라고 알려 준다 (첫 화면은 평소대로)
 await page.goto(url.split('?')[0] + '?course=eyJ0Ijoi', { waitUntil: 'load' }); await wait(600);
 const bc = await ev(() => ({ s: document.querySelector('.screen.active').id, custom: !!customStage, t: document.querySelector('#toastG').textContent }));
@@ -1051,4 +1127,4 @@ if (bc.s !== 'screen-title' || bc.custom || !bc.t.includes('코스 주소')) pro
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 휴대폰 편집 화면·지도 단추·레이서 그림·말풍선 자리·도구 단추·처음으로 색·남은 별·기록 표 폭·저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');

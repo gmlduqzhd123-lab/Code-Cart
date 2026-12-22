@@ -224,7 +224,7 @@ function storeWarn(){
 /* ---------- 처음 온 친구 3단계 안내 (STAGE 1에서 한 번만) ---------- */
 const COACH_KEY = 'codeKartRacer.coach';
 let coachStep = 0, coachTimer = 0;
-const COACH_TXT = [, '① 아래 블록을 눌러 <b>내 프로그램</b>에 넣어 보세요', '② <b>▶ 실행</b>을 눌러 카트를 움직여 보세요', '③ 카트가 블록대로 움직여요. <b>결승선</b>에 닿으면 성공!'];
+const COACH_TXT = [, '① <b>노란 테두리</b> 안의 블록을 눌러 <b>내 프로그램</b>에 넣어 보세요', '② <b>▶ 실행</b>을 눌러 카트를 움직여 보세요', '③ 카트가 블록대로 움직여요. <b>결승선</b>에 닿으면 성공!'];
 function coachTarget(){
   if(coachStep === 1) return $('#palette');
   if(coachStep === 2) return isPhone() ? $('#mRun') : $('#btnRun');
@@ -233,6 +233,10 @@ function coachTarget(){
 function coachPlace(){
   const box = $('#coach'), t = coachTarget(); if(box.hidden || !t) return;
   const r = t.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight, vw = innerWidth, vh = innerHeight;
+  if(coachStep < 3 && isPhone()){ // 휴대폰: 블록·실행 단추가 든 아래 띠 전체의 위에 (단추를 가리지 않게)
+    box.style.left = Math.max(8, (vw - bw) / 2) + 'px'; box.style.top = Math.max(8, $('.palette').getBoundingClientRect().top - bh - 10) + 'px';
+    return;
+  }
   let top = r.bottom + 10 + bh <= vh ? r.bottom + 10 : Math.max(8, r.top - bh - 10); // 대상을 가리지 않게 아래, 안 되면 위
   if(coachStep === 1 && !isPhone() && r.bottom + 10 + bh > vh) top = Math.min(Math.max(8, r.top), vh - bh - 8), box.style.left = Math.min(vw - bw - 8, r.right + 12) + 'px'; // 넓은 화면에서 아래 자리가 없으면 블록 칸 오른쪽
   else if(coachStep === 1 && !isPhone()) box.style.left = Math.max(8, r.left) + 'px';
@@ -275,7 +279,8 @@ function setMini(open){
   const row = $('.mini-row'), tg = $('#miniTg');
   row.classList.toggle('open', open);
   tg.setAttribute('aria-expanded', String(open));
-  tg.textContent = open ? '🗺️ 코스 지도 접기' : '🗺️ 코스 지도 보기';
+  tg.textContent = open ? '🗺️ 접기' : '🗺️ 지도';
+  tg.setAttribute('aria-label', open ? '코스 지도 접기' : '코스 지도 보기');
   if($('#screen-game').classList.contains('active')) requestAnimationFrame(resize);
 }
 $('#miniTg').onclick = () => { miniOpen = !miniOpen; SFX.click(); setMini(miniOpen); };
@@ -286,7 +291,7 @@ function renderChars(){
   CHARS.forEach((c, i) => {
     const b = document.createElement('button');
     b.className = 'char' + (save.char === i ? ' sel' : '');
-    b.innerHTML = `<span aria-hidden="true">${c.e}</span><span>${c.n}</span>`;
+    b.innerHTML = `<span class="ce" aria-hidden="true">${c.e}</span><span>${c.n}</span>`;
     b.setAttribute('aria-pressed', save.char === i ? 'true' : 'false');
     b.onclick = () => { save.char = i; persist(); SFX.click(); renderChars(); box.children[i].focus(); announce(`${c.n} 레이서를 골랐어요`); };
     box.appendChild(b);
@@ -297,6 +302,17 @@ const stageName = s => s.custom ? s.concept : s.boss ? '보스전' : 'STAGE ' + 
 let customStage = null;
 const findStage = id => STAGES.find(s => s.id === id) || (customStage && customStage.id === id ? customStage : null);
 function starStr(n){ return '⭐'.repeat(n) + '<span style="filter:grayscale(1);opacity:.3">' + '⭐'.repeat(3-n) + '</span>'; }
+/* 별이 1~2개인 스테이지: 남은 별을 받으려면 무엇을 하면 되는지 한 줄로.
+   별 수와 내 최소 블록 기록으로 알아낸다 (예전 기록처럼 알 수 없으면 두 조건을 모두 적는다) */
+function starTodo(s){
+  const n = save.stars[s.id] || 0;
+  if(!n || n >= (save.peek[s.id] ? 2 : 3)) return '';
+  if(s.predict) return '처음 예측에 바로 맞히기';
+  const block = `블록 ${s.target}개 이하`, other = s.random ? '3번 연속 성공' : s.boss ? '하트 2개 이상' : '코인 모두 모으기';
+  const best = save.best[s.id];
+  if(n === 2 && best) return best <= s.target ? `${block}로 ${other}` : block + '로 성공';
+  return `${other} · ${block}`;
+}
 function renderSelect(){
   const g = $('#stageGrid'); g.innerHTML = '';
   const r = classSet.range, nm = n => n === STAGES.length ? '보스전' : 'STAGE ' + n;
@@ -345,6 +361,8 @@ function renderSelect(){
       <div><span class="num">${s.boss ? '👑 BOSS' : 'STAGE ' + s.no}</span>${s.predict ? '<span class="kind">🔮 코드 읽기</span>' : s.debug ? '<span class="kind dbg">🐞 디버깅</span>' : ''}</div>
       <div class="ttl">${s.title}</div><div class="ds">${s.short}</div>
       <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span>${save.best[s.id] ? `<span class="mybest" title="내 최소 블록 수"><span class="sr-only">, 내 최소 블록 </span><span aria-hidden="true">🏅 </span>${save.best[s.id]}개</span>` : ''}${save.peek[s.id] ? '<span class="peek" aria-hidden="true" title="정답을 봤어요">🔑</span><span class="sr-only">, 정답을 봤어요</span>' : ''}</div>`;
+    const todo = locked ? '' : starTodo(s);
+    if(todo) b.insertAdjacentHTML('beforeend', `<div class="todo">⭐ 남은 별: ${todo}</div>`);
     if(locked){
       b.querySelector('.stars').innerHTML = '🔒 <span class="lk">앞 스테이지를 깨면 열려요</span>';
       b.setAttribute('aria-disabled', 'true');
@@ -506,7 +524,8 @@ function dragStart(){
 function dragMove(x, y){
   drag.x = x; drag.y = y;
   drag.ghost.style.transform = `translate(${x + 12}px, ${y + 10}px)`;
-  if(y < 50) scrollBy(0, -14); else if(y > innerHeight - 50) scrollBy(0, 14);
+  const sw = $('.stage-wrap'), edge = getComputedStyle(sw).position === 'sticky' && isPhone() ? Math.max(0, sw.getBoundingClientRect().bottom) : 0; // 위에 붙은 코스 그림 바로 아래도 위쪽 끝으로 본다
+  if(y < edge + 50 && (!edge || scrollY > 0)) scrollBy(0, -14); else if(y > innerHeight - 50) scrollBy(0, 14);
   const t = dragTarget(x, y), line = $('#dropLine');
   drag.target = t;
   if(!t){ line.hidden = true; return; }
@@ -518,6 +537,7 @@ function dragTarget(x, y){
   const prog = $('#program'), pr = prog.getBoundingClientRect();
   if(x < pr.left - 20 || x > pr.right + 20 || y < pr.top - 20 || y > pr.bottom + 20) return null;
   let el = document.elementFromPoint(Math.min(Math.max(x, pr.left + 2), pr.right - 2), Math.min(Math.max(y, pr.top + 2), pr.bottom - 2));
+  if(el && el.closest('.stage-wrap')) return null; // 코스 그림 뒤에 가려진 자리에는 놓지 않는다
   let wrap = el && el.closest('#program .plist');
   if(!wrap) wrap = prog.querySelector('.plist');
   if(!wrap) return null;
@@ -1228,6 +1248,13 @@ function updatePick(){
   if(!stage.predict) return;
   b.textContent = game.pick ? `🎯 내 예측: ${cellName(game.pick)}` : '🎯 멈출 칸 고르기';
 }
+const blockName = b => b.type === 'repeat' ? '반복하기' : b.type === 'if' ? '만약' : ACT[b.type].text;
+/* 실패 창 안에 틀린 블록과 바로 앞뒤 블록을 보여 준다 (창이 프로그램을 가려도 어디인지 알 수 있게) */
+function failBlocksHTML(fb){
+  const p = findParent(fb.id); if(!p) return '';
+  const full = b => b.type === 'repeat' ? (b.count === 'until' ? stage.untilLabel : b.count + '번') + ' 반복하기' : b.type === 'if' ? `만약 ${COND[b.cond].text}` : ACT[b.type].text;
+  return `<ul class="fail-blocks">${[-1, 0, 1].map(d => p.list[p.index + d]).filter(Boolean).map(b => `<li${b === fb || b.id === fb.id ? ' class="bad"' : ''}><span>${labels[b.id]}</span><span aria-hidden="true">${ACT[b.type].icon}</span><span>${full(b)}</span>${b.id === fb.id ? '<span class="fb-here">👈 여기</span>' : ''}</li>`).join('')}</ul>`;
+}
 function finishFail(reason){
   if(stage.predict && !judging) return judgePredict();
   clearTimeout(game.timer);
@@ -1242,8 +1269,7 @@ function finishFail(reason){
   let where = '';
   if(fb && labels[fb.id] !== undefined){
     clearMarks(); mark(fb.id, 'err');
-    const name = fb.type === 'repeat' ? '반복하기' : fb.type === 'if' ? '만약' : ACT[fb.type].text;
-    where = `<div class="reflect">🔎 문제가 생긴 블록: <b>${labels[fb.id]}번 「${name}」</b> (빨갛게 표시했어요)</div>`;
+    where = `<div class="reflect">🔎 문제가 생긴 블록: <b>${labels[fb.id]}번 「${blockName(fb)}」</b>${failBlocksHTML(fb)}</div>`;
   }
   const toBlock = () => { const h = fb && document.querySelector(`.phead[data-id="${fb.id}"]`); if(h) h.scrollIntoView({block:'center', behavior: reduceMotion ? 'auto' : 'smooth'}); };
   let btns = [{text:'🔧 프로그램 고치기', primary:true, fn:toBlock}];
@@ -1258,7 +1284,7 @@ function finishFail(reason){
     btns.unshift({text:'💡 힌트 보기', fn:openNextHint});
   }
   // 창은 화면 아래쪽에 띄워 코스(❌ 부딪힌 곳)를 가리지 않는다
-  later(() => { $('.stage-wrap').scrollIntoView({block:'nearest', behavior: reduceMotion ? 'auto' : 'smooth'}); showModal({title:'앗, 다시 도전!', html:`<div class="mtext">${FAIL_MSG[reason] || '실패했어요.'}</div>${where}${tip}`, buttons:btns, low:true}); }, 250);
+  later(() => { $('.stage-wrap').scrollIntoView({block:isPhone() ? 'start' : 'nearest', behavior: reduceMotion ? 'auto' : 'smooth'}); showModal({title:'앗, 다시 도전!', html:`<div class="mtext">${FAIL_MSG[reason] || '실패했어요.'}</div>${where}${tip}`, buttons:btns, low:true}); }, 250);
 }
 function finishSuccess(){
   if(stage.predict && !judging) return judgePredict();
@@ -1370,7 +1396,16 @@ function refreshControls(){
   updateRunButtons();
   $('#btnClear').disabled = busy;
   $('#screen-game').classList.toggle('busy', busy);
+  if(busy) courseBig(true); else if(st === 'idle') courseBig(false);
   renderProgram(); renderPalette();
+}
+
+/* 세워 든 휴대폰: 실행하면 코스 그림을 크게, 고칠 때는 낮게 (다른 화면에서는 크기가 바뀌지 않는다).
+   실패·성공 창이 떠 있는 동안에는 크게 두고, 창을 닫으면 줄인다 (closeModal) */
+function courseBig(on){
+  const sc = $('#screen-game'); if(sc.classList.contains('big') === on) return;
+  const h = cv.offsetHeight; sc.classList.toggle('big', on);
+  if(sc.classList.contains('active') && cv.offsetHeight !== h){ resize(); coachPlace(); }
 }
 
 /* 실행·멈춤·되돌리기 버튼 글자와 상태 (프로그램을 다시 그리지 않아 실행 중 표시가 지워지지 않는다) */
@@ -1380,7 +1415,7 @@ function updateRunButtons(){
   $('#btnRun').textContent = st === 'phase2-ready' ? '▶ 2페이즈 시작!' : (st === 'running' && game.mode === 'step' ? '▶ 이어서 실행' : stage.predict && !game.pick ? '🔮 예측하고 실행' : '▶ 실행');
   $('#btnPick').disabled = busy; updatePick();
   $('#btnStep').disabled = st === 'ending';
-  const short = matchMedia('(max-width:1150px)').matches; // 태블릿: 도구줄이 한 줄에 들어가게 짧은 이름
+  const short = matchMedia('(max-width:1150px), (max-height:860px)').matches; // 태블릿·세로가 짧은 노트북: 도구줄이 한 줄에 들어가게 짧은 이름
   $('#btnStep').textContent = st === 'running' && game.mode === 'run' ? '⏸ 잠깐 멈춤' : short ? '👣 한 단계' : '👣 한 단계씩';
   $('#btnStop').textContent = stage.boss && world && world.phase === 2 ? '⏹ 2페이즈 처음' : short ? '⏹ 처음으로' : '⏹ 카트 처음 자리로';
   $('#btnTriple').textContent = short ? '🔁 3연속' : '🔁 3번 연속 실행';
@@ -1388,6 +1423,7 @@ function updateRunButtons(){
   // 휴대폰 아래 띠의 실행 단추도 같은 모습으로
   [['#mRun', '#btnRun'], ['#mStep', '#btnStep']].forEach(([m, b]) => { $(m).textContent = $(b).textContent.replace('👣 한 단계씩', '👣 한 단계'); $(m).disabled = $(b).disabled; });
   $('#mStop').textContent = stage.boss && world && world.phase === 2 ? '⏹ 2페이즈 처음' : '⏹ 처음으로';
+  ['#btnStop', '#mStop'].forEach(q => $(q).classList.toggle('calm', st === 'idle'));
   $('#btnTriple').hidden = !stage.random; $('#btnTriple').disabled = busy;
 }
 
@@ -1402,7 +1438,7 @@ function updateHud(){
   } else {
     parts.push(`<div class="hud-box">🪙 ${w.coins}${stage.random ? '' : ' / ' + w.totalCoins}</div>`);
   }
-  parts.push(`<div class="hud-box">👣 ${w.steps}</div>`);
+  parts.push(`<div class="hud-box steps">👣 ${w.steps}</div>`);
   if(stage.random) parts.push(`<div class="hud-box">🔥 연속 성공 ${streak}</div>`);
   $('#hud').innerHTML = parts.join('');
   measureHud();
@@ -1442,9 +1478,9 @@ function toast(msg){
 
 /* ---------- 모달 ---------- */
 let modalReturn = null, modalEsc = null;
-function showModal({title, html, buttons, low}){
+function showModal({title, html, buttons, low, wide}){
   $('#modal').classList.toggle('low', !!low);
-  const box = $('#mbox');
+  const box = $('#mbox'); box.classList.toggle('wide', !!wide);
   box.innerHTML = `<h2 id="mtitle">${title}</h2><div id="mdesc">${html}</div><div class="mbtns"></div>`;
   const bb = box.querySelector('.mbtns');
   modalEsc = null;
@@ -1461,6 +1497,7 @@ function showModal({title, html, buttons, low}){
 function closeModal(){
   const was = $('#modal').classList.contains('show');
   $('#modal').classList.remove('show');
+  if(was && !['running', 'ending'].includes(game.state)) courseBig(false);
   if(was && modalReturn && document.contains(modalReturn) && modalReturn.offsetParent !== null) modalReturn.focus({preventScroll:true});
   modalReturn = null;
 }
@@ -1494,8 +1531,9 @@ function resize(){
   if(stage) updateRunButtons(); // 화면 폭에 따라 단추 이름 길이를 바꾼다
 }
 function geom(){
-  const tileW = Math.max(54, Math.min(110, W / 9.5));
-  const laneH = Math.min((H * 0.55) / 3, tileW * 0.82);
+  const low = H < 170, lane = H * (low ? 0.6 : 0.55) / 3; // 낮은 그림(휴대폰 편집·작은 노트북)에서는 길을 조금 더 크게
+  const tileW = Math.max(low ? 42 : 54, Math.min(110, W / 9.5, lane * 2.6)); // 칸이 납작해지지 않게
+  const laneH = Math.min(lane, tileW * 0.82);
   const roadTop = H - laneH * 3 - Math.max(22, H * 0.09);
   return {tileW, laneH, roadTop, laneY: l => roadTop + laneH * (l + 0.5)};
 }
@@ -1622,7 +1660,7 @@ function frame(now){
     const x = c*g.tileW - camX;
     cx.strokeStyle = 'rgba(255,255,255,.07)'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, top); cx.lineTo(x, top + rh); cx.stroke();
     if(!stage.boss && c <= world.finish){
-      cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = `bold ${Math.round(g.laneH*0.24)}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      cx.fillStyle = 'rgba(255,255,255,.85)'; cx.font = `bold ${Math.max(10, Math.round(g.laneH*0.24))}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
       cx.fillText(c, x + g.tileW/2, top + rh + 9 + (H - top - rh - 9)/2);
     }
   }
@@ -1797,8 +1835,10 @@ function drawBoss(g, now, bp){
     cx.fillStyle = 'rgba(120,230,255,.18)'; cx.beginPath(); cx.arc(bx, by, size*0.62, 0, 7); cx.fill(); cx.stroke();
   }
   // 체력바
-  const bw = Math.min(150, W*0.2), hx = Math.min(bx, W - bw/2 - 12), x0 = hx - bw/2;
-  let y0 = Math.max(24, by - size*0.75); // 위로 잘리지 않게 (휴대폰 가로 화면)
+  const low = H < 170; // 낮은 그림: 보스를 가리지 않게 체력을 왼쪽 옆에 (휴대폰에서 블록을 짤 때는 자리가 없어 실행할 때만 보인다)
+  if(low && isPhone()) return;
+  const bw = Math.min(150, W*0.2), hx = low ? bx - size*0.6 - bw/2 - 10 : Math.min(bx, W - bw/2 - 12), x0 = hx - bw/2;
+  let y0 = low ? 24 : Math.max(24, by - size*0.75); // 위로 잘리지 않게 (휴대폰 가로 화면)
   if(x0 - 6 < hudR.right + 4 && y0 - 18 < hudR.bottom + 4) y0 = hudR.bottom + 22; // 휴대폰에서 위쪽 표시와 겹치지 않게
   cx.fillStyle = 'rgba(20,20,35,.8)'; rr(cx, x0 - 6, y0 - 18, bw + 12, 34, 10); cx.fill();
   cx.fillStyle = '#fff'; cx.font = 'bold 11px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
@@ -1906,7 +1946,8 @@ function openStage(id){
   chip.textContent = stage.boss ? '👑 보스전' : stage.custom ? '🛠️ ' + stage.concept : stage.concept + ' 구조';
   chip.className = 'chip ' + stage.cc;
   $('#gTitle').textContent = (stage.custom ? `🛠️ ${stage.concept} · ` : stage.boss ? '' : `STAGE ${stage.no} · `) + stage.title;
-  setMini(miniOpen || !!stage.predict);
+  $('#screen-game').classList.toggle('boss-on', !!stage.boss); // 보스전은 지도가 없다
+  setMini(!stage.boss && (miniOpen || !!stage.predict));
   if($('#screen-game').classList.contains('active')) scrollTo(0, 0); // 게임 화면에서 바로 다음 스테이지로: 맨 위(코스)부터
   show('screen-game');
   resetWorld(true);
