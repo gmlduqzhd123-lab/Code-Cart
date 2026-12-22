@@ -64,7 +64,7 @@ button{cursor:pointer}
 .stu-star{color:#e6a400;margin-left:6px;letter-spacing:1px}
 .pseudo.stu-prog{min-height:0;margin-top:6px;font-size:13px;padding:8px 10px}
 .bulk-text{font-size:16px;resize:vertical;min-height:8em}
-.stage-link{border:none;background:none;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:0 2px;text-decoration:underline;text-underline-offset:2px}
+.stage-link{border:none;background:none;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:0 2px;min-width:32px;min-height:36px;text-decoration:underline;text-underline-offset:2px}
 .stu-note{margin-top:6px;padding:6px 10px;border-left:4px solid #7aa7ff;background:#f3f7ff;border-radius:6px;font-size:14px;white-space:pre-wrap}
 .best{display:inline-block;background:#fff1c2;color:#7a5600;border-radius:999px;padding:1px 8px;font-size:13px;font-weight:800}
 .note-in{display:block;width:100%;margin-top:8px;font:inherit;font-size:15px;padding:8px 10px;border:2px solid #b9c3da;border-radius:10px;resize:vertical;background:#fff}
@@ -73,9 +73,14 @@ button{cursor:pointer}
 #updBar #updX{padding:10px 16px 10px 8px;opacity:.8}
 #updBar[hidden]{display:none}
 .board-wrap{overflow-x:auto;max-width:100%;margin-top:6px}
+.mbox.wide{width:min(940px,100%)}
+.board th:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 var(--line)} /* 옆으로 밀어도 이름은 남는다 */
+.board tr.me th:first-child{background:#fff7d6}
+.board thead th:first-child,.board tfoot th:first-child{background:#f3f6fc}
 .board{border-collapse:collapse;font-size:14px;white-space:nowrap}
 .board th,.board td{border:1px solid var(--line);padding:5px 7px;text-align:center}
 .board thead th{background:#f3f6fc}
+.board thead th.cc{padding:0}
 .board tbody th{text-align:left;max-width:9em;overflow:hidden;text-overflow:ellipsis}
 .board tr.me{background:#fff7d6}
 .mini-del{border:none;background:none;font-size:16px;padding:2px 6px;cursor:pointer}
@@ -123,7 +128,8 @@ button{cursor:pointer}
 .char-pick h2{margin:0 0 10px;font-size:18px}
 .chars{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .char{width:76px;height:84px;border-radius:18px;border:3px solid transparent;background:rgba(255,255,255,.92);font-size:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.15s}
-.char span{font-size:13px;color:var(--ink);font-weight:700}
+.char span:not(.ce){font-size:13px;color:var(--ink);font-weight:700}
+.char .ce{line-height:1.15}
 .char.sel{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 8px 0 rgba(0,0,0,.25)}
 .big-btn{font-size:24px;font-weight:900;padding:16px 46px;border:none;border-radius:20px;background:var(--accent);color:#3a2a00;box-shadow:0 7px 0 #c99a00;transition:.1s}
 .big-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #c99a00}
@@ -180,7 +186,7 @@ body.present .t-title{font-size:28px}
 .mini-row .lbl{font-weight:900;font-size:14px;color:var(--sub);white-space:nowrap}
 #mini{display:block;flex:1;height:96px;min-width:0}
 #miniMsg{flex:1;font-weight:800;color:#7a3fd1;font-size:15px;display:none}
-.mini-tg{display:none;border:none;border-radius:12px;background:#eef3ff;color:#24314f;font-weight:900;font-size:14px;padding:8px 12px;flex:none}
+.mini-tg{position:absolute;right:8px;top:6px;z-index:2;box-shadow:0 2px 6px rgba(0,0,0,.25);display:none;border:none;border-radius:12px;background:#eef3ff;color:#24314f;font-weight:900;font-size:14px;padding:8px 12px;flex:none}
 
 .workspace{display:grid;grid-template-columns:250px minmax(0,1fr) 360px;gap:10px;align-items:start}
 @media (max-width:1150px){.workspace{grid-template-columns:230px minmax(0,1fr)}.info{grid-column:1 / -1}}
@@ -208,8 +214,11 @@ body.present .t-title{font-size:28px}
 .cbtn{border:none;border-radius:12px;padding:9px 14px;font-size:15px;font-weight:900;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.2)}
 .cbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
 .cbtn:disabled{opacity:.45;cursor:not-allowed}
-.cbtn.ico{padding:9px 12px;font-size:17px}
+.cbtn.ico{padding:0;width:44px;min-height:40px;font-size:19px;display:inline-flex;align-items:center;justify-content:center}
+.cbtn.undo{margin-left:4px} .cbtn.clear{margin-left:4px} /* 잘못 누르지 않게 서로 띄운다 */
+@media (pointer:coarse){.ctrls .cbtn,.ctrls .speed{min-height:44px}}
 .cbtn.run{background:#1b8549;font-size:17px} .cbtn.step{background:#576ae0} .cbtn.stop{background:#e1292f} .cbtn.clear{background:#68748c} .cbtn.undo{background:#7865cf}
+.cbtn.stop.calm{background:#e3e8f4;color:#46516c;box-shadow:0 4px 0 rgba(0,0,0,.1)} /* 카트가 출발선에 있으면 되돌릴 것이 없으니 눈에 덜 띄게 */
 .speed{border:2px solid var(--line);border-radius:10px;padding:7px;font-size:14px;font-weight:700}
 #program{min-height:260px;max-height:48vh;overflow:auto;background:repeating-linear-gradient(0deg,#f7f9fe,#f7f9fe 23px,#eef2fa 24px);border-radius:14px;padding:10px;border:2px dashed #d6ddee}
 #program.locked select,#program.locked .slot{pointer-events:none}
@@ -285,10 +294,9 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
   /* 코스 지도는 접어 두고 🗺️ 단추로 펼친다 */
   .mini-tg{display:block}
   .mini-row .lbl{display:none}
-  .mini-row:not(.open){background:transparent;padding:0;box-shadow:none}
-  .mini-row:not(.open) #mini,.mini-row:not(.open) #miniMsg{display:none !important}
-  .mini-row.open{flex-wrap:wrap}
-  .mini-row.open .mini-tg{flex-basis:100%;text-align:left;background:transparent;padding:2px 0}
+  .mini-row:not(.open),.mini-row:not(.open) #mini,.mini-row:not(.open) #miniMsg{display:none !important}
+  .boss-on .mini-tg{display:none}
+  #screen-game:not(.boss-on) #hud{max-width:calc(100% - 100px)} /* 오른쪽 위는 🗺️ 지도 단추 자리 */
   #btnPresent{display:none} /* 📺 크게 보기는 화면을 띄우는 선생님용: 휴대폰 제목줄은 한 줄로 */
   #screen-game{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   .mrun{display:flex;gap:6px;margin-bottom:6px}
@@ -319,17 +327,52 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
   .cbtn.run{font-size:15px}
   .speed{padding:6px 4px;font-size:13px}
 }
+/* 세워 든 휴대폰: 블록을 짤 때는 코스 그림을 낮게 줄여 위에 붙여 두고(프로그램이 더 많이 보이게), 실행하면(.big) 크게 */
+@media (max-width:720px) and (min-height:501px){
+  #screen-game .stage-wrap{position:sticky;top:0;z-index:30}
+  #game{height:clamp(112px,16vh,140px)}
+  #screen-game.big #game{height:clamp(200px,30vh,300px)}
+  #screen-game:not(.big) #hud{top:6px}
+  #screen-game:not(.big) .hud-box.steps{display:none}
+  #screen-game:not(.big) #toast{font-size:14px;padding:5px 12px;bottom:4px;border-radius:12px;max-width:96%}
+  #screen-game{gap:8px}
+  #program .cursor{scroll-margin:160px 0 170px}
+  .prog-head{gap:4px}
+  .prog-head h2{font-size:14.5px;gap:2px}
+  .count{font-size:13px;padding:4px 6px}
+  .ctrls{margin-left:auto}
+  .ctrls .speed{width:76px;padding:6px 0;font-size:12.5px}
+  .workspace > .panel{padding-left:10px;padding-right:10px}
+  .ctrls{gap:4px}
+  .ctrls .cbtn.undo{margin-left:0}
+  #screen-game:not(.big) .mini-tg{top:4px;padding:5px 10px;font-size:13px}
+  #modal.low .mbox{padding:16px 16px 14px}
+  #modal.low .mbox h2{font-size:22px;margin-bottom:4px}
+  #modal.low .mbtns{gap:6px;margin-top:10px}
+  #modal.low .mbtn{padding:11px 10px;font-size:15px}
+  .fail-blocks{gap:3px;margin-top:5px}
+  .fail-blocks li{padding:2px 9px}
+}
 /* ② 세로가 짧은 노트북(1366×768 등): 게임 화면·코스 지도를 줄여 프로그램이 한 화면에 보이게 */
 @media (min-width:721px) and (max-height:860px){
   #screen-game{gap:8px;padding:8px}
-  #game{height:clamp(180px,27vh,240px)}
-  .mini-row{padding:4px 10px}
-  #mini{height:72px}
+  #game{height:clamp(150px,22vh,200px)}
+  .mini-row{padding:3px 10px}
+  #mini{height:58px}
   .topbar .t-title{font-size:19px}
   #program{max-height:calc(100vh - 150px)}
 }
+@media (min-width:1151px) and (max-height:860px){
+  .workspace{grid-template-columns:240px minmax(0,1fr) 330px}
+  .palette h2{white-space:nowrap;gap:4px}
+  .ctrls{gap:5px}
+  .palette h2 small{font-size:11px}
+  .cbtn{padding:9px 11px}
+  .ctrls .speed{width:88px;padding:7px 2px}
+}
+@media (min-width:1151px) and (max-width:1300px) and (max-height:860px){.workspace{grid-template-columns:232px minmax(0,1fr) 300px} .cbtn{padding:9px 8px}}
 /* 아주 좁은 휴대폰(380px 이하): 제목줄 단추가 한 줄에 들어가게 구조 칩은 숨긴다 (제목 아래 줄에 스테이지 이름) */
-@media (max-width:380px){#screen-game .topbar .chip{display:none}}
+@media (max-width:380px){#screen-game .topbar .chip{display:none} #modal.low .mbtn{padding:11px 7px;font-size:14px}}
 /* ③ 태블릿(721~1150px): 제목줄·도구줄을 한 줄로, 미션·힌트는 제목줄 단추로 */
 @media (min-width:721px) and (max-width:1150px){
   .snd-txt{display:none}
@@ -344,9 +387,10 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
   .palette h2 small{display:block;flex-basis:100%;margin:2px 0 0}
   .ctrls{gap:4px;flex-basis:100%;margin-left:0}
   .cbtn{padding:8px 7px;font-size:14.5px}
-  .cbtn.ico{padding:8px 7px}
+  .cbtn.ico{padding:0}
   .speed{padding:7px 2px;width:84px;font-size:14px}
 }
+@media (min-width:721px) and (max-width:810px){.ctrls{gap:3px} .cbtn{padding:8px 5px;font-size:14px} .speed{width:78px}}
 /* ① 휴대폰 가로(높이 500px 이하): 왼쪽 게임 화면, 오른쪽 프로그램, 아래 한 줄 띠(실행 단추 + 블록) */
 @media (orientation:landscape) and (max-height:500px){
   #screen-game.active{display:grid}
@@ -376,6 +420,7 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
 .all-clear .ac-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .all-clear .tg{background:#fff;color:#4a3400;border:2px solid #b38600}
 .stage-card .mybest{margin-left:8px;font-size:13px;font-weight:800;color:#5a4a00;background:#fff3c4;border-radius:8px;padding:1px 7px;vertical-align:middle}
+.stage-card .todo{font-size:13px;font-weight:800;color:#6b4a00;background:#fff3c4;border-radius:8px;padding:4px 8px;margin-top:6px;line-height:1.4}
 .sg-head{grid-column:1/-1;display:flex;align-items:center;gap:10px;color:#fff;font-weight:900;font-size:18px;margin:6px 2px -4px}
 .sg-head .sg-n{font-size:14px;font-weight:800;background:rgba(255,255,255,.18);padding:3px 10px;border-radius:999px}
 .stage-card .kind{display:inline-block;font-size:12px;font-weight:800;color:#4a3a8a;background:#efeaff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
@@ -404,7 +449,7 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
   .char-pick{max-width:100%;box-sizing:border-box}
   .chars{flex-wrap:nowrap;gap:5px}
   .char{width:52px;height:60px;font-size:26px;border-radius:12px;border-width:2px;flex:0 1 52px;min-width:0} /* 320px 폭에서도 6마리가 잘리지 않게 줄어든다 */
-  .char span{font-size:11px}
+  .char span:not(.ce){font-size:11px}
   .char.sel{transform:translateY(-2px);box-shadow:0 4px 0 rgba(0,0,0,.25)}
   .big-btn{font-size:21px;padding:13px 40px}
 }
@@ -439,6 +484,15 @@ body.drag-on{cursor:grabbing}
 .cursor{height:30px;border-radius:10px;border:3px dashed var(--accent);background:rgba(255,204,41,.18);display:flex;align-items:center;padding-left:10px;font-size:14px;font-weight:900;color:#765800;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.55}}
 .howto{font-size:14px;color:var(--sub);margin-top:6px;line-height:1.5}
+
+/* 지도 단추: 보이는 것보다 조금 넓게 눌린다 */
+.mini-tg::after{content:'';position:absolute;inset:-7px -8px -9px}
+/* 실패 창: 틀린 블록과 앞뒤 블록 */
+.fail-blocks{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:800}
+.fail-blocks li{display:flex;align-items:center;gap:7px;border-radius:9px;padding:4px 9px;color:#46516c;background:#fff;border:1px solid var(--line)}
+.fail-blocks li.bad{color:#8f1218;background:#fff0f0;border:3px solid var(--bad);padding:4px 7px}
+.fail-blocks .fb-here{margin-left:auto;white-space:nowrap}
+@media (max-height:500px){.fail-blocks li:not(.bad){display:none}}
 
 /* 정보 패널 */
 .tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
@@ -576,10 +630,10 @@ body.drag-on{cursor:grabbing}
     <canvas id="game" role="img" aria-label="게임 화면"></canvas>
     <div id="hud"></div>
     <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+    <button type="button" class="mini-tg" id="miniTg" aria-expanded="false" aria-controls="mini" aria-label="코스 지도 보기">🗺️ 지도</button>
   </div>
 
   <div class="mini-row">
-    <button type="button" class="mini-tg" id="miniTg" aria-expanded="false" aria-controls="mini">🗺️ 코스 지도 보기</button>
     <span class="lbl">🗺️ 코스 지도</span>
     <canvas id="mini" role="img" aria-label="코스 지도"></canvas>
     <div id="miniMsg"></div>
@@ -612,7 +666,7 @@ body.drag-on{cursor:grabbing}
           <button class="cbtn triple" id="btnTriple" title="바뀌는 길에서 3번 연속 실행" hidden>🔁 3번 연속 실행</button>
           <button class="cbtn step" id="btnStep" title="한 단계씩 (단축키: S)">👣 한 단계씩</button>
           <button class="cbtn stop" id="btnStop" title="카트 처음 자리로 (단축키: Esc)">⏹ 카트 처음 자리로</button>
-          <button class="cbtn undo ico" id="btnUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" disabled>↶</button>
+          <button class="cbtn undo ico" id="btnUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M9 5 4 10l5 5M4.5 10H14a5.5 5.5 0 0 1 0 11h-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="cbtn clear ico" id="btnClear" title="모두 지우기" aria-label="모두 지우기">🗑</button>
         </div>
       </div>
