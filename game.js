@@ -1535,8 +1535,9 @@ function closeModal(){
   if(was && modalReturn && document.contains(modalReturn) && modalReturn.offsetParent !== null) modalReturn.focus({preventScroll:true});
   modalReturn = null;
 }
-$('#modal').addEventListener('keydown', e => {
-  if(e.key === 'Escape'){ e.stopPropagation(); if(modalEsc){ e.preventDefault(); modalEsc.click(); } return; } // 게임 단축키(Esc = 처음 자리로)까지 이어지지 않게
+document.addEventListener('keydown', e => { // 창의 글을 눌러 초점이 빠져도 Esc·Tab이 창에 듣게 문서 전체에서 받는다
+  if(!$('#modal').classList.contains('show') || $('.yq-close,[data-ysi-close]')) return;
+  if(e.key === 'Escape'){ e.stopImmediatePropagation(); if(modalEsc){ e.preventDefault(); modalEsc.click(); } return; } // 게임 단축키(Esc = 처음 자리로)까지 이어지지 않게
   if(e.key !== 'Tab') return;
   const f = [...$('#mbox').querySelectorAll('button,select,input,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled);
   if(!f.length) return;

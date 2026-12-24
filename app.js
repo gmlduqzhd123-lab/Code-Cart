@@ -186,10 +186,10 @@ function addWho(){
       const sv = svOf(n), used = runsOf(sv) || Object.keys({...sv.stars, ...sv.programs, ...sv.notes}).length;
       if(people.list.includes(n)){ // 다른 반의 같은 번호일 수 있으니, 남의 기록에 이어 하기 전에 한 번 확인한다
         if(n === people.cur || !used) return join(`👤 ${esc(n)}, 반가워요!`); // 선생님이 미리 넣어 둔 빈 이름은 묻지 않는다
-        const st = totalStars(sv), shownAt = performance.now();
+        const st = totalStars(sv); let shownAt = performance.now();
         showModal({title:'👤 이미 있는 이름이에요', html:`<div class="mtext"><b>${esc(n)}</b>의 기록이 이 기기에 있어요 (⭐ ${st}개). 내 기록이 맞으면 이어서 하고, 아니면 다른 이름을 써 주세요.<div class="howto">예: 3번 → 5-2 3번</div></div>`,
           buttons:[{text:'다른 이름 쓰기', fn:addWho, esc:true}, {text:'내 기록이에요. 이어서 하기', primary:true, keep:true, fn:() => {
-            if(performance.now() - shownAt < 600) return; // ‘추가’를 두 번 누른 둘째 누르기가 이 단추에 떨어져도 넘어가지 않게
+            if(performance.now() - shownAt < 600){ shownAt = performance.now(); return; } // ‘추가’를 두 번 누르거나 Enter를 누르고 있어도 넘어가지 않게
             closeModal(); join(`👤 ${esc(n)}, 이어서 해요!`);
           }}]});
         return;

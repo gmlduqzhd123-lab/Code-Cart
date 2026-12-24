@@ -548,7 +548,6 @@ body.drag-on{cursor:grabbing}
 /* 모달 */
 #modal{position:fixed;inset:0;background:rgba(10,14,30,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #modal.show{display:flex}
-#modal{outline:none}
 .mbox.stick{scroll-padding-bottom:80px}
 .mbox.stick .mbtns{position:sticky;bottom:-20px;background:#fff;padding:8px 0 20px;margin-bottom:-20px}
 .mbox{background:#fff;border-radius:24px;padding:24px 24px 20px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.4);animation:pop .25s}
@@ -731,7 +730,7 @@ body.drag-on{cursor:grabbing}
 </section>
 </main>
 
-<div id="modal" tabindex="-1"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby="mdesc"></div></div>
+<div id="modal"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby="mdesc"></div></div>
 <div id="sr" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <div id="toastG" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="updBar" hidden><button type="button" id="updGo">🔄 새 버전이 있어요 · 눌러서 새로고침</button><button type="button" id="updX" aria-label="새 버전 알림 닫기">✕</button></div>
@@ -739,7 +738,11 @@ body.drag-on{cursor:grabbing}
 
 <!-- 게임 파일을 하나라도 못 받으면 단추가 눌리지 않는다: 조용히 멈춰 있지 않게 알려 준다 -->
 <div id="loadFail" role="alert" hidden>📶 인터넷이 불안정해서 게임을 다 받지 못했어요.<button type="button" onclick="location.reload()">🔄 다시 불러오기</button></div>
-<script>window.addEventListener('error', function(e){ var t = e.target; if(t && t.tagName === 'SCRIPT' && /\/(stages|game|app)\.js/.test(t.src)) document.getElementById('loadFail').hidden = false; }, true);</script>
+<script>window.addEventListener('error', function(e){ var t = e.target; if(t && t.tagName === 'SCRIPT' && /\/(stages|game|app)\.js/.test(t.src)) document.getElementById('loadFail').hidden = false; }, true);
+/* 오류 없이 멈춰 있기만 할 때도: 12초가 지나도 다 받지 못하면 알려 주고, 다 받으면 치운다 */
+var slowTold = false;
+setTimeout(function(){ if(document.readyState === 'loading') document.getElementById('loadFail').hidden = !(slowTold = document.getElementById('loadFail').hidden); }, 12000);
+document.addEventListener('DOMContentLoaded', function(){ if(slowTold) document.getElementById('loadFail').hidden = true; });</script>
 <script src="./stages.js"></script>
 <script src="./game.js"></script>
 <script src="./app.js"></script>

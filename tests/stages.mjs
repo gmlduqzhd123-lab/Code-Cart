@@ -1196,8 +1196,8 @@ const enc = await ev(() => { const cp949 = new Uint8Array([0xc0, 0xcc, 0xb8, 0xa
 if (enc.a !== '이름' || enc.b !== '이름' || enc.c !== '이름' || enc.s !== '{"2":2}') problems.push(`CSV 글자나 별 거르기가 맞지 않음 (${JSON.stringify(enc)})`);
 
 // 95) 보스전 2페이즈 다시 도전도 시도로 센다 · 실행 중에는 반복 횟수를 바꿀 수 없다 · 연속 성공 표시가 바로 바뀐다
-const p2r = await ev(async () => { openStage(6); closeModal(); program = buildSolution(ANSWERS[6].spec); onProgramChanged(); game.speed = 15; startRun('run'); for (let i = 0; i < 600 && game.state !== 'phase2-ready'; i++) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 900)); closeModal(); const a = triesOf(save, 6).run; game.speed = 950; startRun('run'); const b = triesOf(save, 6).run, sel = document.querySelector('#program select').disabled; finishFail('hearts'); await new Promise(r => setTimeout(r, 400)); closeModal(); restartPhase2(); startRun('run'); const c = triesOf(save, 6).run; stopRun(); return { first: b - a, again: c - b, sel }; });
-if (p2r.first || p2r.again !== 1 || !p2r.sel) problems.push(`2페이즈 시도 기록이 맞지 않음 (${JSON.stringify(p2r)})`);
+const p2r = await ev(async () => { openStage(6); closeModal(); program = buildSolution(ANSWERS[6].spec); onProgramChanged(); game.speed = 15; startRun('run'); for (let i = 0; i < 600 && game.state !== 'phase2-ready'; i++) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 900)); closeModal(); const a = triesOf(save, 6).run; game.speed = 950; startRun('run'); const b = triesOf(save, 6).run, sel = document.querySelector('#program select').disabled; finishFail('hearts'); await new Promise(r => setTimeout(r, 400)); closeModal(); startRun('run'); const c = triesOf(save, 6).run, ph = world.phase; stopRun(); return { first: b - a, again: c - b, sel, ph }; });
+if (p2r.first || p2r.again !== 1 || !p2r.sel || p2r.ph !== 2) problems.push(`2페이즈 시도 기록이 맞지 않음 (${JSON.stringify(p2r)})`);
 const stk = await ev(async () => { openStage(8); closeModal(); streak = 0; program = buildSolution(ANSWERS[8].spec); onProgramChanged(); game.speed = 15; startRun('run'); for (let i = 0; i < 400 && game.state !== 'done'; i++) await new Promise(r => setTimeout(r, 10)); const t = document.querySelector('#hud').textContent; await new Promise(r => setTimeout(r, 700)); closeModal(); return t; });
 if (!stk.includes('연속 성공 1')) problems.push(`연속 성공 표시가 늦음 (${stk})`);
 
@@ -1242,6 +1242,13 @@ for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
 if (!await ev(() => { const c = document.querySelector('[data-ysi-close]'); return !!c && !document.activeElement.closest('main') && document.activeElement !== document.body; })) problems.push('설치 창 밖으로 초점이 나감');
 await page.keyboard.press('Escape');
 // 창의 글을 마우스로 누른 뒤에도 Esc로 닫힌다 · 빈 활동지에는 이름과 별이 없다 · 비밀번호는 Enter로도 정해진다
+await page.setViewportSize({ width: 1366, height: 500 });
+await ev(() => teacherGuide()); await page.click('#mbox h2'); await page.keyboard.press('PageDown'); await wait(400);
+if (await ev(() => document.querySelector('#mbox').scrollTop) < 50) problems.push('창의 글을 누른 뒤 PageDown이 창을 굴리지 않음');
+await page.setViewportSize({ width: 1280, height: 900 });
+await ev(() => { closeModal(); backupMenu(); }); await page.keyboard.press('Escape');
+if (!await ev(() => document.querySelector('#mbox h2').textContent.includes('모두의 기록'))) problems.push('백업 창에서 Esc가 모두의 기록으로 돌아가지 않음');
+await ev(() => closeModal());
 await page.click('#btnView1'); await page.click('#mbox h2'); await page.keyboard.press('Escape');
 const mis = await ev(() => { const o = { open: document.querySelector('#modal').classList.contains('show') }; window.print = () => {}; const c = people.cur; people.cur = '나'; save.stars[1] = 3; printSheet(); const t = document.querySelector('#printSheet').textContent; o.blank = !t.includes('★') && !t.includes('이름: 나'); people.cur = c;
   classSettings(); document.querySelector('#pinNew').value = '2468'; document.querySelector('#pinNew').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); o.pin = classSet.pin; classSet.pin = ''; saveClass(); closeModal(); return o; });
