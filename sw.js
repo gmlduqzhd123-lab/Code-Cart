@@ -1,5 +1,5 @@
 // 코드 카트 레이서 오프라인 지원 — 같은 주소(github.io)의 다른 엽쌤 앱과 캐시 저장소를 함께 쓰므로 내 접두어 캐시만 지운다
-const CACHE = 'codecart-v9';
+const CACHE = 'codecart-v10';
 const CACHE_PREFIX = 'codecart-v';
 const CORE = ['./', './index.html', './stages.js', './game.js', './app.js', './manifest.webmanifest', './ys-install.js', './ys-qr.js', './qr.svg', './icons/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
@@ -7,6 +7,11 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Pr
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(fetch(req).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(req, c)); } return res; })
-    .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined))));
+  // 늘 새 파일을 먼저 받고, 인터넷이 없거나·서버 오류(5xx·429)거나·8초 넘게 답이 없으면 저장해 둔 파일을 쓴다
+  const saved = () => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : undefined));
+  const net = fetch(req).then(res => { if (res.ok) { const c = res.clone(); caches.open(CACHE).then(x => x.put(req, c)).catch(() => {}); } return res; });
+  const good = net.then(res => res.status >= 500 || res.status === 429 ? saved().then(hit => hit || res) : res);
+  const slow = new Promise(r => setTimeout(r, 8000)).then(saved).then(hit => hit || good);
+  e.waitUntil(net.catch(() => {}));
+  e.respondWith(Promise.race([good, slow]).catch(saved));
 });

@@ -44,7 +44,7 @@ function teacherGuide(){
     • 모든 스테이지를 깬 학생은 스테이지 목록에서 <b>🎓 수료증</b>을 인쇄할 수 있고, 별 3개가 아닌 스테이지는 ‘⭐ 별 더 받기’로 이어서 도전해요. 스테이지마다 <b>🏅 내 최소 블록 수</b>가 기록돼요.<br>
     • 휴대폰을 <b>가로</b>로 돌리면 왼쪽에 코스, 오른쪽에 프로그램이 함께 보여요. 휴대폰에서 코스 지도는 접혀 있고 🗺️ 단추로 펼쳐요.<br>
     • STAGE 1을 처음 여는 학생에게는 ‘① 블록 넣기 → ② ▶ 실행 → ③ 결과 보기’ 안내가 한 번 나와요. 별을 다 못 받으면 성공 창에 <b>다음 목표</b>(예: 블록 2개 더 줄이기)와 <b>⭐ 별 더 받기 도전</b> 단추가 나와요.<br>
-    • <b>📋 모두의 기록</b>에서 이 기기에 저장된 사람별 별 수·🔑 표시·실행 횟수를 한눈에 볼 수 있어요. 3번 넘게 실패했는데 아직 못 깬 칸은 빨갛게 보여요. <b>이름을 누르면</b> 그 학생이 스테이지마다 마지막으로 만든 프로그램(알고리즘 글)과 몇 번째에 처음 성공했는지 볼 수 있어요. <b>👥 이름 한꺼번에 넣기</b>로 1번~25번처럼 반 전체를 한 번에 넣을 수 있어요.<br>
+    • <b>📋 모두의 기록</b>에서 이 기기에 저장된 사람별 별 수·🔑 표시·실행 횟수를 한눈에 볼 수 있어요. 3번 이상 실패했는데 아직 못 깬 칸은 빨갛게 보여요. <b>이름을 누르면</b> 그 학생이 스테이지마다 마지막으로 만든 프로그램(알고리즘 글)과 몇 번째에 처음 성공했는지 볼 수 있어요. <b>👥 이름 한꺼번에 넣기</b>로 1번~25번처럼 반 전체를 한 번에 넣을 수 있어요.<br>
     • <b>🖨️ 활동지 인쇄</b>는 스테이지마다 ‘내가 만든 알고리즘 글로 쓰기’와 ‘생각해 보기’ 칸이 있는 종이를 만들어요. 오늘 할 스테이지를 정해 두면 그 스테이지만 실리고, 학생이 만든 프로그램을 채워서 인쇄할 수도 있어요.<br>
     • 스테이지를 깨면 나오는 <b>🗣️ 생각해 보기</b> 칸에 학생이 답을 적을 수 있어요. 학생 기록 보기·기록 파일·채워서 인쇄하는 활동지에 함께 나와요.<br>
     • 📋 모두의 기록에서 <b>스테이지 번호</b>를 누르면 그 스테이지의 모두의 프로그램을 블록 수와 함께 나란히 보여 줘요(가장 짧은 프로그램에 🏅). 서로의 풀이를 비교·발표하는 활동에 좋아요.<br>
@@ -54,9 +54,8 @@ function teacherGuide(){
     • <b>🛠️ 코스 만들기</b>로 구덩이·바위·코인을 칸마다 그려 우리 반만의 코스를 만들고, <b>링크</b>로 나눠 줄 수 있어요. 링크를 연 학생의 스테이지 목록 맨 앞에 ‘선생님 코스’가 생겨요(별·기록은 남지 않아요).<br>
     • 글자가 잘 안 보이는 학생은 첫 화면의 <b>🔍 보기 설정</b>에서 큰 글씨·또렷하게(고대비)를 켤 수 있어요.<br>
     • 한 기기를 여럿이 돌려 쓸 때: 학생이 <b>← 처음 화면</b>으로 돌아가면 다음 <b>출발하기</b>에서 ‘누가 하나요?’를 다시 물어요. 처음 안내(3단계)는 이름마다 한 번씩 나와요.<br>
-
     • <b>인터넷</b>: 그 기기에서 <b>한 번 인터넷으로 열어 두면</b> 그다음부터는 인터넷 없이도 실행돼요. 수업 전에 학생 기기마다 한 번씩 열어 두세요.
-    • <b>⚙️ 수업 설정</b>에서 정답 보기 숨기기, 스테이지 순서대로 열기, 오늘 할 스테이지 고르기를 할 수 있어요. <b>선생님 비밀번호</b>를 정해 두면 학생이 설정을 바꿀 수 없고, 📋 모두의 기록(이름·프로그램·답)도 비밀번호를 넣어야 열려요.<br>
+    • <b>⚙️ 수업 설정</b>에서 정답 보기 숨기기, 스테이지 순서대로 열기, 오늘 할 스테이지 고르기를 할 수 있어요. <b>선생님 비밀번호</b>를 정해 두면 학생이 설정을 바꿀 수 없고, 📋 모두의 기록(이름·프로그램·답)도 비밀번호를 넣어야 열려요. 한 번 넣으면 <b>같은 화면에 있는 동안 10분까지</b> 다시 묻지 않고, 화면을 옮기거나 사람을 바꾸면 다시 물어요.<br>
     • <b>🎪 행사·체험 부스</b>처럼 여러 사람이 한 기기를 쓸 때는 주소 끝에 <b>?mode=demo</b>를 붙여 열어요. 이름 추가·모두의 기록이 숨겨지고 아무것도 저장하지 않아서, 새로고침하면 다음 사람이 처음부터 해요.<br>
     • 게임 화면 단축키: <b>Space</b> 실행·잠깐 멈춤, <b>S</b> 한 단계씩, <b>Esc</b> 카트 처음 자리로. 화면을 띄워 시연할 때는 <b>📺 크게 보기</b>로 코스와 프로그램을 크게 보여 줄 수 있어요. 전자칠판에서는 <b>🔍 보기 설정 → 🖥️ 전체 화면</b>으로 주소창 없이 꽉 차게 띄울 수 있어요.<br>
     • 실패하면 부딪힌 곳이 ❌로 표시되고, <b>🔁 느리게 다시 보기</b>로 실패 직전부터 한 단계씩 다시 볼 수 있어요. 만약 블록을 실행할 때는 카트가 앞 칸을 비추며 판단 결과(✔/✘)를 보여 줘요.<br>
@@ -79,12 +78,13 @@ function teacherMenu(){
   items.forEach(([k, , , fn]) => { $(`[data-tm="${k}"]`).onclick = () => { closeModal(); SFX.click(); fn(); }; });
 }
 /* 🧹 기록 지우기: 학생이 실수로 누르지 않게 선생님 메뉴 안에 두고, 비밀번호가 있으면 먼저 묻는다 */
-const resetSave = () => askPin(() => showModal({title:'🧹 기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '지금'} 모든 스테이지의 <b>별 기록</b>과 <b>저장된 프로그램</b>을 지울까요?</div>`,
-  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; save.best = {}; persist(); renderSelect(); toast('🧹 기록을 지웠어요'); }}]}), '기록을 지우려면');
+const resetSave = () => askPin(() => showModal({title:'🧹 기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '<b>이름 없이</b> 한'} 기록에서 <b>별·프로그램·시도 횟수·생각해 보기 답</b>을 모두 지울까요?<div class="howto">지우면 되돌릴 수 없어요. 필요하면 먼저 📋 모두의 기록 → 🗄️ 백업·되살리기에서 백업해 두세요.</div></div>`,
+  buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; save.best = {}; customPrograms = {}; persist(); renderSelect(); toast('🧹 기록을 지웠어요'); }}]}), '기록을 지우려면');
 
 /* ---------- ⚙️ 수업 설정 (선생님 비밀번호가 있으면 먼저 물어본다) ---------- */
 let settingsOpenUntil = 0;
-/* 선생님 비밀번호 확인: 맞히면 10분 동안 다시 묻지 않는다 (수업 설정, 기록 보기 모두) */
+/* 선생님 비밀번호 확인: 맞히면 같은 화면에 있는 동안 10분까지 다시 묻지 않는다 (수업 설정, 기록 보기 모두).
+   화면을 옮기거나(show) 사람을 바꾸면 다시 묻는다 */
 function askPin(then, why){
   if(!classSet.pin || Date.now() < settingsOpenUntil) return then();
   showModal({title:'🔑 선생님 비밀번호', html:`<div class="mtext">${why} 선생님 비밀번호(숫자 4자리)를 넣어 주세요.</div>
@@ -157,7 +157,7 @@ function renderWho(){
   people.list.forEach(n => sel.add(new Option(n, n)));
   sel.value = people.cur;
   $('#whoNow').textContent = people.cur ? `👤 ${people.cur}의 기록` : '👤 이름 없이 하는 중';
-  renderRank();
+  renderSelect(); // 칭호·별 카드·잠금도 함께 (불러오기·지우기 뒤에 옛 별이 남지 않게)
 }
 function renderRank(){
   const n = totalStars(save), r = rankOf(n);
@@ -166,6 +166,11 @@ function renderRank(){
   $('#rankTitle').innerHTML = html; $('#rankSel').innerHTML = html;
 }
 function switchWho(name){
+  if(name !== people.cur){ // 앞 사람이 만들던 것이 다음 사람에게 보이지 않게
+    settingsOpenUntil = 0; customPrograms = {}; $('#printSheet').textContent = '';
+    if(ceKid) ce = null;
+    if(customStage && customStage.kidTry) customStage = linkStage;
+  }
   people.cur = name; writeJSON(PEOPLE_KEY, people);
   save = loadSave(name); soundOn = save.sound; game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
   renderWho(); renderChars();
@@ -176,17 +181,22 @@ function addWho(){
     buttons:[{text:'취소'}, {text:'추가', primary:true, fn:() => {
       const n = ($('#whoName').value || '').trim().replace(/\s+/g, ' ');
       if(!n){ toast('이름을 적어 주세요'); return; }
-      if(!people.list.includes(n)){
-        if(people.list.length >= 80){ toast('이름은 80개까지 넣을 수 있어요'); return; }
-        people.list.push(n);
+      const join = hello => { switchWho(n); whoOK = {name:n, t:Date.now()}; toast(hello); announce(`${n}(으)로 바꿨어요`); };
+      if(people.list.includes(n)){ // 다른 반의 같은 번호일 수 있으니, 남의 기록에 이어 하기 전에 한 번 확인한다
+        if(n === people.cur) return join(`👤 ${esc(n)}, 반가워요!`);
+        const st = totalStars(svOf(n));
+        showModal({title:'👤 이미 있는 이름이에요', html:`<div class="mtext"><b>${esc(n)}</b>의 기록이 이 기기에 있어요 (⭐ ${st}개). 내 기록이 맞으면 이어서 하고, 아니면 다른 이름을 써 주세요.<div class="howto">예: 3번 → 5-2 3번</div></div>`,
+          buttons:[{text:'다른 이름 쓰기', fn:addWho, esc:true}, {text:'내 기록이에요. 이어서 하기', primary:true, fn:() => join(`👤 ${esc(n)}, 이어서 해요!`)}]});
+        return;
       }
-      switchWho(n); whoOK = {name:n, t:Date.now()}; toast(`👤 ${esc(n)}, 반가워요!`); announce(`${n}(으)로 바꿨어요`);
+      if(people.list.length >= 80){ toast('이름은 80개까지 넣을 수 있어요'); return; }
+      people.list.push(n); join(`👤 ${esc(n)}, 반가워요!`);
     }}]});
   const inp = $('#whoName'); inp.focus();
   inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('#mbox .mbtn.primary').click(); } };
 }
 function removeWho(name){
-  try{ localStorage.removeItem(saveKey(name)); }catch(e){}
+  try{ localStorage.removeItem(saveKey(name)); localStorage.removeItem(KID_COURSE_KEY + '@' + name); }catch(e){}
   people.list = people.list.filter(n => n !== name);
   if(people.cur === name) switchWho(''); else { writeJSON(PEOPLE_KEY, people); renderWho(); }
 }
@@ -194,7 +204,7 @@ function removeWho(name){
 /* ---------- 모두의 기록 ---------- */
 const svOf = key => key === people.cur ? save : loadSave(key);
 const runsOf = sv => Object.values(sv.tries).reduce((n, t) => n + t.run, 0);
-const struggling = (sv, s) => !sv.stars[s.id] && (sv.tries[s.id] || {}).fail >= 3; // 3번 넘게 실패했는데 아직 못 깬 스테이지
+const struggling = (sv, s) => !sv.stars[s.id] && (sv.tries[s.id] || {}).fail >= 3; // 3번 이상 실패했는데 아직 못 깬 스테이지
 function boardRows(){
   return [['', '이름 없이']].concat(people.list.map(n => [n, n]))
     .map(([key, label]) => ({key, label, sv: svOf(key)}))
@@ -215,7 +225,7 @@ function showBoard(){
   const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '·';
   const foot = list.length > 1 ? `<tfoot><tr><th scope="row">평균</th>${STAGES.map(s => `<td>${avg(list.map(r => r.sv.stars[s.id] || 0))}</td>`).join('')}<td>${avg(list.map(r => totalStars(r.sv)))}</td><td>${avg(list.map(r => runsOf(r.sv)))}</td><td></td></tr></tfoot>` : '';
   const head = STAGES.map(s => `<th scope="col" class="cc ${s.cc}" title="${esc(stageName(s) + ' · ' + s.title)}"><button type="button" class="stage-link" data-stage="${s.id}"><span aria-hidden="true">${s.boss ? '👑' : s.no}</span><span class="sr-only">${esc(stageName(s) + ' ' + s.title)} 모아 보기</span></button></th>`).join('');
-  showModal({title:'📋 모두의 기록', wide:true, html: (rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. 칸 색은 <b>순차·반복·선택·보스</b>, 🔑 = 정답을 본 스테이지, <span class="hard-key">빨간 칸</span> = 3번 넘게 실패했는데 아직 못 깬 스테이지, 노란 줄 = 지금 하는 사람. <b>이름을 누르면</b> 그 사람의 프로그램과 시도 횟수를, <b>스테이지 번호를 누르면</b> 그 스테이지의 모두의 프로그램을 나란히 볼 수 있어요.</div>
+  showModal({title:'📋 모두의 기록', wide:true, html: (rows ? `<div class="mtext">이 기기에 저장된 사람별 <b>별 수</b>예요. 칸 색은 <b>순차·반복·선택·보스</b>, 🔑 = 정답을 본 스테이지, <span class="hard-key">빨간 칸</span> = 3번 이상 실패했는데 아직 못 깬 스테이지, 노란 줄 = 지금 하는 사람. <b>이름을 누르면</b> 그 사람의 프로그램과 시도 횟수를, <b>스테이지 번호를 누르면</b> 그 스테이지의 모두의 프로그램을 나란히 볼 수 있어요.</div>
     <div class="board-wrap" tabindex="0" role="region" aria-label="모두의 기록 표"><table class="board">
       <thead><tr><th scope="col">이름</th>${head}<th scope="col">합계</th><th scope="col">실행</th><th scope="col"><span class="sr-only">지우기</span></th></tr></thead>
       <tbody>${rows}</tbody>${foot}</table></div>`
@@ -227,7 +237,7 @@ function showBoard(){
   $('#mbox').querySelectorAll('[data-who]').forEach(b => b.onclick = () => { SFX.click(); showStudent(b.dataset.who); });
   $('#mbox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
     const name = b.dataset.del;
-    showModal({title:'이름 지우기', html:`<div class="mtext"><b>${esc(name)}</b>의 이름과 별 기록·저장된 프로그램을 모두 지울까요?</div>`,
+    showModal({title:'이름 지우기', html:`<div class="mtext"><b>${esc(name)}</b>의 이름과 별·프로그램·시도 횟수·생각해 보기 답을 모두 지울까요? 지우면 되돌릴 수 없어요.</div>`,
       buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { removeWho(name); showBoard(); }}]});
   });
 }
@@ -354,7 +364,7 @@ function importCSV(text, quiet){
       const v = id && (r[i] || '').replace(/^'/, '').trim();
       if(v && !sv.notes[id]) sv.notes[id] = v.slice(0, NOTE_MAX);
     });
-    if(writeJSON(saveKey(name), sv)) count++; else importFail++;
+    if(writeJSON(saveKey(name), sv)){ count++; importSeen.add(name); } else importFail++;
   });
   if(!writeJSON(PEOPLE_KEY, people)) importFail++;
   renderWho();
@@ -365,23 +375,30 @@ function pickCSV(){
 }
 /* 여러 파일을 한꺼번에: 파일 하나면 예전처럼 안내 창을, 여러 개면 맞지 않는 파일 수만 알려 준다 */
 let importFail = 0; // 되살리기·불러오기 중 브라우저에 저장하지 못한 횟수
+let importBefore = []; // 불러오기 전에 있던 이름
+let importSeen = new Set(), importAnon = 0; // 합친 사람(같은 이름은 한 명), 이름 없이 보낸 학생 파일 수
 function importMany(texts, fn, verb){
-  importFail = 0;
+  importFail = 0; importSeen = new Set(); importAnon = 0; importBefore = people.list.slice();
   if(texts.length === 1){ const n = fn(texts[0]); if(importFail) return importFailed(); if(n > 0){ showBoard(); toast(`📂 ${n}명의 기록을 ${verb}`); } return; }
-  let n = 0, bad = 0;
-  texts.forEach(t => { const c = fn(t, true); if(c < 0) bad++; else n += c; });
+  let bad = 0;
+  texts.forEach(t => { if(fn(t, true) < 0) bad++; });
+  const n = importSeen.size;
   if(importFail) return importFailed();
   showBoard();
   toast(`📂 파일 ${texts.length - bad}개에서 ${n}명의 기록을 ${verb}${bad ? ` (맞지 않는 파일 ${bad}개는 건너뛰었어요)` : ''}`);
+  if(importAnon > 1) showModal({title:'📂 이름 없는 파일이 있어요', html:`<div class="mtext">이름 없이 보낸 파일 <b>${importAnon}개</b>는 누구 것인지 알 수 없어 <b>‘이름 없이’ 한 줄</b>로 합쳐졌어요.<div class="howto">학생 기기에서 📤 내 기록 보내기를 다시 누르면 이름이나 번호를 적어 보낼 수 있어요.</div></div>`,
+    buttons:[{text:'← 모두의 기록', primary:true, fn:showBoard}]});
 }
 /* 저장이 막혀 되살리기·불러오기가 저장되지 않았을 때: 화면을 실제 저장된 내용으로 되돌리고, 성공처럼 보이지 않게 알린다 */
 function reloadPeople(){
-  const p = readJSON(PEOPLE_KEY);
-  people.list = isObj(p) && Array.isArray(p.list) ? p.list.filter(n => typeof n === 'string' && n && n.length <= 16).slice(0, 80) : [];
+  people.list = cleanPeople(readJSON(PEOPLE_KEY));
   switchWho(people.list.includes(people.cur) ? people.cur : '');
 }
 function importFailed(){
+  const added = people.list.filter(n => !importBefore.includes(n));
   reloadPeople();
+  // 이번에 새로 넣으려던 이름만: 이름은 저장되지 않았는데 기록이 먼저 저장됐으면 지운다 (보이지 않는 기록이 저장 공간을 계속 차지하지 않게)
+  added.forEach(n => { if(!people.list.includes(n)) try{ localStorage.removeItem(saveKey(n)); }catch(e){} });
   showModal({title:'⚠️ 기록을 저장하지 못했어요', html:`<div class="mtext">이 브라우저에 기록이 <b>저장되지 않았어요</b>. 저장 공간이 꽉 찼거나, 시크릿 창처럼 저장을 막은 창일 수 있어요.
       <div class="howto">📁 <b>원본 파일은 지우지 마세요.</b> 일반 창에서 다시 열어 불러오거나, 안 쓰는 이름의 기록을 지운 뒤 다시 해 보세요. 불러온 뒤에는 새로고침해서 기록이 남아 있는지 확인해 주세요.</div></div>`,
     buttons:[{text:'닫기', primary:true}]});
@@ -429,9 +446,9 @@ function exportBackup(){
 }
 /* 📤 내 기록 보내기: 지금 사람의 기록만 담은 백업 파일을 공유(태블릿·폰)하거나 내려받는다.
    선생님은 모두의 기록 → 🗄️ 백업·되살리기에서 여러 파일을 한꺼번에 되살린다. */
-function shareMine(){
-  const key = people.cur, label = key || '이름 없이';
-  const text = JSON.stringify({app:BACKUP_APP, kind:'one', version:1, saved:new Date().toISOString(), people:key ? [key] : [], saves:{[key]:svOf(key)}});
+function shareMine(as){ // as: 이름 없이 한 학생이 보낼 때 적은 이름 (파일에만 쓰고 이 기기의 기록은 그대로)
+  const key = people.cur || as || '', label = key || '이름 없이';
+  const text = JSON.stringify({app:BACKUP_APP, kind:'one', version:1, saved:new Date().toISOString(), people:key ? [key] : [], saves:{[key]:svOf(people.cur)}});
   const safe = (key || 'noname').replace(/[^\w가-힣-]/g, '_');
   const name = `codecart-${safe}-${today()}.json`;
   let file = null;
@@ -443,10 +460,17 @@ function shareMine(){
   } else { download(name, text, 'application/json'); done(); }
 }
 function shareMenu(){
-  const label = people.cur || '이름 없이';
-  showModal({title:'📤 내 기록 보내기', html:`<div class="mtext"><b>${esc(label)}</b>의 별·만든 프로그램·생각해 보기 답을 파일 하나로 만들어요.
+  const label = people.cur;
+  showModal({title:'📤 내 기록 보내기', html:`<div class="mtext">${label ? `<b>${esc(label)}</b>의` : '내'} 별·만든 프로그램·생각해 보기 답을 파일 하나로 만들어요.${label ? '' : `
+    <label class="share-name"><b>내 이름이나 번호</b> <input id="shareName" class="who-input" maxlength="16" autocomplete="off" placeholder="예: 3번, 하늘"></label>`}
     <div class="howto">태블릿·휴대폰에서는 공유 창이 열려요. 메신저나 학급 게시판으로 선생님께 보내 주세요. 컴퓨터에서는 파일이 내려받아져요. 선생님은 📋 모두의 기록 → 🗄️ 백업·되살리기에서 여러 학생의 파일을 <b>한꺼번에</b> 고를 수 있어요.</div></div>`,
-    buttons:[{text:'취소'}, {text:'📤 파일 만들기', primary:true, fn:shareMine}]});
+    buttons:[{text:'취소'}, label ? {text:'📤 파일 만들기', primary:true, fn:() => shareMine()} : {text:'📤 파일 만들기', primary:true, keep:true, fn:() => {
+      const n = cleanName($('#shareName').value);
+      if(!n){ toast('누구의 기록인지 알 수 있게 이름이나 번호를 적어 주세요'); $('#shareName').focus(); return; }
+      closeModal(); shareMine(n);
+    }}]});
+  const inp = $('#shareName');
+  if(inp){ inp.focus(); inp.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('#mbox .mbtn.primary').click(); } }; }
 }
 function importBackup(text, quiet){
   let d = null;
@@ -477,18 +501,23 @@ function importBackup(text, quiet){
       const ib = inc.best[id]; if(ib && (!sv.best[id] || ib < sv.best[id])) sv.best[id] = ib; // 🏅 내 최소 블록 수는 더 적은 쪽
     }
     if(fresh){ sv.char = inc.char; sv.sound = inc.sound; sv.speed = inc.speed; }
-    if(writeJSON(saveKey(name), sv)) count++; else importFail++;
+    if(writeJSON(saveKey(name), sv)){ count++; importSeen.add(name); if(!name && d.kind === 'one') importAnon++; } else importFail++;
   }
   if(!writeJSON(PEOPLE_KEY, people)) importFail++;
   if(people.list.includes(people.cur) || !people.cur) switchWho(people.cur); else renderWho();
   return count;
+}
+/* 엑셀에서 'CSV'로 다시 저장하면 한글이 예전 윈도 방식(CP949)으로 바뀐다. UTF-8이 아니면 그 방식으로 읽는다 */
+function decodeText(buf){
+  try{ return new TextDecoder('utf-8', {fatal:true}).decode(buf); }
+  catch(e){ return new TextDecoder('euc-kr').decode(buf); }
 }
 function pickFiles(accept, then){
   const inp = document.createElement('input');
   inp.type = 'file'; inp.accept = accept; inp.multiple = true; inp.hidden = true;
   inp.onchange = () => {
     const fs = [...(inp.files || [])].slice(0, 100); inp.remove();
-    if(fs.length) Promise.all(fs.map(f => f.text())).then(then);
+    if(fs.length) Promise.all(fs.map(f => f.arrayBuffer().then(decodeText))).then(then);
   };
   document.body.appendChild(inp); inp.click();
 }
@@ -533,6 +562,7 @@ function courseToStage(c){
     hints:['코스 지도를 보며 카트가 갈 길을 손가락으로 먼저 따라가 보세요.', '구덩이 🕳️는 점프, 바위 🪨는 차선을 바꿔 피해요.', '되풀이되는 부분이 있으면 🔁 반복으로 묶어 블록 수를 줄여 보세요.'],
     reflect:'이 코스에서 가장 어려웠던 곳은 어디였나요? 나라면 코스를 어떻게 만들고 싶나요?'};
 }
+let linkStage = null; // 받은 링크의 코스 (학생이 자기 코스를 해 본 뒤 사람이 바뀌면 이 코스로 돌아간다)
 function courseURL(c){ return location.origin + location.pathname + '?course=' + b64e(JSON.stringify(c)); }
 /* 주소에 코스가 있으면 스테이지 목록 맨 앞에 넣는다 */
 (() => {
@@ -540,13 +570,17 @@ function courseURL(c){ return location.origin + location.pathname + '?course=' +
   if(!q) return;
   let c = null;
   try{ c = cleanCourse(JSON.parse(b64d(q))); }catch(e){}
-  if(c) customStage = courseToStage(c);
+  if(c) customStage = linkStage = courseToStage(c);
   else setTimeout(() => toast('🛠️ 코스 주소가 잘렸거나 잘못됐어요. 받은 링크 전체를 다시 열어 보세요'), 300); // 메신저에서 일부만 복사된 링크 등
 })();
 
 let ce = null, ceKid = false;
 const KID_COURSE_KEY = 'codeKartRacer.kidCourse'; // 학생이 그리던 코스 (선생님 초안과 따로)
-const ceKey = () => ceKid ? KID_COURSE_KEY : COURSE_KEY;
+const ceKey = () => ceKid ? KID_COURSE_KEY + '@' + people.cur : COURSE_KEY; // 학생 코스는 사람마다 따로 (이름 없이 하면 '@')
+try{ // 예전 버전은 한 기기에 하나만 저장했다: 마지막으로 하던 사람의 코스로 한 번 옮긴다
+  const old = localStorage.getItem(KID_COURSE_KEY);
+  if(old && !DEMO){ if(!localStorage.getItem(KID_COURSE_KEY + '@' + people.cur)) localStorage.setItem(KID_COURSE_KEY + '@' + people.cur, old); localStorage.removeItem(KID_COURSE_KEY); }
+}catch(e){}
 /* kid: 학생이 '🛠️ 내 코스 만들기'로 열 때 (선생님이 수업 설정에서 켜 둔 경우) */
 function openCourseEditor(kid){
   kid = kid === true;
@@ -607,6 +641,9 @@ function ceSync(){
   if(/H/.test(tiles) && !c.b.includes('jump') && !c.b.includes('if')) warn.push('구덩이가 있는데 점프 블록이 없어요.');
   if(/[RB]/.test(tiles) && !c.b.some(x => ['up', 'down', 'dodge'].includes(x))) warn.push('바위·바나나가 있는데 차선을 바꾸는 블록이 없어요.');
   if([0, 1, 2].every(l => /[HR]/.test(c.l[l][1]))) warn.push('1번 칸이 모두 막혀 있어요. 점프로 넘을 수 있는지 확인하세요.');
+  if(ce.m && ce.m !== c.m) warn.push('블록 수 제한은 3~30개만 돼요. 지금은 제한이 없어요.');
+  if(ce.g !== c.g) warn.push('별 3개 블록 수는 1~40개만 돼요. 지금은 8개로 정해져요.');
+  if(c.l.some(r => r[0] === 'C')) warn.push('출발 줄(0번 칸)의 코인은 모을 수 없어요.');
   if(c.m && c.g > c.m) warn.push('별 3개 블록 수가 블록 수 제한보다 커요.');
   $('#ceWarn').textContent = warn.length ? '⚠️ ' + warn.join(' ') : '▶ 해 보기로 직접 깨 보고 나눠 주세요.';
 }
@@ -616,7 +653,7 @@ function copyCourse(){
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, fallback); else fallback();
 }
 function tryCourse(){
-  customStage = courseToStage(cleanCourse(ce));
+  customStage = courseToStage(cleanCourse(ce)); customStage.kidTry = ceKid;
   openStage(customStage.id);
   renderSelect(); toast('🛠️ 내가 만든 코스예요. 깨 볼 수 있는지 확인해 보세요');
 }
@@ -745,8 +782,8 @@ $('#btnBackSelect').onclick = () => { cancelPending(); game.state = 'idle'; rend
 const soundLabel = () => { $('#btnSound').innerHTML = soundOn ? '🔊<span class="snd-txt"> 소리 켬</span>' : '🔇<span class="snd-txt"> 소리 끔</span>'; $('#btnSound').setAttribute('aria-label', soundOn ? '소리 켬 (누르면 끄기)' : '소리 끔 (누르면 켜기)'); };
 $('#btnSound').onclick = () => { soundOn = !soundOn; save.sound = soundOn; persist(); soundLabel(); };
 $('#btnRun').onclick = () => startRun('run');
-$('#btnPick').onclick = () => { if(game.state === 'running' || game.state === 'ending') return; SFX.click(); if(game.state !== 'idle'){ game.state = 'idle'; resetWorld(false); refreshControls(); } openPick(null); };
-$('#btnTriple').onclick = () => { if(game.state === 'running' || game.state === 'ending') return; game.auto = 3; startRun('run'); };
+$('#btnPick').onclick = () => { if(game.state === 'running' || game.state === 'ending' || resultPending()) return; SFX.click(); if(game.state !== 'idle'){ game.state = 'idle'; resetWorld(false); refreshControls(); } openPick(null); };
+$('#btnTriple').onclick = () => { if(game.state === 'running' || game.state === 'ending' || resultPending()) return; game.auto = 3; startRun('run'); };
 $('#btnPresent').onclick = () => {
   const on = document.body.classList.toggle('present');
   $('#btnPresent').setAttribute('aria-pressed', String(on)); SFX.click();
@@ -756,7 +793,7 @@ $('#btnPresent').onclick = () => {
    글자를 쓰는 칸이나 단추에 초점이 있으면 그 칸·단추가 먼저다 */
 document.addEventListener('keydown', e => {
   if(e.ctrlKey || e.metaKey || e.altKey || !$('#screen-game').classList.contains('active') || $('#modal').classList.contains('show')) return;
-  const a = document.activeElement, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName), onBtn = a.tagName === 'BUTTON';
+  const a = document.activeElement, typing = /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName), onBtn = /^(BUTTON|SUMMARY|A)$/.test(a.tagName);
   if(typing) return;
   if(e.key === ' ' && !onBtn){ e.preventDefault(); startRun(game.state === 'running' && game.mode === 'run' ? 'step' : 'run'); }
   else if(e.key.toLowerCase() === 's' && !e.repeat){ e.preventDefault(); startRun('step'); }
@@ -772,7 +809,10 @@ $('#btnHintM').onclick = openHintModal;
 $('#btnClear').onclick = () => {
   if(!editable() || !program.length) return;
   showModal({title:'모두 지우기', html:'<div class="mtext">프로그램의 블록을 모두 지울까요?</div>',
-    buttons:[{text:'취소'}, {text:'모두 지우기', primary:true, fn:() => { snapshot(); program = []; cursor = {key:'root', index:0}; onProgramChanged(); }}]});
+    buttons:[{text:'취소'}, {text:'모두 지우기', primary:true, fn:() => {
+      if(busyNotice()) return; // 창을 연 사이 🔁 3연속의 다음 실행이 시작됐을 때
+      snapshot(); program = []; cursor = {key:'root', index:0}; onProgramChanged(); toast('🗑 모두 지웠어요. 실수였다면 되돌리기 ↶를 눌러요');
+    }}]});
 };
 $('#speed').onchange = e => { game.speed = save.speed = +e.target.value; persist(); };
 $('#btnUndo').onclick = undo;
@@ -792,10 +832,32 @@ window.addEventListener('resize', resize);
 window.addEventListener('popstate', () => {
   if(navGuarded()) return; // ‘앞으로’ 단추로 지킴 기록에 다시 온 경우
   const cur = ($('.screen.active') || {}).id;
+  const card = $('.yq-close,[data-ysi-close]'); // 📱 QR·📲 설치 안내 창
+  if(card){ card.click(); navGuard(cur); return; }
   if($('#modal').classList.contains('show')){ closeModal(); navGuard(cur); return; }
   if(cur === 'screen-game') $('#btnBackSelect').click();
   else if(cur === 'screen-select') $('#btnBackTitle').click();
 });
+document.addEventListener('click', e => { if(e.target.closest('[data-qr],[data-ys-install]')) pushGuard(); });
+
+/* 같은 기기에서 탭·창을 둘 이상 열었을 때: 다른 쪽에서 저장한 기록·이름·수업 설정을 바로 읽어 온다.
+   그러지 않으면 나중에 저장한 쪽이 옛 내용으로 덮어써서 별·이름·비밀번호가 사라진다. 여기서는 읽기만 하고 저장하지 않는다. */
+function syncFromStore(){
+  if(DEMO || storeBroken) return; // 저장이 막힌 창에서는 화면에 있는 기록이 전부다
+  const now = () => JSON.stringify([people, save, classSet]), before = now();
+  const p = readJSON(PEOPLE_KEY);
+  if(isObj(p)) people.list = cleanPeople(p);
+  if(people.cur && !people.list.includes(people.cur)){ people.cur = ''; save = loadSave(''); }
+  else if(isObj(readJSON(saveKey(people.cur)))) save = loadSave(people.cur);
+  readClass();
+  if(now() === before) return;
+  soundOn = save.sound; game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
+  renderWho(); renderChars(); if(stage) renderHints();
+}
+window.addEventListener('storage', e => { if(!e.key || [PEOPLE_KEY, CLASS_KEY, saveKey(people.cur)].includes(e.key)) syncFromStore(); });
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') syncFromStore(); });
+window.addEventListener('pageshow', e => { if(e.persisted) syncFromStore(); });
+
 /* 예상하지 못한 오류: 화면이 멈춘 것처럼 보이지 않게 한 번만 알려 준다 (다른 사이트·확장 프로그램의 오류는 무시) */
 let errNoticed = false;
 window.addEventListener('error', e => {
