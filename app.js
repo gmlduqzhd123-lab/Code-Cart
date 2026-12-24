@@ -141,6 +141,7 @@ function classSettings(){
   };
   $('#rgFrom').onchange = range; $('#rgTo').onchange = range;
   $('#rgAll').onclick = () => { $('#rgFrom').value = 1; $('#rgTo').value = STAGES.length; range(); };
+  $('#pinNew').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('#pinSave').click(); } };
   $('#pinSave').onclick = () => {
     const v = $('#pinNew').value;
     if(!/^\d{4}$/.test(v)){ SFX.empty(); toast('숫자 4자리로 정해 주세요'); return; }
@@ -182,11 +183,15 @@ function addWho(){
       const n = ($('#whoName').value || '').trim().replace(/\s+/g, ' ');
       if(!n){ toast('이름을 적어 주세요'); return; }
       const join = hello => { switchWho(n); whoOK = {name:n, t:Date.now()}; toast(hello); announce(`${n}(으)로 바꿨어요`); };
+      const sv = svOf(n), used = runsOf(sv) || Object.keys({...sv.stars, ...sv.programs, ...sv.notes}).length;
       if(people.list.includes(n)){ // 다른 반의 같은 번호일 수 있으니, 남의 기록에 이어 하기 전에 한 번 확인한다
-        if(n === people.cur) return join(`👤 ${esc(n)}, 반가워요!`);
-        const st = totalStars(svOf(n));
+        if(n === people.cur || !used) return join(`👤 ${esc(n)}, 반가워요!`); // 선생님이 미리 넣어 둔 빈 이름은 묻지 않는다
+        const st = totalStars(sv), shownAt = performance.now();
         showModal({title:'👤 이미 있는 이름이에요', html:`<div class="mtext"><b>${esc(n)}</b>의 기록이 이 기기에 있어요 (⭐ ${st}개). 내 기록이 맞으면 이어서 하고, 아니면 다른 이름을 써 주세요.<div class="howto">예: 3번 → 5-2 3번</div></div>`,
-          buttons:[{text:'다른 이름 쓰기', fn:addWho, esc:true}, {text:'내 기록이에요. 이어서 하기', primary:true, fn:() => join(`👤 ${esc(n)}, 이어서 해요!`)}]});
+          buttons:[{text:'다른 이름 쓰기', fn:addWho, esc:true}, {text:'내 기록이에요. 이어서 하기', primary:true, keep:true, fn:() => {
+            if(performance.now() - shownAt < 600) return; // ‘추가’를 두 번 누른 둘째 누르기가 이 단추에 떨어져도 넘어가지 않게
+            closeModal(); join(`👤 ${esc(n)}, 이어서 해요!`);
+          }}]});
         return;
       }
       if(people.list.length >= 80){ toast('이름은 80개까지 넣을 수 있어요'); return; }
@@ -375,10 +380,11 @@ function pickCSV(){
 }
 /* 여러 파일을 한꺼번에: 파일 하나면 예전처럼 안내 창을, 여러 개면 맞지 않는 파일 수만 알려 준다 */
 let importFail = 0; // 되살리기·불러오기 중 브라우저에 저장하지 못한 횟수
-let importBefore = []; // 불러오기 전에 있던 이름
+let importBefore = new Set(); // 불러오기 전에 저장돼 있던 것 (실패해도 이것은 지우지 않는다)
 let importSeen = new Set(), importAnon = 0; // 합친 사람(같은 이름은 한 명), 이름 없이 보낸 학생 파일 수
 function importMany(texts, fn, verb){
-  importFail = 0; importSeen = new Set(); importAnon = 0; importBefore = people.list.slice();
+  importFail = 0; importSeen = new Set(); importAnon = 0; importBefore = new Set();
+  try{ importBefore = new Set(Object.keys(localStorage)); }catch(e){}
   if(texts.length === 1){ const n = fn(texts[0]); if(importFail) return importFailed(); if(n > 0){ showBoard(); toast(`📂 ${n}명의 기록을 ${verb}`); } return; }
   let bad = 0;
   texts.forEach(t => { if(fn(t, true) < 0) bad++; });
@@ -387,7 +393,7 @@ function importMany(texts, fn, verb){
   showBoard();
   toast(`📂 파일 ${texts.length - bad}개에서 ${n}명의 기록을 ${verb}${bad ? ` (맞지 않는 파일 ${bad}개는 건너뛰었어요)` : ''}`);
   if(importAnon > 1) showModal({title:'📂 이름 없는 파일이 있어요', html:`<div class="mtext">이름 없이 보낸 파일 <b>${importAnon}개</b>는 누구 것인지 알 수 없어 <b>‘이름 없이’ 한 줄</b>로 합쳐졌어요.<div class="howto">학생 기기에서 📤 내 기록 보내기를 다시 누르면 이름이나 번호를 적어 보낼 수 있어요.</div></div>`,
-    buttons:[{text:'← 모두의 기록', primary:true, fn:showBoard}]});
+    buttons:[{text:'← 모두의 기록', primary:true, esc:true, fn:showBoard}]});
 }
 /* 저장이 막혀 되살리기·불러오기가 저장되지 않았을 때: 화면을 실제 저장된 내용으로 되돌리고, 성공처럼 보이지 않게 알린다 */
 function reloadPeople(){
@@ -395,9 +401,9 @@ function reloadPeople(){
   switchWho(people.list.includes(people.cur) ? people.cur : '');
 }
 function importFailed(){
-  const added = people.list.filter(n => !importBefore.includes(n));
+  const added = people.list.filter(n => !importBefore.has(saveKey(n)));
   reloadPeople();
-  // 이번에 새로 넣으려던 이름만: 이름은 저장되지 않았는데 기록이 먼저 저장됐으면 지운다 (보이지 않는 기록이 저장 공간을 계속 차지하지 않게)
+  // 이번에 새로 생긴 기록만: 이름은 저장되지 않았는데 기록이 먼저 저장됐으면 지운다 (보이지 않는 기록이 저장 공간을 계속 차지하지 않게)
   added.forEach(n => { if(!people.list.includes(n)) try{ localStorage.removeItem(saveKey(n)); }catch(e){} });
   showModal({title:'⚠️ 기록을 저장하지 못했어요', html:`<div class="mtext">이 브라우저에 기록이 <b>저장되지 않았어요</b>. 저장 공간이 꽉 찼거나, 시크릿 창처럼 저장을 막은 창일 수 있어요.
       <div class="howto">📁 <b>원본 파일은 지우지 마세요.</b> 일반 창에서 다시 열어 불러오거나, 안 쓰는 이름의 기록을 지운 뒤 다시 해 보세요. 불러온 뒤에는 새로고침해서 기록이 남아 있는지 확인해 주세요.</div></div>`,
@@ -432,7 +438,7 @@ function download(name, text, type){
 function backupMenu(){
   showModal({title:'🗄️ 백업·되살리기', html:`<div class="mtext">이 기기에 저장된 <b>모든 사람의 별·만든 프로그램·시도 횟수·생각해 보기 답</b>을 파일 하나로 저장해요.
     <div class="howto">컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에 백업해 두세요. 학생들이 <b>📤 내 기록 보내기</b>로 보낸 파일도 여기서 <b>여러 개를 한꺼번에</b> 골라 되살릴 수 있어요. 되살리면 이 기기의 기록과 합쳐져요(별·횟수는 더 많은 쪽, 프로그램·답은 이 기기에 없는 것만). 수업 설정과 선생님 비밀번호는 담지 않아요.</div></div>`,
-    buttons:[{text:'← 모두의 기록', fn:showBoard}, {text:'📂 백업 되살리기', fn:pickBackup}, {text:'💾 백업 파일 만들기', primary:true, fn:exportBackup}]});
+    buttons:[{text:'← 모두의 기록', esc:true, fn:showBoard}, {text:'📂 백업 되살리기', fn:pickBackup}, {text:'💾 백업 파일 만들기', primary:true, fn:exportBackup}]});
 }
 function buildBackup(){
   const saves = {};
@@ -509,6 +515,9 @@ function importBackup(text, quiet){
 }
 /* 엑셀에서 'CSV'로 다시 저장하면 한글이 예전 윈도 방식(CP949)으로 바뀐다. UTF-8이 아니면 그 방식으로 읽는다 */
 function decodeText(buf){
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength)); // 메모장의 ‘유니코드’(UTF-16) 저장
+  if(b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(buf);
+  if(b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(buf);
   try{ return new TextDecoder('utf-8', {fatal:true}).decode(buf); }
   catch(e){ return new TextDecoder('euc-kr').decode(buf); }
 }
@@ -690,10 +699,10 @@ function printSheet(opts = {}){
   const key = opts.key !== undefined ? opts.key : people.cur, sv = svOf(key), filled = !!opts.filled;
   const plain = h => { const d = document.createElement('div'); d.innerHTML = h.replace(/<br\s*\/?>/g, ' '); return d.textContent; };
   $('#printSheet').innerHTML = `<h1>🏎️ 코드 카트 레이서 활동지</h1>
-    <div class="ps-name">이름: <span>${key ? esc(key) : ''}</span></div>
+    <div class="ps-name">이름: <span>${filled && key ? esc(key) : ''}</span></div>
     <p>${filled ? '내가 만든 알고리즘을 읽어 보고, 생각해 보기 질문에 답해요.' : '스테이지를 깰 때마다 ① 내가 만든 알고리즘을 글로 쓰고 ② 생각해 보기 질문에 답해요.'}</p>` +
     visibleStages().map(s => {
-      const n = sv.stars[s.id] || 0, prog = filled ? programHTML(sv, s) : '';
+      const n = filled ? sv.stars[s.id] || 0 : 0, prog = filled ? programHTML(sv, s) : '';
       return `<section class="ps-stage"><h2>${stageName(s)} · ${s.boss ? '종합' : s.concept} · ${esc(s.title)}</h2>
         <p>${esc(plain(s.mission))}</p>
         ${s.predict ? `<div class="ps-box ps-prog"><b>읽을 프로그램</b>${predictHTML(s)}</div><p>🔮 카트가 멈출 곳: <b>_____</b>번 칸, <b>_______</b> 차선</p>`
@@ -847,12 +856,19 @@ function syncFromStore(){
   const now = () => JSON.stringify([people, save, classSet]), before = now();
   const p = readJSON(PEOPLE_KEY);
   if(isObj(p)) people.list = cleanPeople(p);
-  if(people.cur && !people.list.includes(people.cur)){ people.cur = ''; save = loadSave(''); }
+  const gone = people.cur && !people.list.includes(people.cur) ? people.cur : '';
+  if(gone){ // 하던 사람의 이름이 다른 탭에서 지워졌다: 하던 것이 ‘이름 없이’ 기록에 섞이지 않게 멈추고 첫 화면으로 보낸다
+    closeModal(); cancelPending(); game.state = 'idle'; game.auto = 0; customPrograms = {};
+    if(ceKid) ce = null;
+    if(customStage && customStage.kidTry) customStage = linkStage;
+    whoOK = {name:null, t:0}; people.cur = ''; save = loadSave('');
+  }
   else if(isObj(readJSON(saveKey(people.cur)))) save = loadSave(people.cur);
   readClass();
   if(now() === before) return;
   soundOn = save.sound; game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
   renderWho(); renderChars(); if(stage) renderHints();
+  if(gone){ show('screen-title'); toast(`👤 ${esc(gone)} 이름이 지워졌어요. 내 이름을 다시 골라 주세요`); }
 }
 window.addEventListener('storage', e => { if(!e.key || [PEOPLE_KEY, CLASS_KEY, saveKey(people.cur)].includes(e.key)) syncFromStore(); });
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') syncFromStore(); });

@@ -853,7 +853,7 @@ const PHONE_MQ = '(max-width:720px), (orientation:landscape) and (max-height:500
 const isPhone = () => matchMedia(PHONE_MQ).matches;
 function showMission(){
   showModal({title:`🎯 ${stageName(stage)} 미션`, html:`<div class="mtext">${missionHTML()}</div>`,
-    buttons:[{text:'💡 힌트 보러 가기', fn:() => { $('.tab[data-tab="hint"]').click(); $('.info').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'}); }}, {text:'시작하기', primary:true}]});
+    buttons:[{text:'💡 힌트 보러 가기', fn:() => { $('.tab[data-tab="hint"]').click(); $('.info').scrollIntoView({behavior: reduceMotion ? 'auto' : 'smooth', block:'start'}); }}, {text:'시작하기', primary:true}], stick:true});
 }
 let hintShown = 0, failRun = 0; // failRun: 이 스테이지에서 연속으로 실패한 횟수
 function renderHints(box = $('#tab-hint')){ // box: 힌트를 그릴 곳 (휴대폰 💡 힌트 창도 같은 함수를 쓴다)
@@ -1016,6 +1016,7 @@ function startRun(mode){
     return;
   }
   if(game.state === 'ending' || resultPending()) return;
+  if(stage.boss && game.state === 'failed' && world.phase === 2) restartPhase2(); // 실패 창을 ‘뒤로’로 닫아도 2페이즈부터 이어서
   if(stage.predict && !game.pick && mode !== 'replay'){ openPick(mode); return; } // 🔮 먼저 멈출 칸을 고른다
   if(!countBlocks()){ game.auto = 0; toast('먼저 블록을 넣어 프로그램을 만들어요!'); SFX.empty(); return; }
   coachNext('run');
@@ -1510,9 +1511,9 @@ function toast(msg){
 
 /* ---------- 모달 ---------- */
 let modalReturn = null, modalEsc = null;
-function showModal({title, html, buttons, low, wide}){
+function showModal({title, html, buttons, low, wide, stick}){ // stick: 내용이 길어도 단추 줄이 늘 보이게
   $('#modal').classList.toggle('low', !!low);
-  const box = $('#mbox'); box.classList.toggle('wide', !!wide);
+  const box = $('#mbox'); box.classList.toggle('wide', !!wide); box.classList.toggle('stick', !!stick);
   box.innerHTML = `<h2 id="mtitle">${title}</h2><div id="mdesc">${html}</div><div class="mbtns"></div>`;
   const bb = box.querySelector('.mbtns');
   modalEsc = null;
@@ -1633,6 +1634,7 @@ function launchRocket(dur, blocked){
   sparks.push({rocket:true, sx, sy, t0:now, dur, blocked, done:false});
 }
 function bossBurst(){
+  if(reduceMotion) return;
   const {bx, by} = bossPos(performance.now());
   for(let i = 0; i < 24; i++){ const a = Math.random()*Math.PI*2, sp = 2 + Math.random()*5; sparks.push({x:bx, y:by, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, c:['#ffd23f','#ff6b3d','#fff'][i % 3], life:1, r:0, vr:0, dot:true}); }
 }
@@ -1771,7 +1773,7 @@ function frame(now){
       cx.fillStyle = 'rgba(255,160,60,.6)'; cx.beginPath(); cx.arc(x - 14, y + 4, 6 + Math.random()*4, 0, 7); cx.fill();
       if(p >= 1){
         s.done = true;
-        if(s.blocked){ SFX.block(); toast('🛡️ 방패에 막혀 튕겨 나갔어요!'); for(let i = 0; i < 12; i++){ const a = Math.random()*Math.PI*2; sparks.push({x:ex, y:ey, vx:Math.cos(a)*3 - 2, vy:Math.sin(a)*3, c:'#7fe8ff', life:1, r:0, vr:0, dot:true}); } }
+        if(s.blocked){ SFX.block(); toast('🛡️ 방패에 막혀 튕겨 나갔어요!'); if(!reduceMotion) for(let i = 0; i < 12; i++){ const a = Math.random()*Math.PI*2; sparks.push({x:ex, y:ey, vx:Math.cos(a)*3 - 2, vy:Math.sin(a)*3, c:'#7fe8ff', life:1, r:0, vr:0, dot:true}); } }
         else { SFX.hit(); world.bossHpShown = world.bossHp; world.bossShakeUntil = now + 500; bossBurst(); toast(world.bossHp > 0 ? `💥 명중! 보스 체력 ${world.bossHp}` : '💥 명중!!'); }
       }
       return;

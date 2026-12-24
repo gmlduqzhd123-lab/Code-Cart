@@ -73,7 +73,7 @@ button{cursor:pointer}
 #updBar button{border:none;background:none;color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer;padding:10px 6px 10px 18px}
 #updBar #updX{padding:10px 16px 10px 8px;opacity:.8}
 #updBar[hidden]{display:none}
-.board-wrap{overflow:auto;max-width:100%;max-height:max(60vh,240px);margin-top:6px} /* 표 안에서 굴려야 스테이지 번호 줄이 위에 남는다 */
+.board-wrap{overflow:auto;scroll-padding-top:44px;max-width:100%;max-height:max(60vh,240px);margin-top:6px} /* 표 안에서 굴려야 스테이지 번호 줄이 위에 남는다 */
 .share-name{display:block;margin-top:10px}
 #loadFail{position:fixed;left:12px;right:12px;bottom:12px;z-index:90;background:#24314f;color:#fff;border-radius:16px;padding:14px 16px;font-weight:800;font-size:16px;line-height:1.5;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 #loadFail[hidden]{display:none}
@@ -261,7 +261,8 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
 .ce-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .ce-row label{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
 .ce-row .who-input{margin:0;width:auto;display:inline-block;font-size:16px;padding:6px 10px}
-#ceTitle{width:200px;max-width:60vw}
+.ce-row label{max-width:100%}
+#ceTitle{width:200px;max-width:min(60vw,100%);min-width:0}
 .ce-row .ce-num{width:72px}
 .ce-tools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .ce-tool{border:2px solid #c9cfdc;background:#fff;border-radius:10px;padding:6px 10px;font-size:15px;font-weight:700;cursor:pointer}
@@ -325,7 +326,7 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
   #screen-game.busy .mrun{margin-bottom:0}
   #screen-game.busy .stage-wrap{position:sticky;top:0;z-index:30}
   #program .cursor{scroll-margin:12px 0 170px}
-  #program :is(button,select),.workspace > :not(.palette) button{scroll-margin:12px 0 100px} /* Tab으로 옮긴 초점이 아래 띠에 가려지지 않게 */
+  #program :is(button,select),.workspace > :not(.palette) :is(button,summary){scroll-margin:12px 0 100px} /* Tab으로 옮긴 초점이 아래 띠에 가려지지 않게 */
   /* 제목줄: 버튼은 한 줄, 제목은 그 아래 한 줄 · 소리는 아이콘만 */
   .topbar{gap:4px}
   .topbar .t-title{order:9;flex-basis:100%;min-width:0;overflow-wrap:anywhere;font-size:17px;line-height:1.3} /* 띄어쓰기 없는 긴 코스 제목도 화면 안에서 줄을 바꾼다 */
@@ -349,7 +350,7 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
   #screen-game:not(.big) #toast{font-size:14px;padding:5px 12px;bottom:4px;border-radius:12px;max-width:96%}
   #screen-game{gap:8px}
   #program .cursor{scroll-margin:160px 0 170px}
-  #program :is(button,select),.workspace > :not(.palette) button{scroll-margin:160px 0 160px}
+  #program :is(button,select),.workspace > :not(.palette) :is(button,summary){scroll-margin:160px 0 160px}
   .prog-head{gap:4px}
   .prog-head h2{font-size:14.5px;gap:2px}
   .count{font-size:13px;padding:4px 6px}
@@ -491,7 +492,7 @@ details.help[open] summary::after{content:' ▴'}
 /* ⑧ 처음 하는 학생 안내 */
 #coach{position:fixed;z-index:46;max-width:min(320px,88vw);background:#24314f;color:#fff;font-weight:800;font-size:15.5px;line-height:1.45;padding:12px 14px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 #coach[hidden]{display:none}
-.tmenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:4px 0}
+.tmenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin:4px 0}
 .tm-btn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:2px solid #d7def0;background:#f6f8ff;color:#1d2540;border-radius:14px;padding:12px 14px;font-size:16px;cursor:pointer;min-height:64px}
 .tm-btn span{font-size:13.5px;color:#4a5578;font-weight:600}
 .tm-btn:hover,.tm-btn:focus-visible{border-color:#3d6be0;background:#eef3ff}
@@ -547,6 +548,9 @@ body.drag-on{cursor:grabbing}
 /* 모달 */
 #modal{position:fixed;inset:0;background:rgba(10,14,30,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #modal.show{display:flex}
+#modal{outline:none}
+.mbox.stick{scroll-padding-bottom:80px}
+.mbox.stick .mbtns{position:sticky;bottom:-20px;background:#fff;padding:8px 0 20px;margin-bottom:-20px}
 .mbox{background:#fff;border-radius:24px;padding:24px 24px 20px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.4);animation:pop .25s}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 .mbox h2{margin:0 0 10px;font-size:26px}
@@ -727,7 +731,7 @@ body.drag-on{cursor:grabbing}
 </section>
 </main>
 
-<div id="modal"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby="mdesc"></div></div>
+<div id="modal" tabindex="-1"><div class="mbox" id="mbox" role="dialog" aria-modal="true" aria-labelledby="mtitle" aria-describedby="mdesc"></div></div>
 <div id="sr" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <div id="toastG" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="updBar" hidden><button type="button" id="updGo">🔄 새 버전이 있어요 · 눌러서 새로고침</button><button type="button" id="updX" aria-label="새 버전 알림 닫기">✕</button></div>
