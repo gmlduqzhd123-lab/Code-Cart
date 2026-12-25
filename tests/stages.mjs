@@ -391,8 +391,8 @@ if (ov.ran || !ov.label.startsWith('실행하면 길이 새로 바뀌어요') ||
 await ev(() => { closeModal(); save.stars = { 2: 2, 11: 1, 12: 1, 15: 1 }; save.peek = {}; persist(); renderWho(); });
 const rk0 = await ev(() => document.querySelector('#rankSel').textContent);
 await play(1);
-const rk = await ev(() => ({ modal: document.querySelector('#mbox').textContent, rank: document.querySelector('#rankSel').textContent, seq: document.querySelector('#rankSel .bdg.seq').classList.contains('on') }));
-if (!rk0.includes('새내기') || !rk.modal.includes('새 칭호') || !rk.modal.includes('순차') || !rk.rank.includes('루키') || !rk.seq) problems.push(`칭호·배지가 맞지 않음 (${JSON.stringify({ rk0, rank: rk.rank, seq: rk.seq, modal: rk.modal.slice(0, 200) })})`);
+const rk = await ev(() => ({ modal: document.querySelector('#mbox').textContent, rank: document.querySelector('#rankSel').textContent, title: document.querySelectorAll('#rankTitle .bdg').length, seq: document.querySelector('#rankSel .bdg.seq').classList.contains('on') }));
+if (!rk0.includes('새내기') || !rk.modal.includes('새 칭호') || !rk.modal.includes('순차') || !rk.rank.includes('루키') || !rk.seq || rk.title) problems.push(`칭호·배지가 맞지 않음 (${JSON.stringify({ rk0, rank: rk.rank, seq: rk.seq, modal: rk.modal.slice(0, 200) })})`);
 await ev(() => closeModal());
 
 // 28) 시도 기록: 실행·실패 횟수와 처음 성공한 실행 번째, 3번 연속 실패하면 힌트를 권한다
@@ -1301,6 +1301,7 @@ await ev(() => { closeModal(); people.list = []; });
   const p5 = await ctx.newPage(); await p5.goto(url.split('?')[0], { waitUntil: 'load' });
   await p5.evaluate(() => { storeBroken = true; });
   await ev(() => { people.list.push('나'); switchWho('나'); save.stars[2] = 2; persist(); });
+  await p5.waitForFunction(() => svOf('나').stars[2] === 2, null, { timeout: 5000 }).catch(() => {}); // 다른 탭의 저장은 몇 ms 늦게 보인다. 끝내 안 오면 아래에서 걸린다
   w.union = await p5.evaluate(() => { wipeMenu(); const b = JSON.parse(buildBackup()); closeModal(); return b.people.join() + JSON.stringify(b.saves['나'].stars); });
   await ev(() => wipeAll()); await wait(300);
   w.broken = await p5.evaluate(() => { persist(); return [document.querySelector('.screen.active').id, people.list.length, storeBroken, Object.keys(JSON.parse(localStorage.getItem(SAVE_KEY)).stars).length].join(); });
