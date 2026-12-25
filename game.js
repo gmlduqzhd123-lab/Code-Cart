@@ -1510,7 +1510,7 @@ function updateHud(){
   if(stage.boss){
     parts.push(`<div class="hud-box">${'❤️'.repeat(Math.max(0, w.hearts))}${'🤍'.repeat(Math.max(0, 3 - w.hearts))}</div>`);
     parts.push(`<div class="hud-box">🎁 ${w.item ? w.item + ' 로켓' : '없음'}</div>`);
-    parts.push(`<div class="hud-box">${w.phase === 1 ? '1페이즈' : '🔥 2페이즈'}</div>`);
+    parts.push(`<div class="hud-box phase">${w.phase === 1 ? '1페이즈' : '🔥 2페이즈'}</div>`);
   } else {
     parts.push(`<div class="hud-box">🪙<span class="sr-only">코인</span> ${w.coins}${stage.random ? '' : ' / ' + w.totalCoins}</div>`);
   }
@@ -1668,10 +1668,13 @@ function confetti(){
   for(let i = 0; i < 90; i++) sparks.push({x:Math.random()*W, y:-20 - Math.random()*H*0.5, vx:(Math.random() - 0.5)*2, vy:2 + Math.random()*3, r:Math.random()*Math.PI, vr:(Math.random() - 0.5)*0.3, c:cols[i % cols.length], life:1});
 }
 function bossPos(now){
-  const g = geom(), t = now/1000;
-  let bx = W - Math.max(70, W*0.1), by = g.roadTop - g.laneH*0.55 + Math.sin(t*2.2)*7;
+  const g = geom(), t = now/1000, foot = g.roadTop + g.laneH*0.29, bob = Math.min(7, foot*0.07);
+  let size = Math.min(g.laneH*1.6, (foot - bob - 2)/1.05); // 길 위 공간이 좁으면 뿔이 위로 잘리지 않게 조금 작게 (발은 늘 같은 높이: 장애물을 가리지 않게)
+  let bx = W - Math.max(70, W*0.1);
+  const under = (foot - bob - hudR.bottom - 2)/1.05; if(bx - size*0.6 < hudR.right && under >= 38) size = Math.min(size, under); // 왼쪽 위 표시와 겹치면 그 아래로
+  let by = foot - size*0.525 + Math.sin(t*2.2)*bob;
   if(world && !reduceMotion && now < world.bossShakeUntil){ bx += (Math.random() - 0.5)*14; by += (Math.random() - 0.5)*10; }
-  return {bx, by};
+  return {bx, by, size, side: foot - size*1.05 < (hudR.right > bx - 90 ? hudR.bottom + 40 : 44)}; // side: 용 위에 체력 막대 자리가 없음
 }
 function launchRocket(dur, blocked){
   const g = geom(), now = performance.now();
@@ -1901,7 +1904,7 @@ function drawKart(v, g, now){
 }
 
 function drawBoss(g, now, bp){
-  const w = world, t = now/1000, {bx, by} = bp, size = g.laneH*1.6;
+  const w = world, t = now/1000, {bx, by, size} = bp;
   if(w.bossDefeated && game.state === 'done') return;
   if(w.phase === 2){
     const gr = cx.createRadialGradient(bx, by, 10, bx, by, size);
@@ -1909,16 +1912,17 @@ function drawBoss(g, now, bp){
     cx.fillStyle = gr; cx.beginPath(); cx.arc(bx, by, size, 0, 7); cx.fill();
   }
   if(!pic(cx, w.phase === 2 ? 't-dragon2' : 't-dragon', bx, by, size*1.05)){ cx.save(); cx.translate(bx, by); cx.scale(-1, 1); emoji('🐲', 0, 0, size); cx.restore(); }
-  if(w.phase === 2){ emoji('🔥', bx - size*0.35, by - size*0.45 + Math.sin(t*6)*3, size*0.3); }
+  if(w.phase === 2){ emoji('🔥', bx - size*0.35, Math.max(size*0.17 + 3, by - size*0.45) + Math.sin(t*6)*3, size*0.3); }
   if(shieldOn()){
     cx.strokeStyle = `rgba(120,230,255,${0.7 + 0.3*Math.sin(t*8)})`; cx.lineWidth = 5;
-    cx.fillStyle = 'rgba(120,230,255,.18)'; cx.beginPath(); cx.arc(bx, by, size*0.62, 0, 7); cx.fill(); cx.stroke();
+    cx.fillStyle = 'rgba(120,230,255,.18)'; cx.beginPath(); cx.arc(bx, by, Math.max(size*0.5, Math.min(size*0.62, by - 4)), 0, 7); cx.fill(); cx.stroke();
   }
   // 체력바
-  const low = H < 170; // 낮은 그림: 보스를 가리지 않게 체력을 왼쪽 옆에 (휴대폰에서 블록을 짤 때는 자리가 없어 실행할 때만 보인다)
+  const low = H < 170; // 낮은 그림: 보스를 가리지 않게 체력을 옆에 (휴대폰에서 블록을 짤 때는 자리가 없어 실행할 때만 보인다)
   if(low && isPhone()) return;
-  const bw = Math.min(150, W*0.2), hx = low ? bx - size*0.6 - bw/2 - 10 : Math.min(bx, W - bw/2 - 12), x0 = hx - bw/2;
-  let y0 = low ? 24 : Math.max(24, by - size*0.75); // 위로 잘리지 않게 (휴대폰 가로 화면)
+  const side = bp.side; // 얼굴을 덮지 않게 왼쪽 옆에
+  const bw = Math.max(88, Math.min(150, W*0.2)), hx = side ? bx - size*0.6 - bw/2 - 10 : Math.min(bx, W - bw/2 - 12), x0 = hx - bw/2;
+  let y0 = side ? 24 : Math.max(24, by - size*0.75); // 위로 잘리지 않게 (휴대폰 가로 화면)
   if(x0 - 6 < hudR.right + 4 && y0 - 18 < hudR.bottom + 4) y0 = hudR.bottom + 22; // 휴대폰에서 위쪽 표시와 겹치지 않게
   cx.fillStyle = 'rgba(20,20,35,.8)'; rr(cx, x0 - 6, y0 - 18, bw + 12, 34, 10); cx.fill();
   cx.fillStyle = '#fff'; cx.font = 'bold 11px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
