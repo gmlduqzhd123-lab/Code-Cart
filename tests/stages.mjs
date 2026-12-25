@@ -1301,6 +1301,7 @@ await ev(() => { closeModal(); people.list = []; });
   const p5 = await ctx.newPage(); await p5.goto(url.split('?')[0], { waitUntil: 'load' });
   await p5.evaluate(() => { storeBroken = true; });
   await ev(() => { people.list.push('나'); switchWho('나'); save.stars[2] = 2; persist(); });
+  await p5.waitForFunction(() => svOf('나').stars[2] === 2, null, { timeout: 5000 }).catch(() => {}); // 다른 탭의 저장은 몇 ms 늦게 보인다. 끝내 안 오면 아래에서 걸린다
   w.union = await p5.evaluate(() => { wipeMenu(); const b = JSON.parse(buildBackup()); closeModal(); return b.people.join() + JSON.stringify(b.saves['나'].stars); });
   await ev(() => wipeAll()); await wait(300);
   w.broken = await p5.evaluate(() => { persist(); return [document.querySelector('.screen.active').id, people.list.length, storeBroken, Object.keys(JSON.parse(localStorage.getItem(SAVE_KEY)).stars).length].join(); });
