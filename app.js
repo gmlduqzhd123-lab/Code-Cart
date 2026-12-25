@@ -587,6 +587,8 @@ function pickBackup(){
    주소 모양: ?course=base64url(JSON {t:제목, l:[위,가운데,아래 차선 글자], s:출발 차선, b:블록, m:블록 수 제한(0=없음), g:별 3개 블록 수}) */
 const COURSE_KEY = 'codeKartRacer.courseDraft';
 const CE_BLOCKS = ['forward', 'jump', 'up', 'down', 'dodge', 'repeat', 'if'];
+/* 막 바뀐 때에 옛 game.js와 섞여도 코스 만들기가 열리게 */
+const cePic = t => typeof tilePic === 'function' ? tilePic(t) : LEGEND[t][0], ceRacer = () => typeof racerPic === 'function' ? racerPic() : '🏎️';
 const CE_TILES = [['.', '⬜', '빈칸'], ['H', '🕳️', '구덩이'], ['R', '🪨', '바위'], ['C', '🪙', '코인'], ['B', '🍌', '바나나']];
 const b64e = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64d = t => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
@@ -654,7 +656,7 @@ function openCourseEditor(kid){
     <div class="set-row ce-row"><label>제목 <input id="ceTitle" class="who-input" maxlength="30" value="${esc(ce.t)}" placeholder="예) 구덩이 징검다리"></label>
       <label>길이 <select id="ceLen">${lens}</select></label>
       <label>출발 차선 <select id="ceStart">${LANE.map((x, i) => `<option value="${i}"${i === ce.s ? ' selected' : ''}>${x}</option>`).join('')}</select></label></div>
-    <div class="ce-tools" role="group" aria-label="그리기 도구">${CE_TILES.map(([t, ic, nm]) => `<button type="button" class="ce-tool" data-tool="${t}" aria-pressed="${ce.tool === t}">${ic} ${nm}</button>`).join('')}</div>
+    <div class="ce-tools" role="group" aria-label="그리기 도구">${CE_TILES.map(([t, ic, nm]) => `<button type="button" class="ce-tool" data-tool="${t}" aria-pressed="${ce.tool === t}">${t === '.' ? ic : cePic(t)} ${nm}</button>`).join('')}</div>
     <div class="pk-wrap" id="ceGridWrap"></div>
     <fieldset class="ce-blocks"><legend>쓸 수 있는 블록</legend>${CE_BLOCKS.map(k => `<label><input type="checkbox" value="${k}"${ce.b.includes(k) ? ' checked' : ''}${k === 'forward' ? ' disabled' : ''}> ${ACT[k].icon} ${ACT[k].text}</label>`).join('')}</fieldset>
     <div class="set-row ce-row"><label>⭐ 별 3개: 블록 <input id="ceGoal" type="number" min="1" max="40" value="${ce.g}" class="who-input ce-num">개 이하</label>
@@ -677,7 +679,7 @@ function ceGrid(){
   const head = `<div class="pk-h" aria-hidden="true"></div>` + Array.from({length:n}, (_, c) => `<div class="pk-h" aria-hidden="true">${c}</div>`).join('');
   const rows = [0, 1, 2].map(l => `<div class="pk-h pk-lane" aria-hidden="true">${LANE[l]}</div>` + [...ce.l[l]].map((t, c) => {
     const start = c === 0 && l === ce.s, fin = c === n - 1;
-    const ic = start ? '🏎️' : t === '.' ? '' : LEGEND[t][0];
+    const ic = start ? ceRacer() : t === '.' ? '' : cePic(t);
     return `<button type="button" class="pk${fin ? ' fin' : ''}" data-c="${c}" data-l="${l}"${start ? ' disabled' : ''} aria-label="${c}번 칸 ${LANE[l]} 차선: ${start ? '출발' : TNAME[t]}${fin ? ' (결승선)' : ''}">${ic}</button>`;
   }).join('')).join('');
   $('#ceGridWrap').innerHTML = `<div class="pk-grid" role="group" aria-label="코스 칸" style="grid-template-columns:auto repeat(${n}, minmax(26px, 1fr))">${head}${rows}</div>`;
