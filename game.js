@@ -16,12 +16,12 @@ const SAVE_KEY = 'codeKartRacer.v1';
 
 /* ---------------- 데이터 ---------------- */
 const CHARS = [
-  {e:'🐰', n:'토끼',   c:'#ff6f9f'},
-  {e:'🐻', n:'곰',     c:'#c0813f'},
-  {e:'🐱', n:'고양이', c:'#ffa53a'},
-  {e:'🐧', n:'펭귄',   c:'#4c9be3'},
-  {e:'🦊', n:'여우',   c:'#ff7433'},
-  {e:'🐸', n:'개구리', c:'#43b84f'},
+  {e:'🐰', p:'rabbit', n:'토끼',   c:'#ff6f9f'},
+  {e:'🐻', p:'bear', n:'곰',     c:'#c0813f'},
+  {e:'🐱', p:'cat', n:'고양이', c:'#ffa53a'},
+  {e:'🐧', p:'penguin', n:'펭귄',   c:'#4c9be3'},
+  {e:'🦊', p:'fox', n:'여우',   c:'#ff7433'},
+  {e:'🐸', p:'frog', n:'개구리', c:'#43b84f'},
 ];
 
 const ACT = {
@@ -301,10 +301,11 @@ addEventListener('scroll', coachPlace, {passive:true, capture:true});
 
 function renderChars(){
   const box = $('#chars'); box.innerHTML = '';
+  const kr = $('#kartRacer'); if(kr) kr.setAttribute('href', '#r-' + (CHARS[save.char] || CHARS[0]).p); // 고른 레이서가 첫 화면 카트에 탄다 (서버 오류로 옛 HTML이 열렸을 때는 없다)
   CHARS.forEach((c, i) => {
     const b = document.createElement('button');
     b.className = 'char' + (save.char === i ? ' sel' : '');
-    b.innerHTML = `<span class="ce" aria-hidden="true">${c.e}</span><span>${c.n}</span>`;
+    b.innerHTML = `<span class="ce" aria-hidden="true"><svg><use href="#r-${c.p}"/></svg></span><span>${c.n}</span>`;
     b.setAttribute('aria-pressed', save.char === i ? 'true' : 'false');
     b.onclick = () => { save.char = i; persist(); SFX.click(); renderChars(); box.children[i].focus(); announce(`${c.n} 레이서를 골랐어요`); };
     box.appendChild(b);
