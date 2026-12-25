@@ -203,7 +203,8 @@ body.present .t-title{font-size:28px}
 .demo-note{background:#fff3c4;color:#5a4300;border-radius:12px;padding:8px 14px;font-weight:800;margin:6px auto;max-width:560px;text-align:center}
 #hud{position:absolute;left:12px;top:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
 .hud-box{background:rgba(20,26,45,.72);color:#fff;border-radius:12px;padding:6px 12px;font-weight:800;font-size:16px;display:flex;align-items:center;gap:6px}
-@media (max-width:560px){#hud{left:8px;top:8px;gap:5px}.hud-box{font-size:13px;padding:4px 8px;border-radius:10px}}
+@media (max-width:560px),(orientation:landscape) and (max-height:500px){#hud{left:8px;top:8px;gap:5px}.hud-box{font-size:13px;padding:4px 8px;border-radius:10px}}
+@media (max-width:560px),(orientation:landscape) and (max-height:500px){.boss-on .hud-box.steps,.boss-on .hud-box.phase{display:none}} /* 페이즈는 체력 막대에도 적혀 있다 */
 /* 알림은 코스 아래 가장자리에: 카트·장애물을 가리지 않게 (실행을 시작하면 바로 닫힌다) */
 #toast{position:absolute;left:50%;top:auto;bottom:10px;transform:translate(-50%,0) scale(.8);background:rgba(20,26,45,.86);color:#fff;padding:12px 22px;border-radius:16px;font-size:clamp(16px,2.2vw,24px);font-weight:900;opacity:0;transition:.2s;pointer-events:none;text-align:center;white-space:normal;width:max-content;max-width:min(92%,560px);line-height:1.35}
 #toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
