@@ -1311,6 +1311,33 @@ await ev(() => { closeModal(); people.list = []; });
 }
 }
 
+// 103) 언덕길 첫 화면: 고른 레이서가 카트에 타고, 로고가 설치·QR 단추에 가리거나 화면 밖으로 나가지 않으며, 누르는 곳은 44px 이상 (아주 좁은 화면의 레이서 6마리는 높이만)
+{
+  await page.goto(url.split('?')[0], { waitUntil: 'load' });
+  const hl = await ev(() => { document.documentElement.classList.add('can-install'); return [...document.querySelectorAll('#chars .char')].map((_, i) => { document.querySelectorAll('#chars .char')[i].click(); const u = document.querySelector('#kartRacer').getAttribute('href'); return u === document.querySelector('#chars .char.sel use').getAttribute('href') && !!document.querySelector(u) && u; }); });
+  if (new Set(hl).size !== 6 || hl.includes(false)) problems.push(`고른 레이서가 첫 화면 카트에 타지 않음 (${hl})`);
+  let bigStart = 0;
+  for (const [w, h, big] of [[320, 568], [390, 844], [390, 844, 1], [600, 960], [820, 1180], [844, 390], [1024, 768], [1366, 650], [1366, 768, 1], [1920, 1080],
+    [320, 568, 1], [360, 740, 1], [568, 320], [568, 320, 1], [640, 360, 1], [683, 650], [800, 700], [800, 700, 1], [1024, 1366, 1], [2560, 950], [2560, 1440], [2560, 1440, 1]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const r = await ev(big => { document.body.classList.toggle('v-big', !!big); scrollTo(0, 0); const box = q => document.querySelector(q).getBoundingClientRect(), l = box('.logo'), y = box('.ys-top'), k = box('.hill-kart > svg'), t = box('.t-top');
+      const o = { over: document.documentElement.scrollWidth - innerWidth, logo: l.left >= 0 && l.right <= innerWidth && (l.right <= y.left || l.top >= y.bottom - 2), kart: k.left >= 0 && k.right <= t.right && k.top >= l.bottom - 12 && k.bottom <= t.bottom + 2,
+        small: [...document.querySelectorAll('#screen-title button, #screen-title select')].filter(e => { const b = e.getBoundingClientRect(); return b.height && (b.height < 43.5 || b.width < (e.matches('.char') ? 34 : 39)); }).map(e => e.id || e.textContent),
+        spill: [...document.querySelectorAll('#chars .char')].filter(c => { const b = c.getBoundingClientRect(), n = document.createRange(); n.selectNodeContents(c.lastChild); return [c.querySelector('svg'), n].some(x => { const q = x.getBoundingClientRect(); return q.left < b.left || q.right > b.right; }); }).length };
+      const sub = box('.subtitle'), face = box('#kartRacer'); o.sub = !sub.height || sub.bottom <= face.top;
+      const sel = document.querySelector('#whoSel'), cs = getComputedStyle(sel), cv = document.createElement('canvas').getContext('2d'); cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      o.name = Math.round(sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 16 - cv.measureText('이름 없이 하기').width); // 화살표 16px
+      o.start = Math.round(box('#btnStart').width);
+      document.body.classList.remove('v-big'); return o; }, big);
+    if (big && w === 2560 && r.start < bigStart) problems.push(`큰 글씨가 전자칠판에서 오히려 작아짐 (${r.start} < ${bigStart})`);
+    if (w === 2560 && h === 1440 && !big) bigStart = r.start;
+    if (r.over > 0 || !r.logo || !r.kart || r.small.length || r.spill || !r.sub || r.name < 0) problems.push(`첫 화면 배치가 맞지 않음 (${w}x${h}${big ? ' 큰 글씨' : ''} ${JSON.stringify(r)})`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const oh = await ev(() => { document.querySelector('#kartRacer').remove(); try { renderChars(); return document.querySelectorAll('#chars .char').length; } catch (e) { return e.message; } });
+  if (oh !== 6) problems.push(`옛 HTML에 새 스크립트가 섞이면 멈춤 (${oh})`);
+}
+
 // 73) 잘리거나 망가진 코스 주소: 조용히 무시하지 않고 다시 열어 보라고 알려 준다 (첫 화면은 평소대로)
 await page.goto(url.split('?')[0] + '?course=eyJ0Ijoi', { waitUntil: 'load' }); await wait(600);
 const bc = await ev(() => ({ s: document.querySelector('.screen.active').id, custom: !!customStage, t: document.querySelector('#toastG').textContent }));
@@ -1319,4 +1346,4 @@ if (bc.s !== 'screen-title' || bc.custom || !bc.t.includes('코스 주소')) pro
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 탭 두 개·이름 적어 보내기·결과 창 지키기·받은 코스 프로그램·비밀번호 다시 묻기·CSV 글자·2페이즈 시도·첫 화면 뒤로·짧은 화면·게임 파일 안내·휴대폰 편집 화면·지도 단추·레이서 그림·말풍선 자리·도구 단추·처음으로 색·남은 별·기록 표 폭·저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 언덕길 첫 화면·탭 두 개·이름 적어 보내기·결과 창 지키기·받은 코스 프로그램·비밀번호 다시 묻기·CSV 글자·2페이즈 시도·첫 화면 뒤로·짧은 화면·게임 파일 안내·휴대폰 편집 화면·지도 단추·레이서 그림·말풍선 자리·도구 단추·처음으로 색·남은 별·기록 표 폭·저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');

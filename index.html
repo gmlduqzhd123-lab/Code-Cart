@@ -24,20 +24,29 @@ button{cursor:pointer}
 .screen{display:none;min-height:100vh}
 .screen.active{display:flex}
 
-/* ---------- 타이틀 ---------- */
-#screen-title{position:relative;flex-direction:column;align-items:center;justify-content:center;padding:30px 16px;color:#fff;text-align:center;gap:18px}
-.logo{font-size:clamp(40px,7vw,78px);font-weight:900;letter-spacing:-2px;line-height:1.05;
-  background:linear-gradient(90deg,#ffd84a,#ff8a3d,#ff4f8b);-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 6px 0 rgba(0,0,0,.25))}
-.logo-kart{font-size:clamp(50px,8vw,90px);animation:drive 1.6s ease-in-out infinite}
-@keyframes drive{0%,100%{transform:translateX(-18px) rotate(-3deg)}50%{transform:translateX(18px) rotate(3deg)}}
-.subtitle{font-size:clamp(16px,2.2vw,22px);opacity:.92}
-.concepts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+/* ---------- 타이틀: 언덕길 레이스 ---------- */
+/* ‘출발하기’ 네 글자만 담은 주아체 (Copyright 2018 The BM JUA Project Authors, SIL Open Font License 1.1 http://scripts.sil.org/OFL). 로고도 같은 글꼴을 그림으로 옮겼다 */
+@font-face{font-family:"Jua Go";src:url(data:font/woff2;base64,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) format("woff2");font-display:block}
+#screen-title{position:relative;flex-direction:column;overflow:hidden;background:#1e6b3a;color:#fff;text-align:center}
+#screen-title.active{min-height:100vh;min-height:100svh}
+.t-top{position:relative;flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px;min-height:330px;padding:22px 16px 0;color:#1b2340;background:linear-gradient(#4db5f0,#cdeefb 75%);overflow:hidden}
+.t-top::before{content:'';position:absolute;left:6%;top:36px;width:60px;height:60px;border-radius:50%;background:#ffe066}
+/* 언덕 그림: 넓게(6:1) 그려 가운데를 아래에 맞춘다. 휴대폰은 카트와 결승선만, 넓은 화면은 양옆 언덕까지 보인다 */
+.hill{position:absolute;left:50%;bottom:-1px;height:min(calc(100% - 40px),111vw);min-height:17vw;aspect-ratio:6/1;transform:translateX(-50%)}
+.hill svg{position:absolute;display:block}
+.hill .hill-bg{inset:0;width:100%;height:100%;overflow:visible}
+.hill .hill-kart{left:42.75%;top:36.75%;width:11.25%;height:48.75%;overflow:visible;transform-origin:57.4% 64.1%;transform:rotate(-15deg);animation:drive 1.6s ease-in-out infinite}
+@keyframes drive{0%,100%{transform:translate(-2.5%,1%) rotate(-15deg)}50%{transform:translate(2.5%,-1%) rotate(-16.5deg)}}
+.logo{position:relative;width:min(100%,max(62vh,250px),640px);line-height:0}
+.logo svg{width:100%;height:auto;overflow:visible}
+.subtitle{position:relative;font-size:clamp(16px,2vw,22px);font-weight:900}
+.t-panel{position:relative;display:flex;flex-direction:column;gap:10px;width:100%;max-width:620px;margin:0 auto;padding:6px 20px 12px}
+.who{display:flex;gap:8px;align-items:center;font-weight:800;font-size:16px}
+.who label{flex:none}
+.who select{flex:1;min-width:0;height:48px;font:inherit;font-size:17px;font-weight:700;padding:0 12px;border-radius:12px;border:none;color:var(--ink);background:#fff}
+.who-add{flex:none;display:flex;align-items:center;gap:4px;min-height:48px;font:inherit;font-size:16px;font-weight:800;padding:0 14px;border-radius:12px;border:none;background:#124d27;color:#fff;cursor:pointer}
 .chip{padding:8px 16px;border-radius:999px;font-weight:800;font-size:16px;color:#fff}
 .chip.seq{background:var(--move)} .chip.rep{background:var(--rep)} .chip.if{background:var(--if)} .chip.boss{background:#8b3fd9}
-.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:16px}
-.who select{font:inherit;font-size:16px;font-weight:700;padding:8px 12px;border-radius:12px;border:none;color:var(--ink);background:#fff;max-width:min(60vw,260px)}
-.who-add{font:inherit;font-size:15px;font-weight:800;padding:8px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.6);background:none;color:#fff;cursor:pointer}
 .who-now{font-weight:800;font-size:17px}
 .who-input{display:block;width:100%;margin-top:10px;font:inherit;font-size:18px;padding:10px 12px;border:2px solid #b9c3da;border-radius:12px}
 .peek{font-size:18px;margin-left:6px}
@@ -130,15 +139,18 @@ button{cursor:pointer}
   .rp-prog .ln{color:#555;margin-right:4pt} .rp-prog .kw{font-weight:700}
   .rp-notes{margin:2pt 0;padding-left:14pt;font-size:10.5pt}
 }
-.char-pick{background:rgba(255,255,255,.1);border-radius:22px;padding:16px 18px}
-.char-pick h2{margin:0 0 10px;font-size:18px}
-.chars{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.char{width:76px;height:84px;border-radius:18px;border:3px solid transparent;background:rgba(255,255,255,.92);font-size:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.15s}
-.char span:not(.ce){font-size:13px;color:var(--ink);font-weight:700}
-.char .ce{line-height:1.15}
-.char.sel{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.chars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.char{height:88px;padding:0;border-radius:16px;border:3px solid transparent;background:#dcebfa;font-size:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:.15s}
+.char span:not(.ce){font-size:14px;line-height:1.2;color:#1b2340;font-weight:700;white-space:nowrap}
+.char .ce{line-height:0;max-width:100%}
+.char .ce svg{width:1.4em;height:1.4em;max-width:100%}
+.char.sel{border-color:#fff;background:var(--accent);transform:translateY(-3px);box-shadow:0 5px 0 rgba(0,0,0,.25)}
+.char.sel span:not(.ce){font-weight:900}
 .big-btn{font-size:24px;font-weight:900;padding:16px 46px;border:none;border-radius:20px;background:var(--accent);color:#3a2a00;box-shadow:0 7px 0 #c99a00;transition:.1s}
 .big-btn:active{transform:translateY(5px);box-shadow:0 2px 0 #c99a00}
+#btnStart{font-family:"Jua Go","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-weight:400;font-size:34px;line-height:1.1;padding:13px 0 19px;border-radius:37px;color:#1b2340;box-shadow:inset 0 -7px 0 #e0a400;display:flex;align-items:center;justify-content:center;gap:10px}
+#btnStart:active{box-shadow:inset 0 -3px 0 #e0a400}
+#btnStart svg{width:.76em;height:.76em}
 .link-btn{background:none;border:2px solid rgba(255,255,255,.5);color:#fff;border-radius:14px;padding:9px 18px;font-size:15px;font-weight:700}
 
 /* ---------- 스테이지 선택 ---------- */
@@ -234,7 +246,14 @@ body.present .t-title{font-size:28px}
 #program.locked .pctl{visibility:hidden}
 /* 🔮 예측 스테이지 */
 /* 🔍 보기 설정: 큰 글씨·고대비 */
-.title-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.title-links{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center}
+.title-links .link-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border-color:transparent}
+.title-links .link-btn svg,#screen-title .ys-chip svg{width:20px;height:20px;flex:none}
+#screen-title .ys-chip{min-height:44px;padding:0 14px;gap:5px;border:none;box-shadow:none;background:#fff;color:#1b2340;font-size:15px}
+#screen-title .ys-credit{margin:0;opacity:1}
+#screen-title .ys-credit a{white-space:nowrap}
+#screen-title .ys-wide{margin-right:-5px}
+#screen-title :focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 8px #1b2340}
 body.v-big .workspace,body.v-big .topbar,body.v-big #screen-title > *,body.v-big #screen-select > *,body.v-big .mbox,body.v-big .mini-row{zoom:1.18}
 body.v-big .mbox{max-height:calc(90vh / 1.18)} /* 확대한 만큼 줄여 창 위아래가 잘리지 않게 */
 body.v-contrast{--sub:#1d2433;--line:#5b6785}
@@ -453,35 +472,53 @@ body.v-contrast .link-btn{border-color:#fff;background:rgba(0,0,0,.35)}
 }
 /* ⑤ 휴대폰 첫 화면: 출발하기가 첫 화면에 보이게 */
 @media (max-width:560px){
-  #screen-title{gap:12px;padding:52px 14px 20px} /* 위쪽은 📲 설치·📱 QR 단추 자리 (로고가 그 밑에 깔리지 않게) */
-  .logo-kart{font-size:44px}
-  .subtitle{font-size:15px}
-  .concepts{gap:6px}
-  .concepts .chip{padding:5px 10px;font-size:14px}
-  .char-pick{padding:10px 8px;border-radius:16px}
-  .char-pick h2{font-size:15px;margin-bottom:6px}
-  .char-pick{max-width:100%;box-sizing:border-box}
-  .chars{flex-wrap:nowrap;gap:5px}
-  .char{width:52px;height:60px;font-size:26px;border-radius:12px;border-width:2px;flex:0 1 52px;min-width:0} /* 320px 폭에서도 6마리가 잘리지 않게 줄어든다 */
-  .char span:not(.ce){font-size:11px}
-  .char.sel{transform:translateY(-2px);box-shadow:0 4px 0 rgba(0,0,0,.25)}
+  .t-top{padding-top:64px;min-height:290px} /* 위쪽은 설치·QR 단추 자리 (로고가 그 밑에 깔리지 않게) */
+  .who label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  #rankTitle{flex:0 0 100%}
+  .chars{gap:6px}
+  .char{height:72px;font-size:26px;gap:3px}
+  .char .ce svg{width:1.6em;height:1.6em}
+  .char span:not(.ce){font-size:clamp(11.5px,3.5vw,13px);letter-spacing:-.5px}
   .big-btn{font-size:21px;padding:13px 40px}
 }
+@media (max-width:560px) and (max-height:700px){.subtitle{display:none}} /* 짧은 휴대폰: 그림이 글씨에 가리지 않게 */
+@media (max-width:560px),(max-height:800px),(min-width:2400px) and (max-height:1600px){body.v-big .subtitle{display:none}}
+@media (min-width:561px) and (min-height:501px) and (max-height:800px){body.v-big .logo{width:max(50vh,250px)}}
+@media (max-width:560px){body.v-big .who-w{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}} /* 큰 글씨: ‘＋ 추가’로 줄여 이름 칸을 넓힌다 */
+@media (max-width:400px){body.v-big .t-panel{padding-left:14px;padding-right:14px}body.v-big .chars{gap:4px}body.v-big .char{border-width:2px}body.v-big .char span:not(.ce){font-size:11px}}
+@media (max-width:340px){.who select{font-size:16px;padding:0 6px 0 10px}.who-add{font-size:15px;padding:0 10px}}
 /* 세로가 짧은 노트북·가로로 든 휴대폰: 첫 화면에서 출발하기가 굴리지 않아도 보이게 */
 @media (min-width:561px) and (max-height:760px){
-  #screen-title{gap:9px;padding:12px 16px 14px}
-  .logo-kart{font-size:44px;line-height:1.1}
-  .logo{font-size:46px}
-  .char-pick{padding:8px 14px}
-  .char-pick h2{margin-bottom:6px;font-size:15px}
-  .char{height:68px;font-size:30px}
+  .t-top{min-height:260px;padding-top:14px;gap:4px}
+  .t-panel{gap:8px;padding-bottom:8px}
+  .char{height:76px;font-size:32px}
+  #btnStart{font-size:30px;padding:10px 0 16px}
 }
+/* 태블릿 세로·좁은 창: 로고가 설치·QR 단추 밑으로 */
+@media (min-width:561px) and (max-width:1000px) and (min-height:501px){.t-top{padding-top:64px}}
+@media (min-width:561px) and (max-width:1000px) and (min-height:501px) and (max-height:760px){.subtitle{display:none}}
+@media (min-width:561px) and (max-width:1250px) and (min-height:501px){body.v-big .t-top{padding-top:64px}}
 @media (min-width:561px) and (max-height:500px){
-  #screen-title{gap:6px;padding:8px 16px}
-  .logo-kart,.subtitle,.concepts{display:none}
-  .logo{font-size:34px}
-  .char{height:58px;font-size:26px}
-  .big-btn{font-size:20px;padding:10px 36px}
+  /* 가로로 든 휴대폰: 왼쪽은 그림, 오른쪽은 고르기 */
+  #screen-title.active{flex-direction:row}
+  .t-top{flex:1 1 0;min-width:0;min-height:0;padding:20px 12px 0}
+  .t-top::before{top:80px;width:40px;height:40px}
+  .hill{height:min(calc(100% - 40px),56vw)}
+  .logo{width:min(40vw,340px);min-width:0}
+  .t-panel{flex:1 1 0;min-width:0;max-width:460px;margin:0;padding:60px 14px 8px;justify-content:center;gap:7px}
+  .who label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  .who select,.who-add{height:44px;min-height:44px}
+  #rankTitle{flex:0 0 100%}
+  .chars{gap:5px}
+  .char{height:64px;font-size:26px}
+  .char span:not(.ce){font-size:12px;letter-spacing:-.5px}
+  #btnStart{font-size:26px;padding:9px 0 14px}
+}
+@media (min-width:561px) and (max-width:720px) and (max-height:500px){
+  .who-w{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+  body.v-big .t-panel{padding-left:10px;padding-right:10px} body.v-big .who select{font-size:15px;padding:0 2px 0 8px} body.v-big .who-add{padding:0 10px} body.v-big .chars{gap:3px} body.v-big .char{border-width:2px} body.v-big .char span:not(.ce){font-size:10.5px}
+}
+@media (min-width:2400px) and (min-height:1300px){.logo,.subtitle,.t-panel{zoom:1.7} body.v-big #screen-title > .t-panel{zoom:2} /* 4K 전자칠판 */
 }
 /* ⑦ 블록 넣는 방법은 접어 둔다 */
 details.help{margin-top:6px}
@@ -598,28 +635,50 @@ body.drag-on{cursor:grabbing}
 <h1 class="sr-only">코드 카트 레이서</h1>
 <!-- ================= 타이틀 ================= -->
 <section id="screen-title" class="screen active">
-<div class="ys-top"><button type="button" class="ys-chip" data-ys-install>📲 <span class="ys-wide">앱&nbsp;</span>설치</button><button type="button" class="ys-chip" data-qr aria-label="QR 코드로 접속">📱 QR</button></div>
-  <div class="logo-kart">🏎️💨</div>
-  <div class="logo" aria-hidden="true">코드 카트 레이서</div>
-  <div class="subtitle">블록으로 명령을 짜서 카트를 결승선까지! 마지막엔 보스 레이스가 기다려요</div>
-  <div class="concepts">
-    <span class="chip seq">① 순차</span><span class="chip rep">② 반복</span><span class="chip if">③ 선택</span><span class="chip boss">👑 보스전</span>
+<div class="ys-top"><button type="button" class="ys-chip" data-ys-install><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="ys-wide">앱&nbsp;</span>설치</button><button type="button" class="ys-chip" data-qr aria-label="QR 코드로 접속"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 20h2M18 18h2v2h-2z"/></svg>QR</button></div>
+  <!-- 레이서 얼굴: 고르기 단추와 카트 운전석이 함께 쓴다 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="r-rabbit" viewBox="0 0 100 100"><path d="M30 46 C18 22 22 2 32 3 C42 4 44 26 43 42 Z M70 46 C82 22 78 2 68 3 C58 4 56 26 57 42 Z" fill="#fff"/><path d="M33 38 C26 22 28 10 32 10 C37 10 38 26 38 38 Z M67 38 C74 22 72 10 68 10 C63 10 62 26 62 38 Z" fill="#FF9DBB"/><path d="M50 34 C72 34 84 48 84 65 C84 84 69 95 50 95 C31 95 16 84 16 65 C16 48 28 34 50 34 Z" fill="#fff"/><path d="M84 65 C84 84 69 95 50 95 C40 95 31 92 25 86 C50 92 74 84 80 50 C83 55 84 60 84 65 Z" fill="#DDE3F2"/><ellipse cx="29" cy="74" rx="6.5" ry="4.5" fill="#FFB3C9"/><ellipse cx="71" cy="74" rx="6.5" ry="4.5" fill="#FFB3C9"/><circle cx="36" cy="62" r="4.2" fill="#1B2340"/><circle cx="64" cy="62" r="4.2" fill="#1B2340"/><circle cx="37.4" cy="60.5" r="1.3" fill="#fff"/><circle cx="65.4" cy="60.5" r="1.3" fill="#fff"/><path d="M45 70 h10 l-5 5 Z" fill="#F0557F" stroke="#F0557F" stroke-width="2" stroke-linejoin="round"/><path d="M50 75 v4 M42 78 Q46 84 50 79 Q54 84 58 78" fill="none" stroke="#1B2340" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="r-bear" viewBox="0 0 100 100"><circle cx="25" cy="30" r="15" fill="#A8692F"/><circle cx="75" cy="30" r="15" fill="#A8692F"/><circle cx="25" cy="30" r="8" fill="#E8B27A"/><circle cx="75" cy="30" r="8" fill="#E8B27A"/><path d="M50 20 C74 20 87 38 87 59 C87 81 71 94 50 94 C29 94 13 81 13 59 C13 38 26 20 50 20 Z" fill="#BE7B3A"/><path d="M87 59 C87 81 71 94 50 94 C40 94 30 91 24 85 C52 90 76 78 81 38 C85 44 87 51 87 59 Z" fill="#A8692F"/><ellipse cx="50" cy="71" rx="20" ry="15" fill="#F4D2A8"/><circle cx="33" cy="52" r="4.2" fill="#1B2340"/><circle cx="67" cy="52" r="4.2" fill="#1B2340"/><circle cx="34.4" cy="50.5" r="1.3" fill="#fff"/><circle cx="68.4" cy="50.5" r="1.3" fill="#fff"/><ellipse cx="50" cy="64" rx="6.5" ry="4.6" fill="#1B2340"/><path d="M50 69 v4 M42 72 Q46 78 50 73 Q54 78 58 72" fill="none" stroke="#1B2340" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="r-cat" viewBox="0 0 100 100"><path d="M16 48 C12 28 13 10 18 9 C24 8 36 18 42 26 Z M84 48 C88 28 87 10 82 9 C76 8 64 18 58 26 Z" fill="#FFA92E"/><path d="M21 34 C19 24 20 18 22 18 C25 18 31 23 34 27 Z M79 34 C81 24 80 18 78 18 C75 18 69 23 66 27 Z" fill="#FFD9A0"/><path d="M50 22 C74 22 87 38 87 59 C87 81 71 93 50 93 C29 93 13 81 13 59 C13 38 26 22 50 22 Z" fill="#FFB53F"/><path d="M87 59 C87 81 71 93 50 93 C40 93 30 90 24 85 C52 89 76 78 81 38 C85 44 87 51 87 59 Z" fill="#F39A17"/><path d="M50 24 v13 M39 26 l2 10 M61 26 l-2 10" stroke="#C96F07" stroke-width="5" stroke-linecap="round"/><ellipse cx="50" cy="74" rx="17" ry="12" fill="#FFF1DA"/><circle cx="33" cy="56" r="4.2" fill="#1B2340"/><circle cx="67" cy="56" r="4.2" fill="#1B2340"/><circle cx="34.4" cy="54.5" r="1.3" fill="#fff"/><circle cx="68.4" cy="54.5" r="1.3" fill="#fff"/><path d="M45 66 h10 l-5 5 Z" fill="#E8566F" stroke="#E8566F" stroke-width="2" stroke-linejoin="round"/><path d="M50 71 v4 M42 74 Q46 80 50 75 Q54 80 58 74" fill="none" stroke="#1B2340" stroke-width="2.4" stroke-linecap="round"/><path d="M8 66 l16 3 M8 78 l16 -3 M92 66 l-16 3 M92 78 l-16 -3" stroke="#1B2340" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="r-penguin" viewBox="0 0 100 100"><path d="M50 12 C74 12 87 32 87 56 C87 80 71 94 50 94 C29 94 13 80 13 56 C13 32 26 12 50 12 Z" fill="#2B4C86"/><path d="M87 56 C87 80 71 94 50 94 C40 94 30 91 24 85 C52 90 76 78 81 33 C85 40 87 48 87 56 Z" fill="#1F3A6B"/><path d="M50 44 C46 32 24 30 23 54 C22 76 36 88 50 88 C64 88 78 76 77 54 C76 30 54 32 50 44 Z" fill="#fff"/><circle cx="37" cy="54" r="4.2" fill="#1B2340"/><circle cx="63" cy="54" r="4.2" fill="#1B2340"/><circle cx="38.4" cy="52.5" r="1.3" fill="#fff"/><circle cx="64.4" cy="52.5" r="1.3" fill="#fff"/><path d="M40 64 Q50 57 60 64 Q50 76 40 64 Z" fill="#FF9F1C"/><path d="M40 64 Q50 67 60 64 Q50 76 40 64 Z" fill="#E57F00"/><ellipse cx="31" cy="67" rx="5.5" ry="4" fill="#FFB3C9"/><ellipse cx="69" cy="67" rx="5.5" ry="4" fill="#FFB3C9"/></symbol>
+  <symbol id="r-fox" viewBox="0 0 100 100"><path d="M15 50 C9 28 10 7 15 6 C22 5 38 18 44 28 Z M85 50 C91 28 90 7 85 6 C78 5 62 18 56 28 Z" fill="#F2682A"/><path d="M19 36 C16 24 17 16 19 16 C23 16 31 23 35 28 Z M81 36 C84 24 83 16 81 16 C77 16 69 23 65 28 Z" fill="#1B2340"/><path d="M50 24 C74 24 90 40 88 56 C86 72 64 94 50 94 C36 94 14 72 12 56 C10 40 26 24 50 24 Z" fill="#FF7E3D"/><path d="M12 56 C22 54 40 56 50 76 C60 56 78 54 88 56 C86 72 64 94 50 94 C36 94 14 72 12 56 Z" fill="#fff"/><path d="M88 56 C86 72 64 94 50 94 C46 94 42 92 38 90 C58 88 74 74 78 54.5 C82 54.6 86 55 88 56 Z" fill="#E3E8F4"/><circle cx="35" cy="54" r="4.2" fill="#1B2340"/><circle cx="65" cy="54" r="4.2" fill="#1B2340"/><circle cx="36.4" cy="52.5" r="1.3" fill="#fff"/><circle cx="66.4" cy="52.5" r="1.3" fill="#fff"/><ellipse cx="50" cy="75" rx="6.5" ry="5" fill="#1B2340"/><path d="M43 83 Q50 88 57 83" fill="none" stroke="#1B2340" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="r-frog" viewBox="0 0 100 100"><circle cx="28" cy="28" r="17" fill="#4CB74F"/><circle cx="72" cy="28" r="17" fill="#4CB74F"/><path d="M50 26 C78 26 92 42 92 60 C92 80 74 92 50 92 C26 92 8 80 8 60 C8 42 22 26 50 26 Z" fill="#5CC85F"/><path d="M92 60 C92 80 74 92 50 92 C38 92 27 89 20 84 C50 88 78 78 86 43 C90 48 92 54 92 60 Z" fill="#43A847"/><circle cx="28" cy="28" r="11" fill="#fff"/><circle cx="72" cy="28" r="11" fill="#fff"/><circle cx="30" cy="29" r="5.5" fill="#1B2340"/><circle cx="70" cy="29" r="5.5" fill="#1B2340"/><circle cx="31.4" cy="27.5" r="1.3" fill="#fff"/><circle cx="71.4" cy="27.5" r="1.3" fill="#fff"/><path d="M28 64 Q50 82 72 64" fill="none" stroke="#1B2340" stroke-width="3" stroke-linecap="round"/><ellipse cx="22" cy="62" rx="6" ry="4.5" fill="#FFB3A8"/><ellipse cx="78" cy="62" rx="6" ry="4.5" fill="#FFB3A8"/><circle cx="46" cy="52" r="1.6" fill="#1B2340"/><circle cx="54" cy="52" r="1.6" fill="#1B2340"/></symbol>
+  </svg>
+  <div class="t-top">
+    <div class="hill" aria-hidden="true">
+    <svg class="hill-bg" viewBox="-1005 130 2400 400">
+      <g fill="#fff"><path transform="translate(-22 196) scale(0.8)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/><path transform="translate(318 176) scale(0.6)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/><path transform="translate(196 226) scale(0.5)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/><path transform="translate(-190 150) scale(1)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/><path transform="translate(-420 214) scale(0.7)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/><path transform="translate(520 150) scale(0.9)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/><path transform="translate(730 206) scale(0.7)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/><path transform="translate(-700 160) scale(0.9)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/><path transform="translate(1000 164) scale(0.9)" d="M10 40C-6 40-6 18 12 18C14 0 42-4 50 12C64 4 82 14 78 26C92 28 90 40 78 40Z"/></g>
+      <path d="M-1005 300C-940 240-860 236-800 290C-740 250-680 244-610 304C-560 262-500 256-440 300C-380 236-300 236-230 300C-180 262-130 262-90 298C-60 326-30 340 0 316C40 262 76 262 116 300C150 246 206 236 252 296C290 262 342 258 390 306C440 340 480 300 540 290C600 244 680 240 740 300C800 262 870 256 930 300C990 240 1080 236 1150 300C1220 262 1310 256 1395 300V430H-1005Z" fill="#a9dceb"/>
+      <path d="M-1005 350C-900 300-760 296-660 344C-560 300-440 296-340 336C-240 368-100 372 0 346C70 296 150 300 214 334C276 298 340 292 390 318C470 342 560 330 640 312C760 276 900 276 1000 312C1120 280 1280 280 1395 320V470H-1005Z" fill="#a5dc86"/>
+      <g transform="translate(-560 326) scale(0.7)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(-520 330) scale(0.5)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(-300 346) scale(0.6)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(-120 366) scale(0.55)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(34 340) scale(0.62)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(62 330) scale(0.5)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(236 330) scale(0.55)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(600 326) scale(0.6)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(636 318) scale(0.45)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g><g transform="translate(1010 318) scale(0.6)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#5db868"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#4aa357"/></g>
+      <path d="M314 330v-68M372 326v-64" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M308 250h70v20h-70Z" fill="#fff"/><path d="M308 250h10v10h-10ZM318 260h10v10h-10ZM328 250h10v10h-10ZM338 260h10v10h-10ZM348 250h10v10h-10ZM358 260h10v10h-10ZM368 250h10v10h-10Z" fill="#1B2340"/>
+      <path d="M-1005 374C-800 400-600 388-400 368C-250 352-110 396 0 404C90 412 170 396 250 352C300 326 350 316 390 316C480 314 560 348 660 364C800 386 920 344 1040 322C1180 298 1300 322 1395 344V530H-1005Z" fill="#6cc162"/>
+      <path d="M-1005 404C-800 430-600 416-400 396C-250 380-120 424 0 432C100 440 184 420 262 376C312 350 352 342 390 342C480 342 560 376 660 392C800 414 920 372 1040 350C1180 326 1300 350 1395 372V530H-1005Z" fill="#4b5270"/>
+      <path d="M-1005 404C-800 430-600 416-400 396C-250 380-120 424 0 432C100 440 184 420 262 376C312 350 352 342 390 342C480 342 560 376 660 392C800 414 920 372 1040 350C1180 326 1300 350 1395 372" fill="none" stroke="#fff" stroke-width="6"/>
+      <path d="M-1005 446C-800 472-600 457-400 436C-250 420-100 464 0 472C100 480 178 462 258 420C308 394 350 388 390 388C480 388 560 419 660 435C800 457 920 415 1040 394C1180 370 1300 393 1395 415" fill="none" stroke="#ffd94a" stroke-width="5" stroke-dasharray="26 20"/>
+      <path d="M-1005 484C-800 510-600 494-400 474C-250 458-110 499 0 508C92 516 170 506 250 468C300 444 340 432 390 430C480 428 560 462 660 478C800 500 920 458 1040 438C1180 414 1300 436 1395 458V531H-1005Z" fill="#2f8a4c"/>
+      <path d="M-1005 500C-800 526-600 510-400 490C-250 474-110 515 0 524C92 532 172 522 254 484C302 460 340 448 390 446C480 444 560 478 660 494C800 516 920 474 1040 454C1180 430 1300 452 1395 474V531H-1005Z" fill="#1e6b3a"/>
+      <g transform="translate(358 476) scale(1)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#2e8b4e"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#23733f"/></g><g transform="translate(-250 500) scale(1.1)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#2e8b4e"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#23733f"/></g><g transform="translate(-300 506) scale(0.8)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#2e8b4e"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#23733f"/></g><g transform="translate(760 512) scale(1.1)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#2e8b4e"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#23733f"/></g><g transform="translate(1120 466) scale(0.9)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#2e8b4e"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#23733f"/></g><g transform="translate(-760 526) scale(1)"><path d="M-3 0h6v-16h-6Z" fill="#7a4b2a"/><path d="M0-62C16-46 20-30 17-20C12-10-12-10-17-20C-20-30-16-46 0-62Z" fill="#2e8b4e"/><path d="M0-62C16-46 20-30 17-20C14-14 6-12 0-12C10-26 8-46 0-62Z" fill="#23733f"/></g>
+    </svg>
+    <svg class="hill-kart" viewBox="-45 -45 270 195"><ellipse cx="112" cy="130" rx="98" ry="7" fill="#363c56"/><path d="M-28 84h22M-40 104h30M-24 122h16" stroke="#fff" stroke-width="6" stroke-linecap="round"/><svg x="4" y="0" width="214" height="134" viewBox="0 -40 240 150" overflow="visible"><svg x="62" y="-40" width="92" height="92" viewBox="0 0 100 100"><use id="kartRacer" href="#r-rabbit"/></svg><path d="M14 26 h34 v10 h-34 Z" fill="#b92318"/><path d="M22 34 h9 v26 h-9 Z" fill="#22283C"/><path d="M16 60 C18 48 40 46 62 46 L74 58 H138 L150 48 C182 50 214 62 226 80 C228 86 224 90 218 90 H26 C18 90 14 74 16 60 Z" fill="#e8372c"/><path d="M16 74 H224 C228 84 226 90 218 90 H26 C20 90 17 82 16 74 Z" fill="#b92318"/><path d="M152 52 C178 54 200 62 212 72" fill="none" stroke="#ff9c90" stroke-width="4" stroke-linecap="round"/><path d="M150 50 L138 30" stroke="#22283C" stroke-width="6" stroke-linecap="round"/><path d="M130 34 L146 25" stroke="#22283C" stroke-width="7" stroke-linecap="round"/><circle cx="52" cy="80" r="24" fill="#22283C"/><circle cx="52" cy="80" r="13.2" fill="#F4F6FB"/><circle cx="52" cy="80" r="4.8" fill="#22283C"/><path d="M32.8 69.2 A22.1 22.1 0 0 1 59.2 59.1" fill="none" stroke="#566080" stroke-width="3" stroke-linecap="round"/><circle cx="188" cy="82" r="22" fill="#22283C"/><circle cx="188" cy="82" r="12.1" fill="#F4F6FB"/><circle cx="188" cy="82" r="4.4" fill="#22283C"/><path d="M170.4 72.1 A20.2 20.2 0 0 1 194.6 62.9" fill="none" stroke="#566080" stroke-width="3" stroke-linecap="round"/></svg></svg>
+    </div>
+    <div class="logo" aria-hidden="true"><svg viewBox="-8 -4 1202 186"><path d="M51 38Q45 38 39 38Q33 38 25 37Q21 36 19 33Q16 29 16 24Q16 19 20 17Q23 14 26 13Q31 12 35 12Q39 12 44 11H55L101 11Q102 11 104 11Q105 11 106 11H112Q114 11 116 11Q118 11 120 11Q121 11 123 11Q125 11 127 12Q128 12 129 12Q130 12 131 12Q131 12 132 12Q132 13 133 13Q137 15 139 18Q141 21 141 25Q142 29 142 32Q142 37 142 42Q142 48 142 54Q142 60 142 65Q142 71 142 76Q142 78 142 83Q142 88 141 93Q141 98 140 102Q139 107 138 110Q136 113 134 114Q131 116 127 117Q124 117 121 116Q118 115 116 112Q115 109 114 105Q113 100 113 96Q113 91 114 87Q114 83 114 79H36Q32 79 28 77Q23 76 22 73Q21 72 20 71Q20 69 20 68Q20 64 22 61Q24 58 28 57Q32 56 36 56Q43 55 54 55Q64 55 76 54Q87 54 97 54Q107 54 114 54Q114 50 114 46Q114 42 113 38Q111 38 106 38Q101 38 95 38Q89 38 82 38Q76 38 70 38Q63 38 58 38Q54 38 51 38ZM141 130Q142 131 142 130Q143 130 144 130Q147 131 150 132Q153 133 156 135Q158 138 158 142Q158 144 158 147Q157 149 156 151Q154 152 152 153Q149 154 147 154Q145 154 143 154Q142 154 141 154H29Q28 154 27 154Q26 155 25 155Q21 155 16 154Q12 154 8 151Q4 148 4 143Q4 140 6 137Q8 133 11 132Q15 131 19 131Q23 131 28 130H29Q35 130 42 130Q49 130 56 130L56 105Q56 104 57 102Q57 100 58 98Q59 96 62 95Q64 93 68 93Q71 92 75 93Q78 94 81 97Q83 99 83 103L83 130H89Q95 130 100 130Q104 130 109 130Q113 130 118 130Q122 130 128 130Q131 131 135 130Q138 130 141 130ZM290 83Q292 84 294 86Q295 88 295 90Q296 95 293 98Q291 102 287 104Q283 105 278 106Q274 107 269 107Q265 107 261 107Q245 107 228 107Q212 107 196 107Q193 107 190 107Q187 106 184 106Q182 105 179 103Q177 101 176 98Q174 95 173 90Q172 85 172 80Q172 75 172 71Q172 66 172 62V43Q172 42 172 40Q172 37 172 34Q172 30 172 27Q173 23 175 21Q176 19 178 18Q181 17 184 16Q186 15 189 15Q191 15 191 15H271Q272 15 275 15Q278 15 281 16Q285 16 288 18Q292 20 293 23Q293 24 293 26Q293 27 293 29Q293 31 293 33Q293 34 292 35Q291 36 289 37Q287 38 286 39Q284 39 281 39Q278 40 275 40H268Q261 39 254 39Q248 39 242 39Q235 39 228 39Q222 40 213 40Q211 40 209 40Q207 39 205 40Q203 40 202 40Q200 41 200 43Q199 46 199 51Q200 56 199 60Q199 61 199 64Q199 67 199 70Q199 73 200 75Q200 78 202 79Q203 80 206 80Q209 80 210 80Q226 80 242 80Q258 80 274 80Q283 80 290 83ZM178 153Q175 153 172 152Q169 152 166 150Q164 149 162 147Q161 144 161 140Q161 136 163 133Q165 132 167 131Q170 130 172 130Q174 129 176 129Q178 129 178 129L287 130Q292 130 297 130Q301 130 304 133Q309 136 309 141Q309 144 307 147Q305 149 302 150Q298 152 294 152Q289 153 285 153Q271 154 256 154Q242 153 229 153Q214 153 201 154Q187 154 178 153ZM428 131Q428 129 428 127Q428 124 428 122V93Q422 93 417 93Q412 93 408 93Q405 93 403 93Q402 93 400 93Q398 93 396 93Q395 93 392 93Q386 93 381 92Q376 91 371 87Q368 84 368 81Q367 77 369 74Q372 70 376 68Q380 67 384 67Q387 66 388 66Q388 66 388 66Q388 66 389 66Q389 66 392 66H428V60Q428 57 428 52Q428 47 427 43Q427 42 427 41Q426 39 425 38Q424 38 423 38Q422 38 421 38Q419 38 418 38Q417 38 415 38H400Q396 38 393 38Q389 38 386 38Q384 38 383 38Q382 38 380 38Q378 38 376 38Q373 37 371 36Q368 34 367 31Q366 28 366 25Q366 21 368 17Q369 15 371 14Q372 13 374 12Q375 11 377 11Q381 10 386 10Q390 10 395 10H436Q438 10 441 10Q444 11 446 12Q448 12 450 13Q451 14 452 16Q454 19 454 21Q454 24 455 28Q455 33 455 39Q455 44 455 50V117Q455 117 455 120Q455 123 455 127Q455 131 455 135Q455 140 455 143Q455 145 455 147Q454 149 453 151Q452 153 451 155Q449 156 447 157Q443 159 440 159Q437 159 435 158Q432 157 431 154Q428 148 428 140ZM510 67Q511 67 512 67Q513 68 514 68Q515 68 516 68Q517 68 519 68Q521 69 523 70Q525 71 526 73Q528 75 528 78Q528 80 528 81Q527 82 527 84Q527 86 526 87Q526 89 524 90Q521 92 519 93Q516 93 511 93Q506 93 503 93Q503 93 503 93H503L502 93V94Q502 96 502 100Q502 103 502 106Q502 110 502 113Q502 117 502 119Q503 130 502 140V142Q502 145 502 148Q502 151 502 154Q501 157 500 160Q499 163 498 164Q495 167 491 167Q491 167 491 167Q486 167 483 164Q480 162 479 158Q477 154 477 150Q476 146 476 143V24Q476 24 476 22Q476 20 477 18Q477 16 478 13Q479 11 481 9Q482 8 485 7Q487 6 490 6Q494 6 497 9Q500 12 500 15Q501 18 501 22Q501 22 501 24Q502 27 502 31Q502 35 502 38Q502 40 502 42Q502 45 502 47Q502 48 502 49Q502 50 502 51V62Q502 63 502 65Q502 66 503 67Q503 67 505 67Q507 67 507 67Q509 67 510 67ZM661 89Q663 91 664 94Q665 96 665 99Q665 102 664 104Q662 107 659 108Q655 111 650 111Q645 112 641 112H632Q631 112 626 112Q621 112 615 112Q609 112 602 112Q595 112 589 112Q582 112 578 112Q573 112 571 112H567Q564 112 560 112Q557 112 553 111Q549 110 546 109Q543 107 541 105Q539 102 538 99Q537 95 536 92Q536 88 536 86Q536 83 536 83V30Q536 29 536 28Q536 26 536 24Q537 22 537 20Q537 19 538 17Q540 15 542 13Q543 12 546 11Q547 11 548 11Q549 11 551 11Q552 11 553 11H637H640Q641 11 642 11Q643 11 644 11H644Q646 11 648 11Q650 11 652 12Q654 12 655 13Q657 13 659 15Q660 16 660 18Q661 20 662 22Q662 24 662 28Q661 32 657 35Q654 38 649 38H564V48V50Q565 50 568 50Q572 50 576 50Q580 50 584 50Q589 50 594 50Q605 50 618 50H637Q638 50 639 50Q640 50 641 50H647Q649 50 651 50Q654 51 656 52Q659 54 659 57Q660 61 660 64Q660 68 656 70Q653 73 649 73H625Q612 73 602 73H574Q572 73 569 73Q566 73 564 73Q564 77 564 78Q564 79 564 78Q564 78 564 76Q564 75 564 75V84Q564 85 564 85Q564 86 564 86Q564 86 564 85Q565 85 565 85Q566 86 569 86Q572 87 576 87H577Q578 87 582 87Q586 87 592 87Q597 87 603 87Q610 87 615 87Q620 87 624 87Q628 87 630 87Q634 87 636 87Q638 87 640 87Q642 87 643 87Q644 87 646 87Q649 87 652 87Q655 87 658 88Q659 88 660 88Q660 89 661 89ZM543 155Q540 155 537 154Q534 153 531 152Q529 151 527 148Q526 146 526 142Q526 138 528 135Q530 133 532 132Q535 132 537 131Q539 131 541 131Q543 131 543 131L654 131Q659 131 664 131Q668 131 671 134Q676 138 676 143Q676 146 674 148Q672 151 669 152Q665 153 661 154Q656 154 652 155Q638 155 623 155Q609 155 596 155Q589 155 581 155Q574 155 567 155Q560 155 554 155Q547 155 543 155ZM805 80Q804 81 804 82Q804 83 803 84Q801 86 799 87Q796 88 794 88Q790 88 787 88Q784 88 780 88H767Q764 88 764 89Q763 90 763 93V123Q763 124 763 125Q763 126 763 128Q764 129 764 130Q765 131 766 131H795Q797 131 799 131Q801 131 803 131Q805 132 806 133Q808 134 809 136Q811 137 811 141Q811 144 811 146Q810 150 808 152Q806 154 803 154Q800 155 796 155Q793 155 790 156H772Q766 156 759 156Q757 156 754 156Q751 155 749 155Q746 154 743 151Q740 149 739 146Q738 144 738 142Q738 140 737 138Q737 133 737 128Q737 124 737 119Q737 116 737 111Q737 106 737 100Q737 95 737 90Q737 85 737 82Q737 81 737 80Q737 79 737 77Q738 72 741 68Q744 65 749 65H772Q774 65 776 65Q778 65 780 65Q781 64 782 62Q782 60 782 59Q782 58 782 57Q782 56 782 55Q782 54 782 52Q783 49 782 47Q782 44 782 41Q782 40 782 38Q782 37 781 35Q780 34 779 34Q777 33 776 33L749 34Q749 34 747 34Q746 33 745 33Q739 32 738 29Q736 26 737 21Q737 18 739 15Q742 13 745 12Q747 11 749 11Q751 11 753 11Q759 11 765 11Q771 11 777 11H790Q794 11 797 12Q801 13 803 18Q804 19 805 22Q805 23 805 24Q805 25 805 26Q806 27 806 28Q806 29 806 29V58Q806 63 806 69Q806 75 805 80ZM792 109Q791 104 794 100Q796 95 802 95H822V19Q822 16 824 11Q826 7 830 6Q830 5 831 5Q831 5 831 5H834Q837 5 839 6Q842 7 843 10Q844 11 844 12Q844 14 844 15Q845 19 845 23Q845 27 845 32Q845 37 845 43Q845 48 845 54V144Q845 146 845 148Q845 150 845 152Q844 155 843 159Q842 162 840 165Q837 167 832 166Q828 166 826 163Q823 160 823 157Q822 153 822 150V119H812Q808 119 804 118Q801 118 800 118Q799 118 798 118Q797 117 796 116Q794 115 793 113Q792 111 792 109ZM864 5Q865 5 867 5Q868 4 869 4Q874 4 876 7Q878 10 879 14Q880 18 880 23Q880 27 880 31Q881 46 880 62V142Q880 145 880 147Q880 150 880 152Q880 157 878 161Q877 164 875 165Q874 166 872 166Q871 167 870 167Q869 167 868 167Q867 167 865 167Q864 166 863 166Q862 165 861 164Q860 163 859 162Q859 161 858 160Q857 157 857 154Q857 153 857 152Q857 150 857 149V22Q857 20 857 19Q857 18 857 17Q857 15 857 14Q857 12 858 11Q858 9 860 7Q862 6 864 5ZM934 6Q936 6 939 6Q941 6 944 6Q951 8 957 13Q962 19 965 25Q968 32 970 39Q972 47 972 54Q973 62 974 69Q974 79 974 88Q974 97 973 106Q972 115 970 125Q968 134 963 142Q959 148 952 152Q946 157 939 158Q933 159 927 158Q920 158 915 154Q909 151 906 146Q902 141 899 135Q895 125 894 115Q894 107 893 98Q893 90 893 82Q893 70 894 59Q895 55 895 50Q895 46 896 41Q897 38 898 34Q898 31 900 28Q901 24 903 21Q905 18 908 16Q912 12 918 9Q923 7 929 6Q930 6 931 6Q933 6 934 6ZM1031 149Q1030 151 1030 154Q1030 156 1029 158Q1029 159 1029 160Q1028 160 1028 161Q1027 164 1024 165Q1020 168 1014 167Q1011 166 1009 164Q1007 163 1006 160Q1005 158 1005 155Q1004 153 1004 151Q1004 149 1004 149V28Q1004 26 1004 23Q1004 20 1005 17Q1005 15 1006 12Q1007 10 1008 8Q1010 6 1013 6Q1015 5 1018 5Q1021 5 1024 7Q1027 9 1028 12Q1030 17 1030 21Q1031 26 1031 30V31Q1031 47 1031 63Q1031 79 1031 94V142Q1031 143 1031 145Q1031 147 1031 149ZM933 131Q937 131 941 129Q944 127 945 123Q947 119 948 114Q949 105 950 94Q950 84 949 74Q949 70 949 66Q949 62 948 58Q948 53 947 49Q946 46 944 43Q942 39 939 37Q937 36 933 36Q930 36 927 38Q924 40 923 44L921 49Q920 52 919 56Q918 61 918 65Q918 69 917 73Q917 77 917 81Q917 85 917 89Q917 93 917 97Q918 102 918 108Q919 114 921 119Q922 124 925 128Q928 131 933 131ZM1078 37Q1078 34 1078 31Q1078 28 1079 25Q1080 19 1082 16Q1085 12 1092 12Q1092 12 1094 12Q1096 12 1097 13Q1100 14 1101 16Q1103 18 1103 20Q1104 23 1104 25Q1105 27 1105 29Q1105 34 1105 38Q1105 42 1105 46Q1105 52 1105 57Q1105 62 1105 68Q1105 72 1105 75Q1105 79 1106 83Q1106 88 1108 92Q1111 97 1114 101Q1116 106 1120 112Q1124 119 1127 123Q1128 126 1130 129Q1132 131 1133 134Q1134 138 1135 142Q1136 145 1135 149Q1134 151 1132 152Q1129 154 1127 154Q1124 155 1122 154Q1120 153 1118 151Q1114 147 1109 141Q1104 136 1101 131Q1101 131 1099 129Q1097 127 1096 124Q1094 122 1092 120Q1091 118 1091 118Q1090 118 1090 119Q1090 119 1089 120Q1083 127 1078 134Q1072 142 1066 148Q1063 152 1058 153Q1057 153 1056 153Q1056 154 1054 154Q1050 154 1047 150Q1043 147 1043 142Q1044 140 1044 138Q1044 137 1045 135Q1050 127 1055 118Q1061 110 1067 102Q1068 100 1069 97Q1070 95 1072 93Q1073 92 1073 91Q1074 90 1075 88Q1075 87 1076 87Q1076 86 1077 85Q1077 84 1077 83Q1078 82 1078 81Q1078 79 1078 78Q1078 76 1078 75ZM1127 69Q1127 68 1128 67Q1129 67 1129 66Q1130 65 1132 64Q1133 64 1134 63Q1135 63 1138 63Q1141 63 1144 63Q1148 63 1152 63Q1155 63 1158 63L1158 43Q1157 39 1158 35V25Q1158 24 1158 22Q1158 21 1158 19Q1159 18 1159 16Q1159 15 1160 14Q1160 11 1162 9Q1165 6 1170 6Q1175 6 1179 9Q1180 11 1181 14Q1182 16 1182 19Q1183 22 1183 25Q1183 28 1183 31V152Q1183 153 1183 154Q1183 155 1182 156Q1182 159 1181 161Q1181 162 1180 163Q1180 164 1179 165Q1177 166 1175 166Q1173 167 1171 167Q1168 167 1166 167Q1164 166 1163 165Q1159 161 1158 156Q1158 152 1158 147V123Q1158 121 1158 119Q1158 117 1157 115L1158 90Q1157 90 1155 90Q1153 90 1151 90Q1149 90 1147 90Q1145 90 1144 89Q1143 89 1142 89Q1140 89 1139 89Q1135 89 1133 87Q1131 87 1130 86Q1129 85 1128 84Q1127 83 1126 82Q1125 81 1125 79Q1124 76 1125 72Q1125 71 1126 70Q1126 70 1127 69Z" fill="#fff" stroke="#1B2340" stroke-width="20" stroke-linejoin="round" paint-order="stroke"/></svg></div>
+    <div class="subtitle">블록으로 명령을 짜서 결승선까지!</div>
   </div>
+  <div class="t-panel">
   <div class="demo-note" id="demoNote" hidden>🎪 체험 모드 — 기록이 저장되지 않아요. 새로고침하면 처음부터 시작해요.</div>
   <div class="who">
-    <label for="whoSel">👤 누가 할까요?</label>
+    <label for="whoSel">누가 할까요?</label>
     <select id="whoSel"></select>
-    <button type="button" class="who-add" id="btnAddWho">➕ 이름 추가</button>
+    <button type="button" class="who-add" id="btnAddWho"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span><span class="who-w">이름 </span>추가</span></button>
   </div>
-  <div class="rank" id="rankTitle" aria-live="off"></div>
-  <div class="char-pick">
-    <h2>내 레이서 고르기</h2>
-    <div class="chars" id="chars"></div>
-  </div>
-  <button class="big-btn" id="btnStart">출발하기 ▶</button>
-  <div class="title-links"><button class="link-btn" id="btnView1">🔍 보기 설정</button>
-  <button class="link-btn" id="btnTeacher1">📘 선생님 메뉴</button></div>
+  <h2 class="sr-only">내 레이서 고르기</h2>
+  <div class="chars" id="chars"></div>
+  <button class="big-btn" id="btnStart">출발하기<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/></svg></button>
+  <div class="title-links"><div class="rank" id="rankTitle" aria-live="off"></div><button class="link-btn" id="btnView1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></svg>보기 설정</button><button class="link-btn" id="btnTeacher1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12M9 8h6"/></svg>선생님 메뉴</button></div>
 <p class="ys-credit">© 2026 엽쌤. All rights reserved. · <a href="https://gmlduqzhd123-lab.github.io/YScode/">엽쌤의 다른 앱 보기 →</a></p>
+  </div>
 </section>
 
 <!-- ================= 스테이지 선택 ================= -->
