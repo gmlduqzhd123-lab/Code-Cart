@@ -53,7 +53,12 @@
             back.remove();
             if (last && last.focus) last.focus();
         }
-        function onKey(e) { if (e.key === 'Escape') close(); }
+        function onKey(e) {
+            if (e.key === 'Escape') return close();
+            if (e.key !== 'Tab') return; // Tab은 창 안에서만 돈다 (가려진 뒤 화면의 단추가 눌리지 않게)
+            var f = back.querySelectorAll('button,a[href]'), a = document.activeElement, end = e.shiftKey ? f[0] : f[f.length - 1];
+            if (a === end || !back.contains(a)) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
+        }
         back.addEventListener('click', function (e) { if (e.target === back || e.target.closest('.yq-close')) close(); });
         document.addEventListener('keydown', onKey);
         document.body.appendChild(back);

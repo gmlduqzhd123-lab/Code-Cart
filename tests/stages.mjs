@@ -207,7 +207,7 @@ const ifmv = await ev(() => {
 });
 if (ifmv[0] !== '[["if","hole",[],["jump"]],"forward"]' || ifmv[1] !== '[["if","hole",[],[]],"jump","forward"]') problems.push(`▼ 만약 칸 옮기기가 맞지 않음 (${JSON.stringify(ifmv)})`);
 
-// 11) 실행 중 ⏸ 잠깐 멈춤: 멈춘 동안 카트가 움직이지 않고, ▶ 이어서 실행으로 끝까지 감
+// 11) 실행 중 ⏸ 잠깐 멈춤: 멈춘 동안 카트가 움직이지 않고, ▶ 계속으로 끝까지 감
 await ev(() => { closeModal(); openStage(1); program = buildSolution(ANSWERS[1].spec); onProgramChanged(); game.speed = 300; startRun('run'); });
 await wait(500);
 const p1 = await ev(() => { document.querySelector('#btnStep').click(); return { steps: world.steps, label: document.querySelector('#btnStep').textContent, run: document.querySelector('#btnRun').textContent }; });
@@ -215,7 +215,7 @@ await wait(1200);
 const p2 = await ev(() => world.steps);
 await ev(() => { game.speed = 15; document.querySelector('#btnRun').click(); });
 for (let i = 0; i < 200 && !(await ev(() => game.state === 'done')); i++) await wait(20);
-if (p2 !== p1.steps || p1.label !== '👣 한 단계씩' || p1.run !== '▶ 이어서 실행' || await ev(() => game.state) !== 'done') problems.push(`잠깐 멈춤이 맞지 않음 (${JSON.stringify(p1)} → ${p2})`);
+if (p2 !== p1.steps || p1.label !== '👣 한 단계씩' || p1.run !== '▶ 계속' || await ev(() => game.state) !== 'done') problems.push(`잠깐 멈춤이 맞지 않음 (${JSON.stringify(p1)} → ${p2})`);
 const labels = await ev(() => { closeModal(); openStage(1); game.speed = 950; startRun('run'); const r = [document.querySelector('#btnStep').textContent, document.querySelector('#btnStop').textContent]; stopRun(); return r; });
 if (labels[0] !== '⏸ 잠깐 멈춤' || labels[1] !== '⏹ 카트 처음 자리로') problems.push(`실행 중 버튼 이름이 맞지 않음 (${labels})`);
 
@@ -1119,6 +1119,157 @@ const wn = await ev(() => { showBoard(); const w = document.querySelector('.boar
 if (wd.cut > 0 || wd.bw < 30 || wd.bh < 32 || wd.other || wn.sl < 200 || Math.abs(wn.off) > 2) problems.push(`모두의 기록 표가 맞지 않음 (${JSON.stringify({ wd, wn })})`);
 await page.setViewportSize({ width: 1280, height: 900 });
 
+{ // 이번에 더한 점검은 이름이 겹치지 않게 묶어 둔다
+// 88) 같은 기기에서 탭을 둘 열어도 별·이름·수업 설정이 서로 지워지지 않는다
+{
+  const base = url.split('?')[0];
+  await ev(() => { closeModal(); show('screen-title'); });
+  await page.evaluate(() => localStorage.clear()); await page.goto(base, { waitUntil: 'load' });
+  const p2 = await ctx.newPage(); p2.on('pageerror', e => errors.push('둘째 탭: ' + e.message));
+  await p2.goto(base, { waitUntil: 'load' });
+  await ev(() => { people.list.push('가', '나'); switchWho('가'); save.stars[1] = 3; persist(); classSet.pin = '4321'; saveClass(); });
+  await wait(200);
+  const seen = await p2.evaluate(() => { const o = { list: people.list.join(), pin: classSet.pin }; people.list.push('다'); switchWho('가'); save.stars[2] = 2; persist(); classSet.inOrder = true; saveClass(); return o; });
+  await wait(200);
+  const end = await ev(() => { save.stars[11] = 1; persist(); return { list: JSON.parse(localStorage.getItem(PEOPLE_KEY)).list.join(), stars: JSON.stringify(JSON.parse(localStorage.getItem(saveKey('가'))).stars), cls: JSON.parse(localStorage.getItem(CLASS_KEY)) }; });
+  if (seen.list !== '가,나' || seen.pin !== '4321' || end.list !== '가,나,다' || end.stars !== '{"1":3,"2":2,"11":1}' || end.cls.pin !== '4321' || !end.cls.inOrder) problems.push(`탭 두 개에서 기록이 서로 지워짐 (${JSON.stringify({ seen, end })})`);
+  // 하던 사람의 이름이 다른 탭에서 지워지면: 첫 화면으로 보내고, 하던 것이 ‘이름 없이’ 기록에 섞이지 않는다
+  await ev(() => { localStorage.setItem(SAVE_KEY, JSON.stringify({ stars: { 1: 1 }, notes: { 1: '원래 답' } })); openStage(1); closeModal(); insertBlock('forward'); });
+  await p2.evaluate(() => removeWho('가')); await wait(300);
+  const gone = await ev(() => ({ cur: people.cur, scr: document.querySelector('.screen.active').id, t: document.querySelector('#toastG').textContent, raw: localStorage.getItem(SAVE_KEY) }));
+  if (gone.cur || gone.scr !== 'screen-title' || !gone.t.includes('지워졌어요') || gone.raw !== '{"stars":{"1":1},"notes":{"1":"원래 답"}}') problems.push(`지워진 이름의 활동이 다른 기록에 섞임 (${JSON.stringify(gone)})`);
+  await p2.close();
+}
+// 불러오기가 실패해도 전부터 있던 기록은 지우지 않는다 (이름 목록에 없던 기록도)
+const imf = await ev(() => { localStorage.setItem(saveKey('숨은'), '{"stars":{"1":3}}'); const w = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === PEOPLE_KEY) throw new Error('full'); return w.call(this, k, v); };
+  importMany([JSON.stringify({ app: BACKUP_APP, saves: { 숨은: { stars: { 2: 1 } }, 새이름: { stars: { 1: 1 } } } })], importBackup, '되살렸어요'); Storage.prototype.setItem = w; storeBroken = false; closeModal();
+  const o = { hid: !!localStorage.getItem(saveKey('숨은')), neu: !!localStorage.getItem(saveKey('새이름')) }; localStorage.removeItem(saveKey('숨은')); return o; });
+if (!imf.hid || imf.neu) problems.push(`불러오기 실패 뒤 정리가 맞지 않음 (${JSON.stringify(imf)})`);
+
+// 89) 이름 없이 한 학생의 내 기록 보내기: 이름을 적어야 만들어지고, 두 학생의 파일이 따로 되살아난다
+{
+  await ev(() => { classSet.pin = ''; classSet.inOrder = false; saveClass(); people.list = []; switchWho(''); navigator.canShare = undefined; });
+  const files = [];
+  for (const [n, id] of [['3번', 1], ['4번', 2]]) {
+    await ev(id => { save = cleanSave({}); save.stars[id] = 3; persist(); shareMenu(); }, id);
+    await page.click('#mbox .mbtn.primary'); // 이름을 안 적으면 만들지 않는다
+    if (!await ev(() => document.querySelector('#modal').classList.contains('show') && !!document.querySelector('#shareName'))) { problems.push('이름 없이 내 기록 보내기: 이름을 묻지 않음'); break; }
+    await page.fill('#shareName', n);
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click('#mbox .mbtn.primary')]);
+    files.push(fs.readFileSync(await d.path(), 'utf8'));
+  }
+  if (files.length === 2) {
+    const r = await ev(fs => { closeModal(); save = cleanSave({}); persist(); importMany(fs, importBackup, '되살렸어요'); const o = { list: people.list.join(), a: JSON.stringify(svOf('3번').stars), b: JSON.stringify(svOf('4번').stars) }; closeModal(); return o; }, files);
+    if (r.list !== '3번,4번' || r.a !== '{"1":3}' || r.b !== '{"2":3}') problems.push(`이름을 적은 파일이 따로 되살아나지 않음 (${JSON.stringify(r)})`);
+  }
+}
+
+// 90) 결과 창이 열리기 직전에 ▶를 또 눌러도 결과 창이 사라지지 않는다
+const dbl = await ev(async () => { closeModal(); openStage(1); closeModal(); program = buildSolution(ANSWERS[1].spec); onProgramChanged(); game.speed = 15; startRun('run'); while (game.state !== 'done') await new Promise(r => setTimeout(r, 5)); const run = triesOf(save, 1).run; startRun('run'); startRun('step'); await new Promise(r => setTimeout(r, 800)); const o = { extra: triesOf(save, 1).run - run, open: document.querySelector('#modal').classList.contains('show') }; closeModal(); return o; });
+if (dbl.extra || !dbl.open) problems.push(`성공 창이 열리기 전에 ▶를 누르면 창이 사라짐 (${JSON.stringify(dbl)})`);
+
+// 91) 실패 창: Esc는 창만 닫는다. 반복이 있는 스테이지에서는 반복 횟수를 살펴보라고, 피하기 블록이 있으면 그 쓰임을 알려 준다
+const esc = await ev(async () => { customStage = courseToStage(cleanCourse({ t: '시험', l: ['......', '......', '......'], s: 1 })); openStage(customStage.id); closeModal(); program = buildSolution([['repeat', 2, ['forward']]]); onProgramChanged(); game.speed = 15; startRun('run'); await new Promise(r => setTimeout(r, 700)); return document.querySelector('#mbox .mtext').textContent; });
+await page.keyboard.press('Escape');
+const esc2 = await ev(() => ({ open: document.querySelector('#modal').classList.contains('show'), st: game.state, dodge: (() => { stage = STAGES.find(s => s.blocks.includes('dodge')); const t = failText('rock'); return t.includes('옆으로 피하기'); })() }));
+if (!esc.includes('반복 횟수') || esc2.open || esc2.st !== 'failed' || !esc2.dodge) problems.push(`실패 창이 맞지 않음 (${esc} ${JSON.stringify(esc2)})`);
+
+// 92) 선생님·친구 코스: 목록에 다녀와도 만들던 프로그램이 남고, 사람을 바꾸면 비워진다. 학생이 만든 코스도 사람마다 따로
+const cp = await ev(() => { customStage = courseToStage(cleanCourse({ t: '시험', l: ['......', '......', '......'], s: 1 })); openStage(customStage.id); closeModal(); insertBlock('forward'); insertBlock('forward'); show('screen-select'); openStage(customStage.id); closeModal(); const back = countBlocks();
+  people.list = ['가', '나']; switchWho('가'); openStage(customStage.id); closeModal(); const other = countBlocks(); ceKid = true; const k1 = ceKey(); switchWho('나'); const k2 = ceKey(); ceKid = false; customStage = null; show('screen-select'); return { back, other, k: k1 !== k2 }; });
+if (cp.back !== 2 || cp.other !== 0 || !cp.k) problems.push(`받은 코스의 프로그램이 맞지 않음 (${JSON.stringify(cp)})`);
+
+// 예전 버전에서 만들던 학생 코스는 마지막으로 하던 사람에게 옮겨져 그대로 남는다
+await ev(() => { localStorage.setItem('codeKartRacer.kidCourse', '{"t":"내 코스"}'); });
+await page.reload({ waitUntil: 'load' });
+const mv = await ev(() => ({ cur: people.cur, v: localStorage.getItem('codeKartRacer.kidCourse@' + people.cur), old: localStorage.getItem('codeKartRacer.kidCourse') }));
+if (mv.cur !== '나' || !mv.v || mv.old) problems.push(`예전 학생 코스가 옮겨지지 않음 (${JSON.stringify(mv)})`);
+
+// 93) 선생님 비밀번호: 화면을 옮기면 다시 묻고, 인쇄했던 리포트는 남지 않는다. 이미 있는 이름은 이어서 할지 물어본다
+const pr = await ev(async () => { show('screen-title'); settingsOpenUntil = Date.now() + 1e6; document.querySelector('#printSheet').textContent = '가의 리포트'; show('screen-select'); const o = { open: settingsOpenUntil, sheet: document.querySelector('#printSheet').textContent };
+  switchWho('가'); const add = n => { addWho(); document.querySelector('#whoName').value = n; document.querySelector('#mbox .mbtn.primary').click(); }, go = () => document.querySelector('#mbox .mbtn.primary').click();
+  localStorage.setItem(saveKey('나'), '{"stars":{"1":2}}'); people.list.push('빈이름'); add('나'); o.title = document.querySelector('#mbox h2').textContent; go(); o.cur = people.cur; await new Promise(r => setTimeout(r, 700)); go(); o.after = people.cur; add('빈이름'); o.empty = people.cur; closeModal(); return o; });
+if (pr.open || pr.sheet || !pr.title.includes('이미 있는 이름') || pr.cur !== '가' || pr.after !== '나' || pr.empty !== '빈이름') problems.push(`비밀번호·인쇄·이름 확인이 맞지 않음 (${JSON.stringify(pr)})`);
+
+// 94) 엑셀에서 다시 저장한 CSV(CP949)도 한글로 읽고, 범위를 벗어난 별은 버린다
+const enc = await ev(() => { const cp949 = new Uint8Array([0xc0, 0xcc, 0xb8, 0xa7]).buffer; return { a: decodeText(cp949), b: decodeText(new TextEncoder().encode('이름').buffer), c: decodeText(new Uint8Array([0xff, 0xfe, 0x74, 0xc7, 0x84, 0xb9]).buffer), s: JSON.stringify(cleanSave({ stars: { 1: 5, 2: 2, 3: -1, 4: 'x' } }).stars) }; });
+if (enc.a !== '이름' || enc.b !== '이름' || enc.c !== '이름' || enc.s !== '{"2":2}') problems.push(`CSV 글자나 별 거르기가 맞지 않음 (${JSON.stringify(enc)})`);
+
+// 95) 보스전 2페이즈 다시 도전도 시도로 센다 · 실행 중에는 반복 횟수를 바꿀 수 없다 · 연속 성공 표시가 바로 바뀐다
+const p2r = await ev(async () => { openStage(6); closeModal(); program = buildSolution(ANSWERS[6].spec); onProgramChanged(); game.speed = 15; startRun('run'); for (let i = 0; i < 600 && game.state !== 'phase2-ready'; i++) await new Promise(r => setTimeout(r, 20)); await new Promise(r => setTimeout(r, 900)); closeModal(); const a = triesOf(save, 6).run; game.speed = 950; startRun('run'); const b = triesOf(save, 6).run, sel = document.querySelector('#program select').disabled; finishFail('hearts'); await new Promise(r => setTimeout(r, 400)); closeModal(); startRun('run'); const c = triesOf(save, 6).run, ph = world.phase; stopRun(); return { first: b - a, again: c - b, sel, ph }; });
+if (p2r.first || p2r.again !== 1 || !p2r.sel || p2r.ph !== 2) problems.push(`2페이즈 시도 기록이 맞지 않음 (${JSON.stringify(p2r)})`);
+const stk = await ev(async () => { openStage(8); closeModal(); streak = 0; program = buildSolution(ANSWERS[8].spec); onProgramChanged(); game.speed = 15; startRun('run'); for (let i = 0; i < 400 && game.state !== 'done'; i++) await new Promise(r => setTimeout(r, 10)); const t = document.querySelector('#hud').textContent; await new Promise(r => setTimeout(r, 700)); closeModal(); return t; });
+if (!stk.includes('연속 성공 1')) problems.push(`연속 성공 표시가 늦음 (${stk})`);
+
+// 96) 첫 화면에서 연 창도 ‘뒤로’로 창만 닫힌다 (앱에서 나가지 않는다)
+await page.goto('about:blank'); await page.goto(url.split('?')[0], { waitUntil: 'load' });
+await page.click('#btnView1'); await page.goBack(); await wait(200);
+const bk = await ev(() => location.protocol === 'about:' ? 'left' : document.querySelector('#modal').classList.contains('show') ? 'open' : 'ok');
+if (bk !== 'ok') problems.push(`첫 화면 창에서 뒤로 단추가 맞지 않음 (${bk})`);
+
+// 97) 학급용 화면·긴 이름의 코스·큰 글씨에서 넘치지 않고, 짧은 화면에서도 출발하기가 보인다
+for (const [w, h] of [[1366, 650], [1280, 633], [844, 390]]) {
+  await page.setViewportSize({ width: w, height: h });
+  const b = await ev(() => { show('screen-title'); scrollTo(0, 0); return Math.round(document.querySelector('#btnStart').getBoundingClientRect().bottom); });
+  if (b > h) problems.push(`첫 화면 출발하기가 화면 밖 (${w}x${h} ${b})`);
+}
+await page.setViewportSize({ width: 320, height: 568 });
+const fit = await ev(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)); const o = {}; document.body.classList.add('v-big'); teacherGuide(); await wait(500); const m = document.querySelector('#mbox').getBoundingClientRect(); o.box = m.top >= 0 && m.bottom <= innerHeight; closeModal(); document.body.classList.remove('v-big');
+  openStage(6); closeModal(); program = buildSolution(ANSWERS[6].spec); onProgramChanged(); await wait(200); o.over = document.documentElement.scrollWidth - innerWidth; o.had = document.querySelector('#palette').classList.contains('more'); openStage(15); closeModal(); await wait(200); o.more = document.querySelector('#palette').classList.contains('more'); return o; });
+if (!fit.box || fit.over > 0 || !fit.had || fit.more) problems.push(`휴대폰 창·프로그램 폭이 맞지 않음 (${JSON.stringify(fit)})`);
+// 98) 태블릿처럼 미션 칸이 아래에 있는 화면에서는 미션 창이 먼저 뜬다 · 화면 읽기는 스테이지 이름과 미션을 알려 준다
+await page.setViewportSize({ width: 1024, height: 600 });
+const ms = await ev(() => { closeModal(); save.programs = {}; openStage(6); const b = document.querySelector('#mbox .mbtn.primary').getBoundingClientRect(), m = document.querySelector('#mbox').getBoundingClientRect(); return document.querySelector('#modal').classList.contains('show') && b.bottom <= m.bottom + 1 ? document.querySelector('#mbox h2').textContent : ''; });
+await page.setViewportSize({ width: 1280, height: 900 });
+const sr = await ev(async () => { closeModal(); openStage(11); await new Promise(r => setTimeout(r, 200)); return document.querySelector('#sr').textContent; });
+if (!ms || !sr.includes('미션:') || sr.includes('<')) problems.push(`미션 안내가 맞지 않음 (${JSON.stringify({ ms, sr })})`);
+
+// 99) ?class=reset은 한 번만: 주소에서 지워져 새로고침해도 새로 정한 비밀번호가 남는다
+await page.goto(url.split('?')[0] + '?class=reset&mode=x', { waitUntil: 'load' });
+const cr = await ev(() => { classSet.pin = '1111'; saveClass(); return location.search; });
+await page.reload({ waitUntil: 'load' });
+if (cr.includes('class') || !cr.includes('mode=x') || await ev(() => classSet.pin) !== '1111') problems.push(`수업 설정 초기화 주소가 남음 (${cr})`);
+await ev(() => { classSet.pin = ''; saveClass(); });
+
+// 100) QR·설치 창: Tab이 창 안에서만 돈다
+await page.click('[data-qr]'); await wait(300);
+for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+const qt = await ev(() => { const c = document.querySelector('.yq-close'); return { open: !!c, inside: !!c && !document.activeElement.closest('main') && document.activeElement !== document.body }; });
+if (!qt.open || !qt.inside) problems.push(`QR 창 밖으로 초점이 나감 (${JSON.stringify(qt)})`);
+await page.keyboard.press('Escape');
+await page.click('[data-ys-install]'); await wait(300);
+for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+if (!await ev(() => { const c = document.querySelector('[data-ysi-close]'); return !!c && !document.activeElement.closest('main') && document.activeElement !== document.body; })) problems.push('설치 창 밖으로 초점이 나감');
+await page.keyboard.press('Escape');
+// 창의 글을 마우스로 누른 뒤에도 Esc로 닫힌다 · 빈 활동지에는 이름과 별이 없다 · 비밀번호는 Enter로도 정해진다
+await page.setViewportSize({ width: 1366, height: 500 });
+await ev(() => teacherGuide()); await page.click('#mbox h2'); await page.keyboard.press('PageDown'); await wait(400);
+if (await ev(() => document.querySelector('#mbox').scrollTop) < 50) problems.push('창의 글을 누른 뒤 PageDown이 창을 굴리지 않음');
+await page.setViewportSize({ width: 1280, height: 900 });
+await ev(() => { closeModal(); backupMenu(); }); await page.keyboard.press('Escape');
+if (!await ev(() => document.querySelector('#mbox h2').textContent.includes('모두의 기록'))) problems.push('백업 창에서 Esc가 모두의 기록으로 돌아가지 않음');
+await ev(() => closeModal());
+await page.click('#btnView1'); await page.click('#mbox h2'); await page.keyboard.press('Escape');
+const mis = await ev(() => { const o = { open: document.querySelector('#modal').classList.contains('show') }; window.print = () => {}; const c = people.cur; people.cur = '나'; save.stars[1] = 3; printSheet(); const t = document.querySelector('#printSheet').textContent; o.blank = !t.includes('★') && !t.includes('이름: 나'); people.cur = c;
+  classSettings(); document.querySelector('#pinNew').value = '2468'; document.querySelector('#pinNew').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); o.pin = classSet.pin; classSet.pin = ''; saveClass(); closeModal(); return o; });
+if (mis.open || !mis.blank || mis.pin !== '2468') problems.push(`창·활동지·비밀번호가 맞지 않음 (${JSON.stringify(mis)})`);
+// 기록 표에서 위로 초점을 옮겨도 고정된 번호 줄에 가려지지 않는다
+await page.setViewportSize({ width: 1366, height: 650 });
+await ev(() => { people.list = Array.from({ length: 30 }, (_, i) => `${i + 1}번`); showBoard(); [...document.querySelectorAll('.board tbody button')].pop().focus(); });
+let hid = 0;
+for (let i = 0; i < 40; i++) { await page.keyboard.press('Shift+Tab'); hid += await ev(() => { const a = document.activeElement, h = document.querySelector('.board thead th').getBoundingClientRect(); return a.closest('tbody') && a.getBoundingClientRect().top < h.bottom - 4 ? 1 : 0; }); }
+if (hid) problems.push(`기록 표에서 초점이 번호 줄에 가려짐 (${hid}번)`);
+await ev(() => { closeModal(); people.list = []; });
+
+// 101) 게임 파일을 못 받으면 조용히 멈춰 있지 않고 다시 불러오기를 보여 준다
+{
+  const p3 = await ctx.newPage(); await p3.route('**/game.js*', r => r.abort());
+  await p3.goto(url.split('?')[0], { waitUntil: 'load' }).catch(() => {});
+  if (!await p3.evaluate(() => { const b = document.querySelector('#loadFail'); return !!b && !b.hidden && b.offsetHeight > 0; })) problems.push('게임 파일을 못 받았을 때 안내가 없음');
+  await p3.close();
+}
+}
+
 // 73) 잘리거나 망가진 코스 주소: 조용히 무시하지 않고 다시 열어 보라고 알려 준다 (첫 화면은 평소대로)
 await page.goto(url.split('?')[0] + '?course=eyJ0Ijoi', { waitUntil: 'load' }); await wait(600);
 const bc = await ev(() => ({ s: document.querySelector('.screen.active').id, custom: !!customStage, t: document.querySelector('#toastG').textContent }));
@@ -1127,4 +1278,4 @@ if (bc.s !== 'screen-title' || bc.custom || !bc.t.includes('코스 주소')) pro
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 휴대폰 편집 화면·지도 단추·레이서 그림·말풍선 자리·도구 단추·처음으로 색·남은 별·기록 표 폭·저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 탭 두 개·이름 적어 보내기·결과 창 지키기·받은 코스 프로그램·비밀번호 다시 묻기·CSV 글자·2페이즈 시도·첫 화면 뒤로·짧은 화면·게임 파일 안내·휴대폰 편집 화면·지도 단추·레이서 그림·말풍선 자리·도구 단추·처음으로 색·남은 별·기록 표 폭·저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
