@@ -163,9 +163,8 @@ function renderWho(){
 }
 function renderRank(){
   const n = totalStars(save), r = rankOf(n);
-  const html = `<span>${r[1]} <b>${r[2]}</b> · ⭐ ${n} / ${STAGES.length * 3}</span>` +
-    BADGES.map(([cc, name]) => { const on = badgeOn(save, cc); return `<span class="bdg ${cc}${on ? ' on' : ''}">${on ? '🎖️ ' : ''}${name}<span class="sr-only">${on ? ' 배지 받음' : ' 배지 아직'}</span></span>`; }).join('');
-  $('#rankTitle').innerHTML = html; $('#rankSel').innerHTML = html;
+  const rank = `<span>${r[1]} <b>${r[2]}</b> · ⭐ ${n} / ${STAGES.length * 3}</span>`, badges = BADGES.map(([cc, name]) => { const on = badgeOn(save, cc); return `<span class="bdg ${cc}${on ? ' on' : ''}">${on ? '🎖️ ' : ''}${name}<span class="sr-only">${on ? ' 배지 받음' : ' 배지 아직'}</span></span>`; }).join('');
+  $('#rankTitle').innerHTML = rank; $('#rankSel').innerHTML = rank + badges; // 배지는 스테이지 목록에서만 (첫 화면은 한 줄로)
 }
 function switchWho(name){
   if(name !== people.cur){ // 앞 사람이 만들던 것이 다음 사람에게 보이지 않게
