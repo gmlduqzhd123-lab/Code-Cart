@@ -1296,7 +1296,17 @@ await ev(() => { closeModal(); people.list = []; });
   await ev(t => importMany([t], importBackup, '되살렸어요'), bak);
   w.back = await ev(() => people.list.map(n => `${n}${JSON.stringify(svOf(n).stars)}`).join());
   if (!w.pin || !w.count || !w.locked || !w.locked2 || !w.kept || w.names || w.cur || w.stars || w.left.length || w.scr !== 'screen-title' || w.set !== '1357' || !w.course || w.tab !== 'screen-title,0,0,0' || w.back !== '가{"1":3},나{"2":2}') problems.push(`모두 지우기가 맞지 않음 (${JSON.stringify(w)})`);
-  await ev(() => { closeModal(); wipeAll(); classSet.pin = ''; saveClass(); });
+  // 저장이 막혔던 탭: 지우면 따라 비우고, 백업에는 다른 탭에서 넣은 이름도 담는다 · 실행하지 않은 프로그램이나 코스만 있어도 단추가 보인다
+  await ev(() => { closeModal(); classSet.pin = ''; saveClass(); wipeAll(); people.list = ['가']; switchWho('가'); save.stars[1] = 3; persist(); });
+  const p5 = await ctx.newPage(); await p5.goto(url.split('?')[0], { waitUntil: 'load' });
+  await p5.evaluate(() => { storeBroken = true; });
+  await ev(() => { people.list.push('나'); switchWho('나'); save.stars[2] = 2; persist(); });
+  w.union = await p5.evaluate(() => { wipeMenu(); const b = JSON.parse(buildBackup()); closeModal(); return b.people.join() + JSON.stringify(b.saves['나'].stars); });
+  await ev(() => wipeAll()); await wait(300);
+  w.broken = await p5.evaluate(() => { persist(); return [document.querySelector('.screen.active').id, people.list.length, storeBroken, Object.keys(JSON.parse(localStorage.getItem(SAVE_KEY)).stars).length].join(); });
+  await p5.close();
+  w.btn = await ev(() => { const has = () => { showBoard(); const r = document.querySelector('#mbox').textContent.includes('🧹 모두 지우기'); closeModal(); return r; }; wipeAll(); const a = has(); writeJSON(KID_COURSE_KEY + '@', { t: 'x' }); const b = has(); wipeAll(); return [a, b].join(); });
+  if (w.union !== '가,나{"2":2}' || w.broken !== 'screen-title,0,false,0' || w.btn !== 'false,true') problems.push(`모두 지우기: 저장이 막혔던 탭·단추가 맞지 않음 (${JSON.stringify(w)})`);
 }
 }
 

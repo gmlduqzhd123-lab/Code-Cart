@@ -238,7 +238,7 @@ function showBoard(){
     : '<div class="mtext">아직 기록이 없어요. <b>👥 이름 한꺼번에 넣기</b>로 반 학생 번호를 넣거나, 첫 화면의 <b>👤 누가 할까요?</b>에서 이름을 추가하고 시작해 보세요.</div>') +
     (rows ? backupNote() : '') +
     '<div class="howto">💾 <b>파일로 저장</b>하면 엑셀로 열 수 있어요. 다른 컴퓨터에서 저장한 파일을 <b>📂 불러오면</b> 이 기기의 기록과 합쳐져요(별·횟수는 더 많은 쪽으로).</div>',
-    buttons:[{text:'👥 이름 한꺼번에 넣기', fn:bulkNames}, {text:'💾 파일로 저장', fn:exportCSV}, {text:'📂 파일에서 불러오기', fn:pickCSV}, {text:'🗄️ 백업·되살리기', fn:backupMenu}, ...(rows ? [{text:'🧹 모두 지우기', fn:wipeMenu}] : []), {text:'닫기', primary:true}]});
+    buttons:[{text:'👥 이름 한꺼번에 넣기', fn:bulkNames}, {text:'💾 파일로 저장', fn:exportCSV}, {text:'📂 파일에서 불러오기', fn:pickCSV}, {text:'🗄️ 백업·되살리기', fn:backupMenu}, ...(rows || wipeKeys().length ? [{text:'🧹 모두 지우기', fn:wipeMenu}] : []), {text:'닫기', primary:true}]});
   $('#mbox').querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { SFX.click(); showStageAll(+b.dataset.stage); });
   $('#mbox').querySelectorAll('[data-who]').forEach(b => b.onclick = () => { SFX.click(); showStudent(b.dataset.who); });
   $('#mbox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -440,6 +440,7 @@ function download(name, text, type){
    되돌릴 수 없으므로 비밀번호를 다시 묻고 → 백업을 권하고 → ‘지우기’라고 적어야 지운다 */
 const wipeMenu = () => { settingsOpenUntil = 0; askPin(() => {
   syncFromStore(); // 다른 탭에서 바뀐 이름까지 세고 백업한다
+  if(storeBroken) people.list = [...new Set([...people.list, ...cleanPeople(readJSON(PEOPLE_KEY))])]; // 저장이 막혔던 탭은 위에서 맞추지 않으므로 이름만 더한다
   const n = people.list.length;
   showModal({title:'🧹 모든 이름과 기록 지우기', html:`<div class="mtext">다음 반이 쓸 수 있게 이 기기를 비워요. ${n ? `<b>${n}명의 이름</b>과 ` : ''}<b>모든 별·프로그램·시도 횟수·생각해 보기 답, 학생이 만들던 코스</b>를 한꺼번에 지워요.
     <div class="howto">수업 설정, 선생님 비밀번호, 선생님이 만들던 코스는 그대로 남아요.<br>지우면 되돌릴 수 없으니 먼저 백업 파일을 만들어 두세요. 나중에 그 파일로 이름과 기록을 되살릴 수 있어요(학생이 만들던 코스는 빼고).</div></div>`,
@@ -464,19 +465,21 @@ function leaveWho(){
   if(customStage && customStage.kidTry) customStage = linkStage;
   whoOK = {name:null, t:0}; people.cur = ''; save = loadSave('');
 }
+/* 모두 지우기가 지울 것: 사람마다의 기록·학생 코스, 처음 안내를 본 이름, 마지막 백업 날짜. 이름 목록은 비워서 다시 쓴다 */
+const wipeKeys = () => { try{ return Object.keys(localStorage).filter(k => [SAVE_KEY, KID_COURSE_KEY, COACH_KEY, BACKUP_AT_KEY].includes(k) || k.startsWith(SAVE_KEY + '@') || k.startsWith(KID_COURSE_KEY + '@')); }catch(e){ return []; } };
+const storeFixed = () => { storeBroken = false; $('#storeNote').hidden = true; }; // 비워서 자리가 났으니 다시 저장한다
 /* 모두 지웠으면 true. 이름 목록에 없이 남아 있던 기록도 지운다 */
 function wipeAll(){
   if(DEMO) return false;
   show('screen-title');
-  const mine = () => Object.keys(localStorage).filter(k => [SAVE_KEY, KID_COURSE_KEY, COACH_KEY, BACKUP_AT_KEY].includes(k) || k.startsWith(SAVE_KEY + '@') || k.startsWith(KID_COURSE_KEY + '@'));
   let ok = false;
   people.list = []; people.cur = ''; people.wiped = Math.max(Date.now(), people.wiped + 1);
   try{
-    mine().forEach(k => localStorage.removeItem(k)); // 먼저 지워야 저장 공간이 꽉 찬 기기에서도 이름 목록을 새로 쓸 수 있다
-    ok = writeJSON(PEOPLE_KEY, people) && !mine().length;
+    wipeKeys().forEach(k => localStorage.removeItem(k)); // 먼저 지워야 저장 공간이 꽉 찬 기기에서도 이름 목록을 새로 쓸 수 있다
+    ok = writeJSON(PEOPLE_KEY, people) && !wipeKeys().length;
   }catch(e){}
   leaveWho();
-  if(!ok) people.list = cleanPeople(readJSON(PEOPLE_KEY));
+  if(ok) storeFixed(); else people.list = cleanPeople(readJSON(PEOPLE_KEY));
   soundOn = save.sound; game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
   renderWho(); renderChars();
   return ok;
@@ -898,12 +901,12 @@ document.addEventListener('click', e => { if(e.target.closest('[data-qr],[data-y
 /* 같은 기기에서 탭·창을 둘 이상 열었을 때: 다른 쪽에서 저장한 기록·이름·수업 설정을 바로 읽어 온다.
    그러지 않으면 나중에 저장한 쪽이 옛 내용으로 덮어써서 별·이름·비밀번호가 사라진다. 여기서는 읽기만 하고 저장하지 않는다. */
 function syncFromStore(){
-  if(DEMO || storeBroken) return; // 저장이 막힌 창에서는 화면에 있는 기록이 전부다
+  if(DEMO) return;
+  const p = readJSON(PEOPLE_KEY), wiped = isObj(p) && p.wiped > people.wiped; // wiped: 다른 탭에서 🧹 모두 지우기를 했다
+  if(wiped){ people.wiped = p.wiped; storeFixed(); }
+  if(storeBroken) return; // 저장이 막힌 창에서는 화면에 있는 기록이 전부다
   const now = () => JSON.stringify([people, save, classSet]), before = now();
-  const p = readJSON(PEOPLE_KEY);
   if(isObj(p)) people.list = cleanPeople(p);
-  const wiped = isObj(p) && p.wiped > people.wiped; // 다른 탭에서 🧹 모두 지우기를 했다
-  if(wiped) people.wiped = p.wiped;
   const gone = people.cur && !people.list.includes(people.cur) ? people.cur : '';
   if(gone || wiped){ // 하던 사람의 이름이 다른 탭에서 지워졌다: 하던 것이 ‘이름 없이’ 기록에 섞이지 않게 멈추고 첫 화면으로 보낸다
     leaveWho();
