@@ -1268,6 +1268,36 @@ await ev(() => { closeModal(); people.list = []; });
   if (!await p3.evaluate(() => { const b = document.querySelector('#loadFail'); return !!b && !b.hidden && b.offsetHeight > 0; })) problems.push('게임 파일을 못 받았을 때 안내가 없음');
   await p3.close();
 }
+
+// 102) 모두 지우기: 비밀번호와 ‘지우기’ 글자가 있어야 지워지고, 설정은 남고, 다른 탭도 비워지고, 백업으로 되살아난다
+{
+  await ev(() => localStorage.clear()); // 앞 점검이 남긴 기록과 섞이지 않게
+  await page.goto(url.split('?')[0], { waitUntil: 'load' });
+  await ev(() => { people.list = ['가', '나']; switchWho(''); save.stars[1] = 1; persist(); switchWho('나'); save.stars[2] = 2; persist(); switchWho('가'); save.stars[1] = 3; save.notes[1] = '답'; persist();
+    writeJSON(KID_COURSE_KEY + '@가', { t: 'x' }); writeJSON(SAVE_KEY + '@옛이름', { stars: { 1: 1 } }); writeJSON(COACH_KEY, { 가: 1 }); writeJSON(COURSE_KEY, { t: '선생님' }); classSet.pin = '1357'; saveClass(); });
+  const p4 = await ctx.newPage(); await p4.goto(url.split('?')[0], { waitUntil: 'load' });
+  await p4.evaluate(() => { switchWho(''); openStage(1); }); await wait(200);
+  await ev(() => { switchWho('가'); show('screen-select'); settingsOpenUntil = Date.now() + 1e6; showBoard(); });
+  const press = t => page.click(`#mbox .mbtn:has-text("${t}")`), left = () => ev(() => Object.keys(localStorage).filter(k => /\.v1|kidCourse|coach$|backupAt/.test(k)));
+  await press('모두 지우기');
+  const w = { pin: await ev(() => !!document.querySelector('#pinIn')) };
+  await page.fill('#pinIn', '1357'); await press('확인');
+  w.count = await ev(() => document.querySelector('#mbox').textContent.includes('2명의 이름'));
+  const [dl] = await Promise.all([page.waitForEvent('download'), press('백업하고 계속')]);
+  const bak = await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8');
+  w.locked = await ev(() => document.querySelector('#mbox .mbtn.primary').disabled);
+  await page.fill('#wipeIn', '지우'); w.locked2 = await ev(() => document.querySelector('#mbox .mbtn.primary').disabled);
+  w.kept = (await left()).length >= 5;
+  await page.fill('#wipeIn', '지우기'); await press('모두 지우기'); await wait(300);
+  Object.assign(w, await ev(() => ({ names: people.list.length, cur: people.cur, stars: Object.keys(save.stars).length, scr: document.querySelector('.screen.active').id, set: JSON.parse(localStorage.getItem(CLASS_KEY)).pin, course: !!localStorage.getItem(COURSE_KEY) })), { left: await left() });
+  // 다른 탭: 이름 없이 하던 기록을 도로 써 넣지 않는다
+  w.tab = await p4.evaluate(() => { const o = [document.querySelector('.screen.active').id, people.list.length, Object.keys(save.stars).length]; persist(); return o.concat(Object.keys(JSON.parse(localStorage.getItem(SAVE_KEY)).stars).length).join(); });
+  await p4.close();
+  await ev(t => importMany([t], importBackup, '되살렸어요'), bak);
+  w.back = await ev(() => people.list.map(n => `${n}${JSON.stringify(svOf(n).stars)}`).join());
+  if (!w.pin || !w.count || !w.locked || !w.locked2 || !w.kept || w.names || w.cur || w.stars || w.left.length || w.scr !== 'screen-title' || w.set !== '1357' || !w.course || w.tab !== 'screen-title,0,0,0' || w.back !== '가{"1":3},나{"2":2}') problems.push(`모두 지우기가 맞지 않음 (${JSON.stringify(w)})`);
+  await ev(() => { closeModal(); wipeAll(); classSet.pin = ''; saveClass(); });
+}
 }
 
 // 73) 잘리거나 망가진 코스 주소: 조용히 무시하지 않고 다시 열어 보라고 알려 준다 (첫 화면은 평소대로)
