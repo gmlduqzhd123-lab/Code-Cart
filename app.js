@@ -49,6 +49,7 @@ function teacherGuide(){
     • 스테이지를 깨면 나오는 <b>🗣️ 생각해 보기</b> 칸에 학생이 답을 적을 수 있어요. 학생 기록 보기·기록 파일·채워서 인쇄하는 활동지에 함께 나와요.<br>
     • 📋 모두의 기록에서 <b>스테이지 번호</b>를 누르면 그 스테이지의 모두의 프로그램을 블록 수와 함께 나란히 보여 줘요(가장 짧은 프로그램에 🏅). 서로의 풀이를 비교·발표하는 활동에 좋아요.<br>
     • 기록은 이 컴퓨터의 브라우저에만 저장되며 어디에도 보내지 않아요. 컴퓨터를 바꾸거나 브라우저 기록을 지우기 전에는 📋 모두의 기록의 <b>🗄️ 백업·되살리기</b>로 만든 프로그램까지 파일로 저장해 두세요. 7일 넘게 백업하지 않으면 모두의 기록에서 알려 줘요.<br>
+    • 학년이나 반이 바뀌면 📋 모두의 기록의 <b>🧹 모두 지우기</b>로 이 기기의 이름과 기록을 한꺼번에 지울 수 있어요. 먼저 백업할지 묻고, <b>지우기</b>라고 적어야 지워져요. 수업 설정과 비밀번호는 남아요.<br>
     • 학생마다 다른 기기(태블릿)를 쓰면, 학생이 스테이지 목록의 <b>📤 내 기록 보내기</b>로 파일을 만들어 선생님께 보내요. 선생님은 🗄️ 백업·되살리기에서 받은 파일을 <b>여러 개 한꺼번에</b> 골라 모두의 기록에 모을 수 있어요.<br>
     • 📋 모두의 기록에서 이름을 누르고 <b>📄 학습 리포트</b>를 누르면 별·칭호, 구조별 정리, 스테이지별 시도 횟수, 만든 프로그램, 생각해 보기 답을 담은 A4 리포트를 인쇄할 수 있어요.<br>
     • <b>🛠️ 코스 만들기</b>로 구덩이·바위·코인을 칸마다 그려 우리 반만의 코스를 만들고, <b>링크</b>로 나눠 줄 수 있어요. 링크를 연 학생의 스테이지 목록 맨 앞에 ‘선생님 코스’가 생겨요(별·기록은 남지 않아요).<br>
@@ -78,7 +79,7 @@ function teacherMenu(){
   items.forEach(([k, , , fn]) => { $(`[data-tm="${k}"]`).onclick = () => { closeModal(); SFX.click(); fn(); }; });
 }
 /* 🧹 기록 지우기: 학생이 실수로 누르지 않게 선생님 메뉴 안에 두고, 비밀번호가 있으면 먼저 묻는다 */
-const resetSave = () => askPin(() => showModal({title:'🧹 기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '<b>이름 없이</b> 한'} 기록에서 <b>별·프로그램·시도 횟수·생각해 보기 답</b>을 모두 지울까요?<div class="howto">지우면 되돌릴 수 없어요. 필요하면 먼저 📋 모두의 기록 → 🗄️ 백업·되살리기에서 백업해 두세요.</div></div>`,
+const resetSave = () => askPin(() => showModal({title:'🧹 기록 지우기', html:`<div class="mtext">${people.cur ? '<b>' + esc(people.cur) + '</b>의' : '<b>이름 없이</b> 한'} 기록에서 <b>별·프로그램·시도 횟수·생각해 보기 답</b>을 모두 지울까요?<div class="howto">지우면 되돌릴 수 없어요. 필요하면 먼저 📋 모두의 기록 → 🗄️ 백업·되살리기에서 백업해 두세요.<br>반 전체를 한꺼번에 지우려면 📋 모두의 기록 → <b>🧹 모두 지우기</b>를 쓰세요.</div></div>`,
   buttons:[{text:'취소'}, {text:'지우기', primary:true, fn:() => { save.stars = {}; save.programs = {}; save.peek = {}; save.tries = {}; save.notes = {}; save.best = {}; customPrograms = {}; persist(); renderSelect(); toast('🧹 기록을 지웠어요'); }}]}), '기록을 지우려면');
 
 /* ---------- ⚙️ 수업 설정 (선생님 비밀번호가 있으면 먼저 물어본다) ---------- */
@@ -237,7 +238,7 @@ function showBoard(){
     : '<div class="mtext">아직 기록이 없어요. <b>👥 이름 한꺼번에 넣기</b>로 반 학생 번호를 넣거나, 첫 화면의 <b>👤 누가 할까요?</b>에서 이름을 추가하고 시작해 보세요.</div>') +
     (rows ? backupNote() : '') +
     '<div class="howto">💾 <b>파일로 저장</b>하면 엑셀로 열 수 있어요. 다른 컴퓨터에서 저장한 파일을 <b>📂 불러오면</b> 이 기기의 기록과 합쳐져요(별·횟수는 더 많은 쪽으로).</div>',
-    buttons:[{text:'👥 이름 한꺼번에 넣기', fn:bulkNames}, {text:'💾 파일로 저장', fn:exportCSV}, {text:'📂 파일에서 불러오기', fn:pickCSV}, {text:'🗄️ 백업·되살리기', fn:backupMenu}, {text:'닫기', primary:true}]});
+    buttons:[{text:'👥 이름 한꺼번에 넣기', fn:bulkNames}, {text:'💾 파일로 저장', fn:exportCSV}, {text:'📂 파일에서 불러오기', fn:pickCSV}, {text:'🗄️ 백업·되살리기', fn:backupMenu}, ...(rows || wipeKeys().length ? [{text:'🧹 모두 지우기', fn:wipeMenu}] : []), {text:'닫기', primary:true}]});
   $('#mbox').querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { SFX.click(); showStageAll(+b.dataset.stage); });
   $('#mbox').querySelectorAll('[data-who]').forEach(b => b.onclick = () => { SFX.click(); showStudent(b.dataset.who); });
   $('#mbox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
@@ -434,6 +435,54 @@ function download(name, text, type){
   a.download = name; // 한글 파일 이름은 일부 브라우저에서 'download'로 바뀌어 영문으로 짓는다
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/* ---------- 🧹 모두 지우기: 다음 반이 쓰기 전에 이 기기의 이름과 기록을 한꺼번에 지운다 ----------
+   되돌릴 수 없으므로 비밀번호를 다시 묻고 → 백업을 권하고 → ‘지우기’라고 적어야 지운다 */
+const wipeMenu = () => { settingsOpenUntil = 0; askPin(() => {
+  syncFromStore(); // 다른 탭에서 바뀐 이름까지 세고 백업한다
+  if(storeBroken) people.list = [...new Set([...people.list, ...cleanPeople(readJSON(PEOPLE_KEY))])]; // 저장이 막혔던 탭은 위에서 맞추지 않으므로 이름만 더한다
+  const n = people.list.length;
+  showModal({title:'🧹 모든 이름과 기록 지우기', html:`<div class="mtext">다음 반이 쓸 수 있게 이 기기를 비워요. ${n ? `<b>${n}명의 이름</b>과 ` : ''}<b>모든 별·프로그램·시도 횟수·생각해 보기 답, 학생이 만들던 코스</b>를 한꺼번에 지워요.
+    <div class="howto">수업 설정, 선생님 비밀번호, 선생님이 만들던 코스는 그대로 남아요.<br>지우면 되돌릴 수 없으니 먼저 백업 파일을 만들어 두세요. 나중에 그 파일로 이름과 기록을 되살릴 수 있어요(학생이 만들던 코스는 빼고).</div></div>`,
+    buttons:[{text:'취소', esc:true, fn:showBoard}, {text:'백업 없이 계속', fn:() => wipeConfirm('')}, {text:'💾 백업하고 계속', primary:true, fn:() => { exportBackup(); wipeConfirm(`codecart-backup-${today()}.json`); }}]});
+}, '모두 지우려면'); };
+function wipeConfirm(file){
+  showModal({title:'🧹 정말 모두 지울까요?', html:`<div class="mtext">${file ? `<b>${file}</b> 파일이 내려받아졌는지 먼저 확인해 주세요.` : '<b>백업하지 않고</b> 지워요. 되돌릴 수 없어요.'}
+    <div>지우려면 아래 칸에 <b>지우기</b>라고 적어 주세요.</div></div>
+    <input id="wipeIn" class="who-input" maxlength="10" autocomplete="off" aria-label="지우기라고 적기" placeholder="지우기">`,
+    buttons:[{text:'취소', esc:true, fn:showBoard}, {text:'🧹 모두 지우기', primary:true, fn:() => {
+      const ok = wipeAll(); showBoard();
+      const msg = ok ? '🧹 모든 이름과 기록을 지웠어요' : '⚠️ 이 브라우저에서 지우지 못한 기록이 있어요. 브라우저 설정에서 지워 주세요';
+      toast(msg); announce(msg.slice(2).trim());
+    }}]});
+  const inp = $('#wipeIn'), go = $('#mbox .mbtn.primary'), check = () => { go.disabled = inp.value.normalize('NFC').trim() !== '지우기'; };
+  inp.oninput = check; check(); inp.focus();
+}
+/* 하던 사람의 것을 화면에서 비우고 첫 화면으로 보낸다 (이름이 지워졌거나 모두 지웠을 때) */
+function leaveWho(){
+  closeModal(); cancelPending(); game.state = 'idle'; game.auto = 0; customPrograms = {}; settingsOpenUntil = 0; $('#printSheet').textContent = '';
+  if(ceKid) ce = null;
+  if(customStage && customStage.kidTry) customStage = linkStage;
+  whoOK = {name:null, t:0}; people.cur = ''; save = loadSave('');
+}
+/* 모두 지우기가 지울 것: 사람마다의 기록·학생 코스, 처음 안내를 본 이름, 마지막 백업 날짜. 이름 목록은 비워서 다시 쓴다 */
+const wipeKeys = () => { try{ return Object.keys(localStorage).filter(k => [SAVE_KEY, KID_COURSE_KEY, COACH_KEY, BACKUP_AT_KEY].includes(k) || k.startsWith(SAVE_KEY + '@') || k.startsWith(KID_COURSE_KEY + '@')); }catch(e){ return []; } };
+const storeFixed = () => { storeBroken = false; $('#storeNote').hidden = true; }; // 비워서 자리가 났으니 다시 저장한다
+/* 모두 지웠으면 true. 이름 목록에 없이 남아 있던 기록도 지운다 */
+function wipeAll(){
+  if(DEMO) return false;
+  show('screen-title');
+  let ok = false;
+  people.list = []; people.cur = ''; people.wiped = Math.max(Date.now(), people.wiped + 1);
+  try{
+    wipeKeys().forEach(k => localStorage.removeItem(k)); // 먼저 지워야 저장 공간이 꽉 찬 기기에서도 이름 목록을 새로 쓸 수 있다
+    ok = writeJSON(PEOPLE_KEY, people) && !wipeKeys().length;
+  }catch(e){}
+  leaveWho();
+  if(ok) storeFixed(); else people.list = cleanPeople(readJSON(PEOPLE_KEY));
+  soundOn = save.sound; game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
+  renderWho(); renderChars();
+  return ok;
 }
 function backupMenu(){
   showModal({title:'🗄️ 백업·되살리기', html:`<div class="mtext">이 기기에 저장된 <b>모든 사람의 별·만든 프로그램·시도 횟수·생각해 보기 답</b>을 파일 하나로 저장해요.
@@ -852,23 +901,23 @@ document.addEventListener('click', e => { if(e.target.closest('[data-qr],[data-y
 /* 같은 기기에서 탭·창을 둘 이상 열었을 때: 다른 쪽에서 저장한 기록·이름·수업 설정을 바로 읽어 온다.
    그러지 않으면 나중에 저장한 쪽이 옛 내용으로 덮어써서 별·이름·비밀번호가 사라진다. 여기서는 읽기만 하고 저장하지 않는다. */
 function syncFromStore(){
-  if(DEMO || storeBroken) return; // 저장이 막힌 창에서는 화면에 있는 기록이 전부다
+  if(DEMO) return;
+  const p = readJSON(PEOPLE_KEY), wiped = isObj(p) && p.wiped > people.wiped; // wiped: 다른 탭에서 🧹 모두 지우기를 했다
+  if(wiped){ people.wiped = p.wiped; storeFixed(); }
+  if(storeBroken) return; // 저장이 막힌 창에서는 화면에 있는 기록이 전부다
   const now = () => JSON.stringify([people, save, classSet]), before = now();
-  const p = readJSON(PEOPLE_KEY);
   if(isObj(p)) people.list = cleanPeople(p);
   const gone = people.cur && !people.list.includes(people.cur) ? people.cur : '';
-  if(gone){ // 하던 사람의 이름이 다른 탭에서 지워졌다: 하던 것이 ‘이름 없이’ 기록에 섞이지 않게 멈추고 첫 화면으로 보낸다
-    closeModal(); cancelPending(); game.state = 'idle'; game.auto = 0; customPrograms = {};
-    if(ceKid) ce = null;
-    if(customStage && customStage.kidTry) customStage = linkStage;
-    whoOK = {name:null, t:0}; people.cur = ''; save = loadSave('');
+  if(gone || wiped){ // 하던 사람의 이름이 다른 탭에서 지워졌다: 하던 것이 ‘이름 없이’ 기록에 섞이지 않게 멈추고 첫 화면으로 보낸다
+    leaveWho();
   }
   else if(isObj(readJSON(saveKey(people.cur)))) save = loadSave(people.cur);
   readClass();
-  if(now() === before) return;
+  if(!wiped && now() === before) return;
   soundOn = save.sound; game.speed = save.speed; $('#speed').value = String(save.speed); soundLabel();
   renderWho(); renderChars(); if(stage) renderHints();
-  if(gone){ show('screen-title'); toast(`👤 ${esc(gone)} 이름이 지워졌어요. 내 이름을 다시 골라 주세요`); }
+  if(wiped){ show('screen-title'); toast('🧹 이 기기의 이름과 기록을 모두 지웠어요. 처음부터 시작해요'); }
+  else if(gone){ show('screen-title'); toast(`👤 ${esc(gone)} 이름이 지워졌어요. 내 이름을 다시 골라 주세요`); }
 }
 window.addEventListener('storage', e => { if(!e.key || [PEOPLE_KEY, CLASS_KEY, saveKey(people.cur)].includes(e.key)) syncFromStore(); });
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') syncFromStore(); });

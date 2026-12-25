@@ -97,12 +97,13 @@ function cleanSave(s){
   }
   return sv;
 }
-const people = {list:[], cur:''};
+const people = {list:[], cur:'', wiped:0}; // wiped: 🧹 모두 지우기를 한 때 (다른 탭도 따라 비우게)
 const cleanPeople = p => isObj(p) && Array.isArray(p.list) ? p.list.filter(n => typeof n === 'string' && n && n.length <= 16).slice(0, 80) : [];
 {
   const p = readJSON(PEOPLE_KEY);
   people.list = cleanPeople(p);
   if(isObj(p) && people.list.includes(p.cur)) people.cur = p.cur;
+  if(isObj(p) && p.wiped > 0) people.wiped = p.wiped;
 }
 let save = loadSave(people.cur);
 function persist(){ writeJSON(saveKey(people.cur), save); }
