@@ -1338,6 +1338,41 @@ await ev(() => { closeModal(); people.list = []; });
   if (oh !== 6) problems.push(`옛 HTML에 새 스크립트가 섞이면 멈춤 (${oh})`);
 }
 
+// 104) 스테이지 고르기·게임 화면이 첫 화면과 같은 그림을 쓴다. 글자(칭호·배지)가 카트를 가리지 않고, 그림이 없으면 이모지로 돌아온다
+{
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(url.split('?')[0], { waitUntil: 'load' }); await wait(300);
+  const g1 = await ev(() => { const n = document.querySelectorAll('symbol[id]').length; return { n, ready: Object.keys(PICS).length, face: CHARS.map((c, i) => { save.char = i; renderChars(); return document.querySelector('.sel-hero .kart-racer').getAttribute('href') === '#r-' + c.p && !!document.getElementById('r-' + c.p); }) }; });
+  if (g1.n < 19 || g1.ready !== g1.n || g1.face.includes(false)) problems.push(`게임 그림이 다 준비되지 않음 (${JSON.stringify(g1)})`);
+  for (const [w, h, big] of [[320, 568], [320, 568, 1], [390, 844], [390, 844, 1], [844, 390], [820, 1180], [1366, 768], [1366, 768, 1], [1920, 1080], [2560, 1440, 1]]) {
+    await page.setViewportSize({ width: w, height: h });
+    const r = await ev(big => { document.body.classList.toggle('v-big', !!big); STAGES.forEach(s => save.stars[s.id] = 2); renderRank(); renderSelect(); show('screen-select'); scrollTo(0, 0);
+      const box = e => e.getBoundingClientRect(), face = box(document.querySelector('.kart-racer')), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const bs = document.querySelector('.stage-card .boss-pic'), card = bs.closest('.stage-card'), o = { over: document.documentElement.scrollWidth - innerWidth, face: face.width > 12,
+        cover: [...document.querySelectorAll('#rankSel > *, #whoNow > *, .sel-hero h2')].filter(e => hit(box(e), face)).length, boss: hit(box(bs), box(card.querySelector('.todo'))) || box(bs).right > box(card).right || hit(box(bs), box(card.querySelector('.ttl'))) };
+      document.body.classList.remove('v-big'); return o; }, big);
+    if (r.over > 0 || !r.face || r.cover || r.boss) problems.push(`스테이지 고르기 배치가 맞지 않음 (${w}x${h}${big ? ' 큰 글씨' : ''} ${JSON.stringify(r)})`);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const seat = await ev(() => ['screen-title', 'screen-select'].map(s => { show(s); const k = document.querySelector(`#${s} .hill-kart`), b = q => k.querySelector(q).getBoundingClientRect(), kart = b('[href="#kart"]'), face = b('[href^="#r-"]');
+    return kart.height > 20 && kart.bottom <= b('ellipse').bottom + 2 && face.bottom > kart.top + kart.height * 0.35 && face.top < kart.top; })); // 레이서가 카트에 앉아 있고 카트는 그림자 위에
+  if (seat.includes(false)) problems.push(`레이서가 카트에 앉아 있지 않음 (${seat})`);
+  const g2 = await ev(async () => {
+    openStage(6); closeModal(); const raw = /🕳|🪨|🍌|🪙|🐲|🚀|🏁/u, out = {};
+    out.txt = raw.test(document.querySelector('#tab-mission').textContent); out.li = document.querySelectorAll('#tab-mission .legend .li svg.pic').length === stage.legend.length; out.href = [...document.querySelectorAll('.pic use')].every(u => document.querySelector(u.getAttribute('href')));
+    const used = [], d = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { used.push(String(t)); return d.call(this, t, ...a); };
+    const paint = async () => { used.length = 0; world.item = '🚀'; frame(performance.now() + 500); drawMini(); await new Promise(r => setTimeout(r, 120)); return used.filter(t => raw.test(t) || CHARS.some(c => c.e === t)).join(''); };
+    out.pics = await paint();
+    const keep = { ...PICS }; for (const k in PICS) delete PICS[k];
+    try { out.emo = await paint(); } catch (e) { out.err = e.message; }
+    Object.assign(PICS, keep); CanvasRenderingContext2D.prototype.fillText = d;
+    const box = document.createElement('div'); box.innerHTML = '<select><option>🪨 바위</option></select><b>🪨 바위</b>'; picify(box); out.opt = box.querySelector('option').textContent; out.b = box.querySelectorAll('b svg').length;
+    showModal({ title: '결과', html: '<div class="stat"><span>🪙 모은 코인</span></div>' }); out.stat = document.querySelectorAll('#mbox .stat svg').length; closeModal();
+    openStage(2); closeModal(); out.hud = document.querySelector('#hud').textContent.includes('코인'); out.size = !!document.querySelector('#hud svg').getAttribute('width');
+    document.getElementById('t-rock')?.remove(); out.old = tilePic('R'); return out; });
+  if (g2.txt || !g2.li || !g2.href || g2.pics || g2.err || !g2.emo.includes('🐲') || g2.opt !== '🪨 바위' || g2.b !== 1 || g2.old !== '🪨' || g2.stat !== 1 || !g2.hud || !g2.size) problems.push(`게임 그림이 맞지 않음 (${JSON.stringify(g2)})`);
+}
+
 // 73) 잘리거나 망가진 코스 주소: 조용히 무시하지 않고 다시 열어 보라고 알려 준다 (첫 화면은 평소대로)
 await page.goto(url.split('?')[0] + '?course=eyJ0Ijoi', { waitUntil: 'load' }); await wait(600);
 const bc = await ev(() => ({ s: document.querySelector('.screen.active').id, custom: !!customStage, t: document.querySelector('#toastG').textContent }));
@@ -1346,4 +1381,4 @@ if (bc.s !== 'screen-title' || bc.custom || !bc.t.includes('코스 주소')) pro
 await browser.close();
 if (errors.length) problems.push(`화면 오류 ${errors.slice(0, 3).join(' | ')}`);
 if (problems.length) { console.error('게임 점검 실패\n- ' + problems.join('\n- ')); process.exit(1); }
-console.log('게임 점검 통과: 언덕길 첫 화면·탭 두 개·이름 적어 보내기·결과 창 지키기·받은 코스 프로그램·비밀번호 다시 묻기·CSV 글자·2페이즈 시도·첫 화면 뒤로·짧은 화면·게임 파일 안내·휴대폰 편집 화면·지도 단추·레이서 그림·말풍선 자리·도구 단추·처음으로 색·남은 별·기록 표 폭·저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');
+console.log('게임 점검 통과: 같은 그림체·언덕길 첫 화면·탭 두 개·이름 적어 보내기·결과 창 지키기·받은 코스 프로그램·비밀번호 다시 묻기·CSV 글자·2페이즈 시도·첫 화면 뒤로·짧은 화면·게임 파일 안내·휴대폰 편집 화면·지도 단추·레이서 그림·말풍선 자리·도구 단추·처음으로 색·남은 별·기록 표 폭·저장이 막혔을 때 되살리기 안내·긴 코스 제목·백업의 최소 블록 기록·처음 안내 다시 보기·다음 스테이지 맨 위부터·망가진 코스 주소 안내·뒤로 단추·저장 실패 알림·화면 전환 스크롤·320px 첫 화면·기기 돌려 쓰기·전체 화면·예전 저장 호환·▶ 두 번 누르기·내 최소 블록 기록·모두 깬 뒤 수료증·학생 코스 만들기·휴대폰 가로·작은 휴대폰·코스 지도 접기·알림 위치·태블릿 배치·고른 블록 ▲▼✕·흐린 블록 안내·성공 창 다음 목표·처음 안내·선생님 메뉴·휴대폰 첫 화면·이어서 하기·아래 띠 실행 단추·힌트 창·노트북 배치·백업 알림·내 기록 보내기·여러 파일 되살리기·🔮 예측 스테이지·코스 만들기·블록 끌어다 놓기·학습 리포트·보기 설정·실행 블록 따라가기·부딪힌 곳 표시·느리게 다시 보기·만약 센서·3번 연속 실행·단축키·크게 보기·기록 잠금·체험 모드·모든 화면의 알림·오늘 할 스테이지 id 저장·자동 구성표·생각해 보기 답·스테이지 모아 보기·전체 백업·🐞 디버깅 스테이지·시도 기록·힌트 권하기·학생 기록 보기·학생 활동지·이름 한꺼번에 넣기·새 버전 알림·모든 스테이지 정답·보스전 연출·2페이즈 하트·점프 안내·휴대폰 블록 넣기·자동 저장·되돌리기·▲▼ 안팎 옮기기·잠깐 멈춤·설정 기억·휴대폰 제목줄·미션 창·접근성(키보드·화면 읽기)·새 스테이지·정답 표시·정답 숨기기·사람별 기록·활동지·멈춤 때 덜 그리기·기록 파일·이름 확인·선생님 비밀번호·순서대로·오늘 할 스테이지·칭호와 배지');

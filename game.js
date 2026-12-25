@@ -56,6 +56,45 @@ const LEGEND = {
 
 /* 스테이지 내용(코스·미션·힌트·정답 예시)은 stages.js 에 있다 */
 
+/* ---------------- 그림 (index.html 맨 앞의 그림 모음을 화면·캔버스에서 함께 쓴다) ----------------
+   그림을 못 찾거나(옛 HTML) 아직 못 읽었으면 이모지로 대신한다 */
+const TILE_PIC = {H:'t-hole', R:'t-rock', B:'t-banana', C:'t-coin', I:'t-item', F:'t-flag', W:'t-stop'};
+const picTag = (id, emo) => document.getElementById(id) ? `<svg class="pic" width="1.3em" height="1.3em" aria-hidden="true"><use href="#${id}"/></svg>` : emo;
+const tilePic = t => picTag(TILE_PIC[t], LEGEND[t][0]);
+const racerPic = () => { const c = CHARS[save.char] || CHARS[0]; return picTag('r-' + c.p, c.e); };
+/* 설명 글 속의 이모지를 같은 그림으로. 글자 노드만 바꿔서 입력 칸·속성 값은 건드리지 않는다 */
+const PIC_OF = {'🕳️':'t-hole', '🕳':'t-hole', '🪨':'t-rock', '🍌':'t-banana', '🪙':'t-coin', '❓':'t-item', '🐲':'t-dragon', '🚀':'t-rocket', '🏁':'t-flag', '🚧':'t-stop'};
+const PIC_RE = /🕳️|🕳|🪨|🍌|🪙|🐲|🚀|🏁|🚧|❓(?=아이템)/gu;
+function picify(el){
+  if(!el || !document.getElementById('t-rock')) return;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), list = [];
+  while(w.nextNode()){ PIC_RE.lastIndex = 0; if(PIC_RE.test(w.currentNode.data) && !w.currentNode.parentElement.closest('option,textarea')) list.push(w.currentNode); }
+  list.forEach(n => {
+    const f = document.createDocumentFragment(); let at = 0;
+    n.data.replace(PIC_RE, (m, i) => { f.append(n.data.slice(at, i)); const d = document.createElement('template'); d.innerHTML = picTag(PIC_OF[m], m); f.append(d.content); at = i + m.length; return m; });
+    f.append(n.data.slice(at)); n.replaceWith(f);
+  });
+}
+/* 캔버스용: 그림을 한 번 그려 크기별로 저장해 두고 찍는다 (매 프레임 다시 그리지 않게) */
+const PICS = {};
+document.querySelectorAll('symbol[id]').forEach(s => {
+  const vb = s.getAttribute('viewBox'), [, , w, h] = vb.split(' ').map(Number), im = new Image();
+  im.onload = () => { PICS[s.id] = {im, k:h/w, n:0, at:{}}; clearTimeout(PICS_T); PICS_T = setTimeout(() => { if(world && stage) drawMini(); }, 30); };
+  im.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" width="${w*4}" height="${h*4}">${s.innerHTML}</svg>`);
+});
+let PICS_T = 0;
+function pic(c, id, x, y, w){ // (x, y)가 가운데, w가 너비. 아직 못 그리면 false
+  const p = PICS[id]; if(!p) return false;
+  const px = Math.max(8, Math.ceil(w*DPR/8)*8);
+  let cv = p.at[px];
+  if(!cv){
+    if(++p.n > 24){ p.at = {}; p.n = 1; }
+    cv = p.at[px] = document.createElement('canvas'); cv.width = px; cv.height = Math.max(1, Math.round(px*p.k));
+    cv.getContext('2d').drawImage(p.im, 0, 0, cv.width, cv.height);
+  }
+  c.drawImage(cv, x - w/2, y - w*p.k/2, w, w*p.k); return true;
+}
+
 /* ---------------- 저장 ----------------
    - 사람(이름)마다 따로 저장: 이름 없이 하면 codeKartRacer.v1, 이름이 있으면 codeKartRacer.v1@이름
    - 이 컴퓨터의 브라우저에만 저장하고 어디에도 보내지 않는다 */
@@ -301,7 +340,7 @@ addEventListener('scroll', coachPlace, {passive:true, capture:true});
 
 function renderChars(){
   const box = $('#chars'); box.innerHTML = '';
-  const kr = $('#kartRacer'); if(kr) kr.setAttribute('href', '#r-' + (CHARS[save.char] || CHARS[0]).p); // 고른 레이서가 첫 화면 카트에 탄다 (서버 오류로 옛 HTML이 열렸을 때는 없다)
+  document.querySelectorAll('#kartRacer,.kart-racer').forEach(k => k.setAttribute('href', '#r-' + (CHARS[save.char] || CHARS[0]).p)); // 고른 레이서가 첫 화면·스테이지 고르기의 카트에 탄다 (서버 오류로 옛 HTML이 열렸을 때는 없다)
   CHARS.forEach((c, i) => {
     const b = document.createElement('button');
     b.className = 'char' + (save.char === i ? ' sel' : '');
@@ -376,6 +415,7 @@ function renderSelect(){
       <div class="ttl">${s.title}</div><div class="ds">${s.short}</div>
       <div class="stars"><span aria-hidden="true">${starStr(save.stars[s.id] || 0)}</span><span class="sr-only">별 3개 중 ${save.stars[s.id] || 0}개</span>${save.best[s.id] ? `<span class="mybest" title="내 최소 블록 수"><span class="sr-only">, 내 최소 블록 </span><span aria-hidden="true">🏅 </span>${save.best[s.id]}개</span>` : ''}${save.peek[s.id] ? '<span class="peek" aria-hidden="true" title="정답을 봤어요">🔑</span><span class="sr-only">, 정답을 봤어요</span>' : ''}</div>`;
     const todo = locked ? '' : starTodo(s);
+    if(s.boss && !locked) b.querySelector('.stars').insertAdjacentHTML('beforeend', picTag('t-dragon', '').replace('"pic"', '"boss-pic"'));
     if(todo) b.insertAdjacentHTML('beforeend', `<div class="todo">⭐ 남은 별: ${todo}</div>`);
     if(locked){
       b.querySelector('.stars').innerHTML = '🔒 <span class="lk">앞 스테이지를 깨면 열려요</span>';
@@ -805,7 +845,7 @@ function showAnswer(){
     buttons:[{text:'조금 더 도전할래요'}, {text:'정답 보기', primary:true, fn:openAnswer}]});
 }
 function openAnswer(){
-  if(!save.peek[stage.id]){ save.peek[stage.id] = true; persist(); $('#tab-mission').innerHTML = missionHTML(); }
+  if(!save.peek[stage.id]){ save.peek[stage.id] = true; persist(); $('#tab-mission').innerHTML = missionHTML(); picify($('#tab-mission')); }
   if(stage.predict){
     showModal({title:`🔑 정답 · ${stageName(stage)}`,
       html:`<div class="mtext">카트가 멈추는 곳: <b>${cellName(stage.answer.end)}</b></div>
@@ -826,7 +866,7 @@ function openAnswer(){
 
 function missionHTML(){
   const s = stage;
-  const leg = s.legend.map(k => `<span class="li">${LEGEND[k][0]}</span><span><b>${LEGEND[k][1]}</b> : ${LEGEND[k][2]}</span>`).join('');
+  const leg = s.legend.map(k => `<span class="li">${tilePic(k)}</span><span><b>${LEGEND[k][1]}</b> : ${LEGEND[k][2]}</span>`).join('');
   let starRule;
   if(s.predict) starRule = ['카트가 멈출 칸을 맞히기', '두 번 안에 맞히기', '처음 예측에 바로 맞히기'];
   else if(s.random) starRule = ['결승선 도착', `블록 ${s.target}개 이하로 성공`, '바뀌는 길에서 <b>3번 연속</b> 성공'];
@@ -842,7 +882,7 @@ document.addEventListener('click', e => {
   SFX.click(); closeModal(); coachShow(1); announce(COACH_TXT[1].replace(/<[^>]+>/g, ''));
 });
 function renderInfo(){
-  $('#tab-mission').innerHTML = missionHTML();
+  $('#tab-mission').innerHTML = missionHTML(); picify($('#tab-mission'));
   hintShown = 0; renderHints();
 }
 function openNextHint(){
@@ -860,6 +900,7 @@ function showMission(){
 let hintShown = 0, failRun = 0; // failRun: 이 스테이지에서 연속으로 실패한 횟수
 function renderHints(box = $('#tab-hint')){ // box: 힌트를 그릴 곳 (휴대폰 💡 힌트 창도 같은 함수를 쓴다)
   box.innerHTML = stage.hints.slice(0, hintShown).map((h, i) => `<div class="hint"><b>힌트 ${i+1}</b><br>${h}</div>`).join('');
+  picify(box);
   if(hintShown < stage.hints.length){
     const b = document.createElement('button'); b.className = 'hint-btn';
     b.textContent = hintShown ? '💡 다음 힌트 보기' : '💡 힌트 보기';
@@ -1254,7 +1295,7 @@ function openPick(then){
   const head = `<div class="pk-c pk-h" aria-hidden="true"></div>` + cols.map((_, c) => `<div class="pk-h" aria-hidden="true">${c}</div>`).join('');
   const rows = [0, 1, 2].map(l => `<div class="pk-h pk-lane" aria-hidden="true">${LANE[l]}</div>` + cols.map((col, c) => {
     const t = col[l], start = c === 0 && l === stage.start, fin = c === n - 1;
-    const ic = start ? (CHARS[save.char] || CHARS[0]).e : t === '.' ? '' : LEGEND[t][0];
+    const ic = start ? racerPic() : t === '.' ? '' : tilePic(t);
     const bad = t === 'R' || t === 'H';
     const lab = `${c}번 칸 ${LANE[l]} 차선${start ? ', 출발' : ''}${t !== '.' ? ', ' + TNAME[t] : ''}${fin ? ', 결승선' : ''}`;
     return `<button type="button" class="pk${fin ? ' fin' : ''}${cur && cur.c === c && cur.l === l ? ' on' : ''}" data-c="${c}" data-l="${l}"${bad || start ? ' disabled' : ''} aria-label="${lab}">${ic}</button>`;
@@ -1471,11 +1512,11 @@ function updateHud(){
     parts.push(`<div class="hud-box">🎁 ${w.item ? w.item + ' 로켓' : '없음'}</div>`);
     parts.push(`<div class="hud-box">${w.phase === 1 ? '1페이즈' : '🔥 2페이즈'}</div>`);
   } else {
-    parts.push(`<div class="hud-box">🪙 ${w.coins}${stage.random ? '' : ' / ' + w.totalCoins}</div>`);
+    parts.push(`<div class="hud-box">🪙<span class="sr-only">코인</span> ${w.coins}${stage.random ? '' : ' / ' + w.totalCoins}</div>`);
   }
   parts.push(`<div class="hud-box steps">👣 ${w.steps}</div>`);
   if(stage.random) parts.push(`<div class="hud-box">🔥 연속 성공 ${streak}</div>`);
-  $('#hud').innerHTML = parts.join('');
+  $('#hud').innerHTML = parts.join(''); picify($('#hud'));
   measureHud();
   $('#game').setAttribute('aria-label', '게임 화면. ' + describeWorld());
 }
@@ -1506,7 +1547,7 @@ function toast(msg){
   const inGame = $('#screen-game').classList.contains('active') && !$('#modal').classList.contains('show');
   const t = $(inGame ? '#toast' : '#toastG'), other = $(inGame ? '#toastG' : '#toast');
   other.classList.remove('show'); other.textContent = '';
-  t.innerHTML = msg; t.classList.add('show');
+  t.innerHTML = msg; picify(t); t.classList.add('show');
   const ms = Math.min(4000, 1300 + Math.max(0, t.textContent.length - 14) * 60); // 긴 알림은 조금 더 오래
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
 }
@@ -1517,6 +1558,7 @@ function showModal({title, html, buttons, low, wide, stick}){ // stick: 내용�
   $('#modal').classList.toggle('low', !!low);
   const box = $('#mbox'); box.classList.toggle('wide', !!wide); box.classList.toggle('stick', !!stick);
   box.innerHTML = `<h2 id="mtitle">${title}</h2><div id="mdesc">${html}</div><div class="mbtns"></div>`;
+  box.querySelectorAll('.mtext,.mission,.howto,.hint,.stat').forEach(picify);
   const bb = box.querySelector('.mbtns');
   modalEsc = null;
   (buttons || [{text:'확인', primary:true}]).forEach(b => {
@@ -1664,32 +1706,35 @@ function frame(now){
   const sky = cx.createLinearGradient(0, 0, 0, g.roadTop);
   if(ph2){ sky.addColorStop(0, '#2a0f3d'); sky.addColorStop(1, '#c2435a'); }
   else if(stage.boss){ sky.addColorStop(0, '#3e5fb8'); sky.addColorStop(1, '#a9c8f0'); }
-  else { sky.addColorStop(0, '#4fb0ff'); sky.addColorStop(1, '#d4f1ff'); }
+  else { sky.addColorStop(0, '#4db5f0'); sky.addColorStop(1, '#cdeefb'); }
   cx.fillStyle = sky; cx.fillRect(0, 0, W, H);
-  cx.fillStyle = ph2 ? 'rgba(255,110,80,.85)' : 'rgba(255,240,150,.95)';
+  cx.fillStyle = ph2 ? 'rgba(255,110,80,.85)' : '#ffe066';
   cx.beginPath(); cx.arc(W*0.62, g.roadTop*0.32, 22, 0, Math.PI*2); cx.fill();
   for(let i = 0; i < 6; i++){
     const span = W + 300; const x = ((i*240 + 60 - camX*0.15) % span + span) % span - 150, y = 22 + (i % 3)*20;
-    cx.fillStyle = ph2 ? 'rgba(255,200,220,.25)' : 'rgba(255,255,255,.9)';
-    cx.beginPath(); cx.arc(x, y, 16, 0, 7); cx.arc(x + 18, y - 8, 20, 0, 7); cx.arc(x + 38, y, 15, 0, 7); cx.fill();
+    cx.globalAlpha = ph2 ? 0.2 : 1; pic(cx, 't-cloud', x + 18, y, 62 + (i % 2)*22); cx.globalAlpha = 1;
   }
   const hills = (off, base, amp, color, f) => {
     cx.fillStyle = color; cx.beginPath(); cx.moveTo(0, g.roadTop);
     for(let x = 0; x <= W + 8; x += 8){ const k = x + off; cx.lineTo(x, base - amp*(0.55 + 0.45*Math.sin(k*f)) - amp*0.25*Math.sin(k*f*2.7)); }
     cx.lineTo(W, g.roadTop); cx.closePath(); cx.fill();
   };
-  hills(camX*0.3, g.roadTop - 10, Math.min(60, g.roadTop*0.5), ph2 ? '#4a2350' : '#8fd18a', 0.006);
-  hills(camX*0.55, g.roadTop - 8, Math.min(34, g.roadTop*0.3), ph2 ? '#5e2a4a' : '#62bd63', 0.012);
-  cx.fillStyle = ph2 ? '#3a2438' : '#55b552'; cx.fillRect(0, g.roadTop - 12, W, H);
+  hills(camX*0.3, g.roadTop - 10, Math.min(60, g.roadTop*0.5), ph2 ? '#4a2350' : '#a9dceb', 0.006);
+  hills(camX*0.55, g.roadTop - 8, Math.min(34, g.roadTop*0.3), ph2 ? '#5e2a4a' : '#a5dc86', 0.012);
+  if(!ph2) for(let i = 0; i < 7; i++){ // 길가의 나무
+    const span = Math.max(W, 900) + 120, x = ((i*173 + (i % 3)*47 - camX*0.8) % span + span) % span - 60, h = Math.min(58, g.roadTop*0.62)*(0.7 + (i % 3)*0.15);
+    pic(cx, 't-tree', x, g.roadTop - 9 - h/2, h/1.6);
+  }
+  cx.fillStyle = ph2 ? '#3a2438' : '#6cc162'; cx.fillRect(0, g.roadTop - 12, W, H);
 
   // 도로
   const top = g.roadTop, rh = g.laneH*3, sw = g.tileW/2;
   const s0 = Math.floor(camX/sw) - 1;
   for(let i = s0; i < s0 + W/sw + 3; i++){
-    const x = i*sw - camX; cx.fillStyle = (i % 2 + 2) % 2 ? '#ffffff' : (ph2 ? '#9b2cff' : '#e53935');
+    const x = i*sw - camX; cx.fillStyle = (i % 2 + 2) % 2 ? '#ffffff' : (ph2 ? '#9b2cff' : '#e8372c');
     cx.fillRect(x, top - 9, sw + 1, 9); cx.fillRect(x, top + rh, sw + 1, 9);
   }
-  cx.fillStyle = ph2 ? '#4a4558' : '#5a5f6e'; cx.fillRect(0, top, W, rh);
+  cx.fillStyle = ph2 ? '#4a4558' : '#4b5270'; cx.fillRect(0, top, W, rh);
   cx.strokeStyle = 'rgba(255,255,255,.55)'; cx.lineWidth = 3; cx.setLineDash([g.tileW*0.32, g.tileW*0.18]); cx.lineDashOffset = camX;
   for(let l = 1; l <= 2; l++){ cx.beginPath(); cx.moveTo(0, top + l*g.laneH); cx.lineTo(W, top + l*g.laneH); cx.stroke(); }
   cx.setLineDash([]);
@@ -1708,8 +1753,12 @@ function frame(now){
   // 결승선
   if(!stage.boss){
     const fx = world.finish*g.tileW + g.tileW/2 - camX, sq = g.laneH/4, wdt = sq*2;
-    for(let i = 0; i < 12; i++) for(let j = 0; j < 2; j++){ cx.fillStyle = (i + j) % 2 ? '#111' : '#fff'; cx.fillRect(fx - wdt/2 + j*sq, top + i*sq, sq, sq); }
-    emoji('🏁', fx + 8, top - g.laneH*0.45, g.laneH*0.6);
+    for(let i = 0; i < 12; i++) for(let j = 0; j < 2; j++){ cx.fillStyle = (i + j) % 2 ? '#1b2340' : '#fff'; cx.fillRect(fx - wdt/2 + j*sq, top + i*sq, sq, sq); }
+    // 결승 문: 첫 화면 언덕의 것과 같은 바둑판 문
+    const gw = g.laneH*1.5, gs = gw/7, gy = Math.max(3, top - 9 - g.laneH*0.95);
+    cx.fillStyle = '#fff'; cx.fillRect(fx - gw/2 + gs*0.4, gy, gs*0.6, top - gy); cx.fillRect(fx + gw/2 - gs, gy, gs*0.6, top - gy);
+    cx.fillRect(fx - gw/2, gy, gw, gs*2); cx.fillStyle = '#1b2340';
+    for(let i = 0; i < 7; i++) cx.fillRect(fx - gw/2 + i*gs, gy + (i % 2)*gs, gs, gs);
   }
 
   // 사물
@@ -1772,7 +1821,7 @@ function frame(now){
       const p = Math.min(1, (now - s.t0)/s.dur);
       const ex = s.blocked ? bp.bx - 55 : bp.bx, ey = bp.by;
       let x = s.sx + (ex - s.sx)*p, y = s.sy + (ey - s.sy)*p - Math.sin(p*Math.PI)*50;
-      cx.save(); cx.translate(x, y); cx.rotate(Math.atan2(ey - s.sy, ex - s.sx) + Math.PI/4); emoji('🚀', 0, 0, g.laneH*0.55); cx.restore();
+      cx.save(); cx.translate(x, y); cx.rotate(Math.atan2(ey - s.sy, ex - s.sx) + Math.PI/4); pic(cx, 't-rocket', 0, 0, g.laneH*0.7) || emoji('🚀', 0, 0, g.laneH*0.55); cx.restore();
       cx.fillStyle = 'rgba(255,160,60,.6)'; cx.beginPath(); cx.arc(x - 14, y + 4, 6 + Math.random()*4, 0, 7); cx.fill();
       if(p >= 1){
         s.done = true;
@@ -1790,26 +1839,22 @@ function frame(now){
 function drawTile(tt, x, y, g, t, sc, c){
   const s = g.laneH*sc;
   if(tt === 'H'){
-    cx.fillStyle = '#2b2530'; cx.beginPath(); cx.ellipse(x, y, g.tileW*0.4*sc, s*0.4, 0, 0, 7); cx.fill();
-    cx.fillStyle = '#100c14'; cx.beginPath(); cx.ellipse(x, y + s*0.05, g.tileW*0.3*sc, s*0.28, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#8e97b3'; cx.beginPath(); cx.ellipse(x, y + s*0.045, g.tileW*0.4*sc, s*0.4, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#2b3152'; cx.beginPath(); cx.ellipse(x, y, g.tileW*0.4*sc, s*0.4, 0, 0, 7); cx.fill();
+    cx.fillStyle = '#0e1326'; cx.beginPath(); cx.ellipse(x, y + s*0.05, g.tileW*0.3*sc, s*0.28, 0, 0, 7); cx.fill();
   } else if(tt === 'R'){
     cx.fillStyle = 'rgba(0,0,0,.25)'; cx.beginPath(); cx.ellipse(x, y + s*0.3, s*0.38, s*0.1, 0, 0, 7); cx.fill();
-    emoji('🪨', x, y, s*0.85);
+    pic(cx, 't-rock', x, y - s*0.04, s*0.84) || emoji('🪨', x, y, s*0.85);
   } else if(tt === 'B'){
-    emoji('🍌', x, y + Math.sin(t*3 + c)*2, s*0.62);
+    const yy = y + Math.sin(t*3 + c)*2; pic(cx, 't-banana', x, yy, s*0.72) || emoji('🍌', x, yy, s*0.62);
   } else if(tt === 'C'){
     const k = Math.abs(Math.cos(t*3 + c*0.7));
-    cx.fillStyle = '#e8a400'; cx.beginPath(); cx.ellipse(x, y, s*0.24*k + 2, s*0.24, 0, 0, 7); cx.fill();
-    cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.ellipse(x, y, s*0.18*k + 1, s*0.18, 0, 0, 7); cx.fill();
+    cx.save(); cx.translate(x, y); cx.scale(Math.max(0.16, k), 1);
+    if(!pic(cx, 't-coin', 0, 0, s*0.54)){ cx.fillStyle = '#ffcc29'; cx.beginPath(); cx.arc(0, 0, s*0.24, 0, 7); cx.fill(); }
+    cx.restore();
   } else if(tt === 'I'){
-    const b = s*0.56, yy = y + Math.sin(t*3 + c)*3;
-    const gr = cx.createLinearGradient(x - b/2, yy - b/2, x + b/2, yy + b/2);
-    const h = (t*80) % 360;
-    gr.addColorStop(0, `hsl(${h},90%,65%)`); gr.addColorStop(1, `hsl(${(h + 120) % 360},90%,60%)`);
-    cx.save(); cx.translate(x, yy); cx.rotate(Math.sin(t*2)*0.15);
-    cx.fillStyle = gr; cx.globalAlpha = 0.9; rr(cx, -b/2, -b/2, b, b, 8); cx.fill(); cx.globalAlpha = 1;
-    cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.stroke();
-    cx.fillStyle = '#fff'; cx.font = `900 ${b*0.7}px sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('?', 0, 2);
+    cx.save(); cx.translate(x, y + Math.sin(t*3 + c)*3); cx.rotate(Math.sin(t*2)*0.15);
+    pic(cx, 't-item', 0, 0, s*0.66) || emoji('❓', 0, 0, s*0.56);
     cx.restore();
   }
 }
@@ -1828,35 +1873,31 @@ function drawSensor(g, v, now){
     cx.fillStyle = gr; cx.beginPath(); cx.moveTo(kx + g.tileW*0.3, ky - 6); cx.lineTo(tx + g.tileW*0.45, ky - w2); cx.lineTo(tx + g.tileW*0.45, ky + w2); cx.lineTo(kx + g.tileW*0.3, ky + 6); cx.closePath(); cx.fill();
     cx.strokeStyle = `rgba(${col},.95)`; cx.lineWidth = 3; cx.setLineDash([6, 4]); rr(cx, tx - g.tileW*0.45, ky - w2, g.tileW*0.9, w2*2, 10); cx.stroke(); cx.setLineDash([]);
   }
-  const text = `${SENSOR_ICON[s.cond] || '🤔'}? ${s.result ? '✔' : '✘'}`, fs = Math.max(13, g.laneH*0.3);
-  cx.font = `900 ${fs}px sans-serif`; const tw = cx.measureText(text).width + 18, bx = kx, by = ky - g.laneH*1.05;
+  const fs = Math.max(13, g.laneH*0.3), pid = {hole:'t-hole', rock:'t-rock', banana:'t-banana'}[s.cond], pw = PICS[pid] ? fs*1.35 : 0; // 길 위의 것과 같은 그림으로
+  const text = `${pw ? '' : SENSOR_ICON[s.cond] || '🤔'}? ${s.result ? '✔' : '✘'}`;
+  cx.font = `900 ${fs}px sans-serif`; const tw = cx.measureText(text).width + pw + 18, bx = kx, by = ky - g.laneH*1.05;
   cx.fillStyle = s.result ? 'rgba(30,140,70,.95)' : 'rgba(190,50,60,.95)'; rr(cx, bx - tw/2, by - fs*0.8, tw, fs*1.6, 10); cx.fill();
   cx.beginPath(); cx.moveTo(bx - 6, by + fs*0.8); cx.lineTo(bx + 6, by + fs*0.8); cx.lineTo(bx, by + fs*0.8 + 7); cx.fill();
-  cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(text, bx, by + 1);
+  cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(text, bx + pw/2, by + 1);
+  if(pw) pic(cx, pid, bx - tw/2 + 7 + pw/2, by, pw);
   cx.restore();
 }
 function drawKart(v, g, now){
   const ch = CHARS[save.char] || CHARS[0];
   const x = v.x*g.tileW + g.tileW/2 - camX, y = g.laneY(v.l), z = v.z*g.laneH;
-  const bw = g.tileW*0.7, bh = g.laneH*0.62;
-  cx.fillStyle = 'rgba(0,0,0,.28)'; cx.beginPath(); cx.ellipse(x, y + g.laneH*0.3, bw*0.45*Math.max(0.4, 1 - Math.max(0, v.z)*0.35)*v.s, g.laneH*0.09, 0, 0, 7); cx.fill();
+  const kw = Math.min(g.tileW*0.94, g.laneH*1.34), kh = kw*0.75; // 카트 그림 너비·높이 (머리까지)
+  cx.fillStyle = 'rgba(14,19,38,.35)'; cx.beginPath(); cx.ellipse(x, y + g.laneH*0.34, kw*0.46*Math.max(0.4, 1 - Math.max(0, v.z)*0.35)*v.s, g.laneH*0.09, 0, 0, 7); cx.fill();
   let alpha = v.a;
   if(world && now < world.hurtUntil) alpha *= reduceMotion ? 0.6 : (Math.floor(now/90) % 2 ? 0.35 : 1);
   cx.save(); cx.globalAlpha = alpha; cx.translate(x, y - z + g.laneH*0.05); cx.rotate(v.rot); cx.scale(v.s, v.s);
   // 배기 불꽃
-  if(anim && game.state === 'running'){ cx.fillStyle = 'rgba(255,170,60,.85)'; cx.beginPath(); cx.ellipse(-bw*0.58, bh*0.15, 8 + Math.random()*6, 5, 0, 0, 7); cx.fill(); }
-  // 바퀴
-  cx.fillStyle = '#1d1d24';
-  [[-bw*0.3, bh*0.38], [bw*0.3, bh*0.38]].forEach(([wx, wy]) => { cx.beginPath(); cx.arc(wx, wy, bh*0.24, 0, 7); cx.fill(); });
-  cx.fillStyle = '#9aa0ad'; [[-bw*0.3, bh*0.38], [bw*0.3, bh*0.38]].forEach(([wx, wy]) => { cx.beginPath(); cx.arc(wx, wy, bh*0.09, 0, 7); cx.fill(); });
-  // 차체
-  cx.fillStyle = ch.c; rr(cx, -bw/2, -bh*0.05, bw, bh*0.42, bh*0.18); cx.fill();
-  cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = 2; cx.stroke();
-  cx.fillStyle = 'rgba(255,255,255,.8)'; rr(cx, bw*0.15, bh*0.02, bw*0.3, bh*0.12, 4); cx.fill();
-  cx.fillStyle = ch.c; cx.fillRect(-bw*0.56, -bh*0.22, bw*0.12, bh*0.22);
-  emoji(ch.e, -bw*0.05, -bh*0.32, g.laneH*0.58);
+  if(anim && game.state === 'running'){ cx.fillStyle = 'rgba(255,170,60,.85)'; cx.beginPath(); cx.ellipse(-kw*0.5, kh*0.18, kw*0.08 + Math.random()*6, kw*0.06, 0, 0, 7); cx.fill(); }
+  // 첫 화면과 같은 카트와 레이서 (작은 화면에서도 누구인지 보이게 얼굴은 더 크게)
+  const base = g.laneH*0.34, u = kw/240; // 바퀴 바닥이 닿는 높이, 그림 한 칸
+  if(!pic(cx, 'r-' + ch.p, u*(98 - 120), base - u*(104 + 10), u*124)) emoji(ch.e, -kw*0.08, base - u*114, u*110);
+  if(!pic(cx, 'kart', 0, base - u*69, kw)){ cx.fillStyle = ch.c; rr(cx, -kw/2, base - u*58, kw, u*44, u*16); cx.fill(); }
   cx.restore();
-  if(world && world.item){ emoji(world.item, x, y - z - g.laneH*0.95 + Math.sin(now/200)*3, g.laneH*0.38); }
+  if(world && world.item){ const iy = y - z - g.laneH*0.98 + Math.sin(now/200)*3; pic(cx, 't-rocket', x, iy, g.laneH*0.5) || emoji(world.item, x, iy, g.laneH*0.38); }
 }
 
 function drawBoss(g, now, bp){
@@ -1867,7 +1908,7 @@ function drawBoss(g, now, bp){
     gr.addColorStop(0, 'rgba(255,80,60,.55)'); gr.addColorStop(1, 'rgba(255,80,60,0)');
     cx.fillStyle = gr; cx.beginPath(); cx.arc(bx, by, size, 0, 7); cx.fill();
   }
-  cx.save(); cx.translate(bx, by); cx.scale(-1, 1); emoji('🐲', 0, 0, size); cx.restore();
+  if(!pic(cx, w.phase === 2 ? 't-dragon2' : 't-dragon', bx, by, size*1.05)){ cx.save(); cx.translate(bx, by); cx.scale(-1, 1); emoji('🐲', 0, 0, size); cx.restore(); }
   if(w.phase === 2){ emoji('🔥', bx - size*0.35, by - size*0.45 + Math.sin(t*6)*3, size*0.3); }
   if(shieldOn()){
     cx.strokeStyle = `rgba(120,230,255,${0.7 + 0.3*Math.sin(t*8)})`; cx.lineWidth = 5;
@@ -1901,7 +1942,7 @@ function drawMini(){
   const box = $('#miniMsg');
   if(stage.boss){
     mini.style.display = 'none'; box.style.display = 'block';
-    box.innerHTML = world.phase === 1 ? '🐲 보스전은 앞에 무엇이 나올지 몰라요! 카트의 <u>센서(만약 조건)</u>로 바로 앞 칸을 살펴보고 판단해요.' : '🔥 2페이즈! 방패 🛡️가 꺼져 있을 때만 로켓이 통해요.';
+    box.innerHTML = world.phase === 1 ? '🐲 보스전은 앞에 무엇이 나올지 몰라요! 카트의 <u>센서(만약 조건)</u>로 바로 앞 칸을 살펴보고 판단해요.' : '🔥 2페이즈! 방패 🛡️가 꺼져 있을 때만 로켓이 통해요.'; picify(box);
     return;
   }
   mini.style.display = 'block'; box.style.display = 'none';
@@ -1914,13 +1955,13 @@ function drawMini(){
   mx.clearRect(0, 0, MW, MH);
   const n = world.cols.length, ts = Math.min(30, (MW - 4)/n), lh = Math.min(28, (MH - 16)/3);
   const ox = Math.max(2, (MW - ts*n)/2), oy = 2;
-  mx.fillStyle = '#5a5f6e'; mx.fillRect(ox, oy, ts*n, lh*3);
+  mx.fillStyle = '#4b5270'; mx.fillRect(ox, oy, ts*n, lh*3);
   for(let c = 0; c < n; c++){
     for(let l = 0; l < 3; l++){
       const x = ox + c*ts, y = oy + l*lh, tt = world.cols[c][l];
       mx.strokeStyle = 'rgba(255,255,255,.12)'; mx.strokeRect(x, y, ts, lh);
       const ic = {H:'🕳️', R:'🪨', B:'🍌', C:'🪙', I:'❓'}[tt];
-      if(ic){ mx.font = `${Math.min(ts, lh)*0.72}px ${EMOJI_FONT}`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(ic, x + ts/2, y + lh/2 + 1); }
+      if(ic && !pic(mx, TILE_PIC[tt], x + ts/2, y + lh/2, Math.min(ts, lh)*0.8)){ mx.font = `${Math.min(ts, lh)*0.72}px ${EMOJI_FONT}`; mx.textAlign = 'center'; mx.textBaseline = 'middle'; mx.fillText(ic, x + ts/2, y + lh/2 + 1); }
     }
     mx.fillStyle = '#5b6785'; mx.font = 'bold 10px sans-serif'; mx.textAlign = 'center'; mx.textBaseline = 'top';
     mx.fillText(c, ox + c*ts + ts/2, oy + lh*3 + 2);
@@ -1953,7 +1994,7 @@ function drawMini(){
   }
   const ch = CHARS[save.char] || CHARS[0];
   mx.font = `${lh*0.8}px ${EMOJI_FONT}`; mx.textAlign = 'center'; mx.textBaseline = 'middle';
-  mx.fillText(ch.e, ox + world.col*ts + ts/2, oy + world.lane*lh + lh/2);
+  if(!pic(mx, 'r-' + ch.p, ox + world.col*ts + ts/2, oy + world.lane*lh + lh/2, Math.min(ts*1.1, lh*0.96))) mx.fillText(ch.e, ox + world.col*ts + ts/2, oy + world.lane*lh + lh/2);
   if(stage.random && !world.ran){ // 실행하면 길이 새로 만들어지니 지금 지도는 예시
     mx.fillStyle = 'rgba(20,28,52,.78)'; mx.fillRect(ox, oy, ts*n, lh*3);
     mx.fillStyle = '#fff'; mx.textAlign = 'center'; mx.textBaseline = 'middle';
